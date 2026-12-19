@@ -1,6 +1,6 @@
 # A Millennial AI User's Room
 
-*(Repository: From-Inside-The-Machine)*
+*(Repository: the_users_room · Live site: https://obscuraexmachina999.github.io/the_users_room/)*
 
 Website design for my prompt engineering journey.
 
