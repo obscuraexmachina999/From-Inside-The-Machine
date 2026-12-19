@@ -137,6 +137,9 @@
     } catch (_) { return ''; }
   }
 
+  /* Music and writing reuse the model box for artist / publication: only other entries count as AI use. */
+  function isAiEntry(e) { return !!e && e.type !== 'music' && e.type !== 'writing'; }
+
   function stars(n) { return n ? '★'.repeat(n) + '☆'.repeat(5 - n) : ''; }
 
   let toastTimer;
@@ -230,8 +233,8 @@
 
   /* ---------- Navigation ---------- */
   /* ---------- The room ---------- */
-  const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'writing', 'stats', 'glossary', 'genealogy', 'photo', 'support', 'import'];
-  const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', music: 'MUSIC', writing: 'WRITING', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', support: 'SUPPORT', photo: 'PHOTO', import: 'IMPORT', all: 'SEARCH' };
+  const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'writing', 'stats', 'glossary', 'genealogy', 'photo', 'shop', 'support', 'import'];
+  const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', music: 'MUSIC', writing: 'WRITING', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', support: 'SUPPORT', photo: 'PHOTO', shop: 'BAZAAR', import: 'IMPORT', all: 'SEARCH' };
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let osdTimer, lastHotspot = null;
 
@@ -319,6 +322,7 @@
     else if (view === 'import') { $('#view-import').classList.add('active'); }
     else if (view === 'support') { $('#view-support').classList.add('active'); window.Support.render(); }
     else if (view === 'photo') { $('#view-photo').classList.add('active'); window.Photo.render(); }
+    else if (view === 'shop') { $('#view-shop').classList.add('active'); window.Shop.render(); }
     else if (EXTRA_VIEWS.includes(view)) { $('#view-' + view).classList.add('active'); window.Extras.render(view); }
     else { $('#view-collection').classList.add('active'); renderCollection(); }
     if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
@@ -348,7 +352,7 @@
     if (currentView === 'room') return;
     if (currentView === 'dashboard') renderDashboard();
     else if (EXTRA_VIEWS.includes(currentView)) window.Extras.render(currentView);
-    else if (currentView !== 'import' && currentView !== 'support' && currentView !== 'photo') renderCollection();
+    else if (currentView !== 'import' && currentView !== 'support' && currentView !== 'photo' && currentView !== 'shop') renderCollection();
   }
 
   /* ---------- Dashboard ---------- */
@@ -379,7 +383,7 @@
       ? tags.map(([t, n]) => `<span class="tag" data-tag="${esc(t)}">${esc(t)} <span class="muted">${n}</span></span>`).join('')
       : '<span class="muted small">Tags you add will appear here.</span>';
 
-    const models = Object.entries(countBy(entries.map(e => e.model.trim()).filter(Boolean))).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const models = Object.entries(countBy(entries.filter(isAiEntry).map(e => e.model.trim()).filter(Boolean))).sort((a, b) => b[1] - a[1]).slice(0, 8);
     const max = models.length ? models[0][1] : 1;
     $('#modelBars').innerHTML = models.length
       ? models.map(([m, n]) => `<div class="bar"><span class="name" title="${esc(m)}">${esc(m)}</span><span class="track"><span class="fill" style="width:${(n / max) * 100}%"></span></span><span class="n">${n}</span></div>`).join('')
@@ -563,7 +567,7 @@
     form.outcome.value = data.outcome || '';
     form.tags.value = (data.tags || []).join(', ');
     $('#deleteEntryBtn').style.display = e ? '' : 'none';
-    $('#modelList').innerHTML = [...new Set(entries.filter(x => (x.type === 'music') === (data.type === 'music')).map(x => x.model).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join('');
+    $('#modelList').innerHTML = [...new Set(entries.filter(x => x.type === data.type || (isAiEntry(x) && isAiEntry(data))).map(x => x.model).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join('');
     toggleEditorFields();
     $('#editor').showModal();
     form.title.focus();
@@ -785,7 +789,7 @@
       parts.push(`## ${LABELS[type].many}`, '');
       for (const e of list) {
         parts.push(`### ${e.title}`, '');
-        const meta = [`Date: ${e.date}`, e.model && `Model: ${e.model}`, e.rating && `Rating: ${e.rating}/5`, e.url && `URL: ${e.url}`, e.tags.length && `Tags: ${e.tags.join(', ')}`].filter(Boolean);
+        const meta = [`Date: ${e.date}`, e.model && `${e.type === 'music' ? 'Artist' : isAiEntry(e) ? 'Model' : 'Credit'}: ${e.model}`, e.rating && `Rating: ${e.rating}/5`, e.url && `URL: ${e.url}`, e.tags.length && `Tags: ${e.tags.join(', ')}`].filter(Boolean);
         parts.push(meta.map(m => `- ${m}`).join('\n'), '');
         if (e.body) parts.push(e.body, '');
         if (e.outcome) parts.push(`**Outcome / lesson:** ${e.outcome}`, '');
@@ -970,7 +974,7 @@
 
     window.addEventListener('hashchange', () => {
       const v = location.hash.slice(1);
-      if (v && v !== currentView && (TYPES.includes(v) || EXTRA_VIEWS.includes(v) || ['dashboard', 'import', 'support', 'photo'].includes(v))) show(v);
+      if (v && v !== currentView && (TYPES.includes(v) || EXTRA_VIEWS.includes(v) || ['dashboard', 'import', 'support', 'photo', 'shop'].includes(v))) show(v);
       else if (!v && currentView !== 'room') show('room');
     });
     window.addEventListener('storage', ev => { if (ev.key === STORE_KEY) { entries = load(); refresh(); } });
@@ -981,6 +985,7 @@
   window.Support.init();
   window.Photo.init();
   window.Owner.init({ getEntries: () => entries, toast, show });
+  window.Shop.init({ toast, markdown });
   window.Extras.init({
     getEntries: () => entries, toast, safeUrl, markdown, download, logImport, show,
   }).then(updateTabCounts);
@@ -993,7 +998,7 @@
     const room = $('#room'), scene = $('#scene');
     if (scene.offsetWidth > room.clientWidth) room.scrollLeft = scene.offsetWidth * 0.365 - room.clientWidth / 2;
   });
-  if (TYPES.includes(startView) || EXTRA_VIEWS.includes(startView) || ['import', 'dashboard', 'support', 'photo'].includes(startView)) show(startView);
+  if (TYPES.includes(startView) || EXTRA_VIEWS.includes(startView) || ['import', 'dashboard', 'support', 'photo', 'shop'].includes(startView)) show(startView);
   // First visit with an empty journal: pull in published data if the site has any.
   if (!entries.length && location.protocol !== 'file:') loadPublished(true);
 })();

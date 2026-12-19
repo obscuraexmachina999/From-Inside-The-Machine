@@ -21,6 +21,7 @@
    <button class="hotspot" type="button" data-view="support" data-support-tab="donate" style="left:32.4%;top:60.6%;width:3.5%;height:6.4%" aria-label="Donate: Coffee mug"><span class="hs-label"><span class="hs-obj">Coffee mug</span> <span class="hs-name">Donate</span></span></button>
    <button class="hotspot" type="button" data-view="support" data-support-tab="subscribe" style="left:51.2%;top:61%;width:7.6%;height:4.2%" aria-label="Subscribe: Newspaper"><span class="hs-label"><span class="hs-obj">Newspaper</span> <span class="hs-name">Subscribe</span></span></button>
    <button class="hotspot" type="button" data-view="photo" style="left:21.5%;top:62.5%;width:8.5%;height:9.5%" aria-label="Photography: Camera"><span class="hs-label"><span class="hs-obj">Camera</span> <span class="hs-name">Photography</span></span></button>
+   <button class="hotspot" type="button" data-view="shop" style="left:12%;top:84%;width:22%;height:15%" aria-label="YogiSix's Bizarre Bazaar: Crate of tapes"><span class="hs-label"><span class="hs-obj">Crate</span> <span class="hs-name">Bazaar</span></span></button>
    <button class="hotspot" type="button" data-view="reference" style="left:0%;top:9%;width:10%;height:50%" aria-label="References: Archive shelf"><span class="hs-label"><span class="hs-obj">Archive shelf</span> <span class="hs-name">References</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="conversation" style="left:16%;top:36.5%;width:12.5%;height:12%" aria-label="Conversations: Tape recorder"><span class="hs-label"><span class="hs-obj">Tape recorder</span> <span class="hs-name">Conversations</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="stats" style="left:50.5%;top:46.5%;width:11.5%;height:13.5%" aria-label="Stats: Signal meters"><span class="hs-label"><span class="hs-obj">Signal meters</span> <span class="hs-name">Stats</span> <span class="hs-count"></span></span></button>
@@ -283,6 +284,19 @@
       <div class="panel photo-panel" id="photoRecipes" hidden></div>
     </section>
 
+    <!-- Shop -->
+    <section class="view" id="view-shop">
+      <div class="section-head"><h2>YogiSix's Bizarre Bazaar</h2></div>
+      <p class="hint">Things made, found and used: straight from the operator, no middleman.</p>
+      <div class="row shop-owner" id="shopOwnerBar" hidden>
+        <button class="btn primary" type="button" id="shopAdd">+ Add an item</button>
+        <span class="muted" id="shopLocalNote" hidden>Changes are saved in this browser. Tap ⇪ Publish to put them in the shop.</span>
+      </div>
+      <div class="listing-grid" id="shopGrid"></div>
+      <p class="empty" id="shopEmpty" hidden>The shelves are empty for now. Check back soon.</p>
+      <p class="hint shop-how" id="shopHow"></p>
+    </section>
+
     <!-- Import / Export -->
     <section class="view" id="view-import">
       <div class="panel owner-panel" id="ownerPanel" hidden>
@@ -436,6 +450,60 @@
         <span class="spacer"></span>
         <button class="btn" type="button" id="dayCancel">Cancel</button>
         <button class="btn primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Bazaar: one listing -->
+  <dialog id="listingDialog" class="listing-dialog">
+    <div class="row end"><span class="spacer"></span><button class="btn small" type="button" id="listingClose">Close</button></div>
+    <div class="listing-body" id="listingBody"></div>
+  </dialog>
+
+  <!-- Bazaar: add or edit an item (owner) -->
+  <dialog id="productDialog">
+    <form id="productForm">
+      <h2 id="productTitle">Add an item</h2>
+      <label class="field">Name <input name="name" required maxlength="120" placeholder="What is it?"></label>
+      <div class="grid-2 tight">
+        <label class="field">Type
+          <select name="kind"><option value="physical">Physical</option><option value="digital">Digital</option></select>
+        </label>
+        <label class="field">Condition
+          <select name="condition"><option value="new">New</option><option value="used">Used</option></select>
+        </label>
+      </div>
+      <div class="grid-2 tight">
+        <label class="field">Price (USD) <input name="price" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="25"></label>
+        <label class="field check"><input type="checkbox" name="offers"> Open to offers (haggling)</label>
+      </div>
+      <div class="field">Photos (up to 8)
+        <div class="draft-photos" id="productPhotos"></div>
+        <label class="btn small file-btn">+ Add photos<input type="file" id="productFiles" accept="image/*" multiple hidden></label>
+      </div>
+      <label class="field">Description <textarea name="description" rows="6" placeholder="Size, condition details, what's included, how it ships…"></textarea></label>
+      <label class="field check"><input type="checkbox" name="soldOut"> Sold / not available</label>
+      <div class="row end">
+        <button class="btn danger" type="button" id="productDelete">Remove</button>
+        <span class="spacer"></span>
+        <button class="btn" type="button" id="productCancel">Cancel</button>
+        <button class="btn primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Bazaar: make an offer -->
+  <dialog id="offerDialog">
+    <form id="offerForm">
+      <h2>Make an offer</h2>
+      <p class="muted" id="offerItem"></p>
+      <label class="field">Your offer (USD) <input name="amount" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+      <label class="field">Message (optional) <textarea name="message" rows="3" placeholder="Anything the seller should know"></textarea></label>
+      <p class="hint" id="offerNote"></p>
+      <div class="row end">
+        <span class="spacer"></span>
+        <button class="btn" type="button" id="offerCancel">Cancel</button>
+        <button class="btn primary" type="submit">Send offer</button>
       </div>
     </form>
   </dialog>
@@ -632,6 +700,7 @@
   <script src="js/support.js"></script>
   <script src="js/photo.js"></script>
   <script src="js/owner.js"></script>
+  <script src="js/shop.js"></script>
   <script src="js/extras.js"></script>
   <script src="js/preview.js"></script>
   <script src="js/app.js"></script>

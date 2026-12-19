@@ -37,8 +37,10 @@
   const text = o => JSON.stringify(o, null, 2) + '\n';
 
   /* Build every data file from this browser, keeping anything already published that this browser never loaded. */
+  let extra = { images: {}, after: [] };
   async function buildFiles() {
     const files = {};
+    extra = { images: {}, after: [] };
     const remote = await remoteJson('data/journal.json');
     const local = ctx.getEntries().map(strip), ids = new Set(local.map(e => e.id)), gone = new Set(deleted());
     const kept = ((remote && remote.entries) || []).filter(e => e && e.id && !ids.has(e.id) && !gone.has(e.id));
@@ -47,6 +49,10 @@
     files['data/stats.json'] = { datasets: ex.datasets };
     files['data/glossary.json'] = { glossary: ex.glossary };
     files['data/genealogy.json'] = { lineage: ex.lineage };
+    if (window.Shop) {
+      const shop = window.Shop.exportForPublish();
+      if (shop) { files['data/shop.json'] = shop.json; extra.images = shop.images; extra.after.push(shop.done); }
+    }
     const fl = window.FieldLog.exportData().fieldlog;
     files['data/fieldlog.json'] = { about: 'Field Log published data. Packages delivered, steps, driving minutes per day; places are numbered and rounded to 0.1 degrees (about 10 km).', ...fl };
     return files;
@@ -76,10 +82,15 @@
     return out;
   }
   /* One commit for all files, so the site redeploys once. */
-  async function commit(files, message) {
+  async function commit(files, message, images = {}) {
     const ref = await gh(`/repos/${REPO}/git/ref/heads/${BRANCH}`);
     const head = await gh(`/repos/${REPO}/git/commits/${ref.object.sha}`);
-    const tree = await gh(`/repos/${REPO}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: head.tree.sha, tree: Object.entries(files).map(([path, content]) => ({ path, mode: '100644', type: 'blob', content })) }) });
+    const entries = Object.entries(files).map(([path, content]) => ({ path, mode: '100644', type: 'blob', content }));
+    for (const [path, b64] of Object.entries(images)) {
+      const blob = await gh(`/repos/${REPO}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: b64, encoding: 'base64' }) });
+      entries.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
+    }
+    const tree = await gh(`/repos/${REPO}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: head.tree.sha, tree: entries }) });
     const c = await gh(`/repos/${REPO}/git/commits`, { method: 'POST', body: JSON.stringify({ message, tree: tree.sha, parents: [head.sha] }) });
     await gh(`/repos/${REPO}/git/refs/heads/${BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
     return c.sha;
@@ -95,11 +106,13 @@
       const files = await changedOnly(await buildFiles());
       const names = Object.keys(files);
       if (!names.length) { status('Nothing to publish: the live site already matches this browser.'); return; }
-      const summary = names.map(n => n.replace('data/', '')).join(', ');
+      const photos = Object.keys(extra.images).length;
+      const summary = names.map(n => n.replace('data/', '')).join(', ') + (photos ? ` + ${photos} photo${photos > 1 ? 's' : ''}` : '');
       if (!confirm(`Publish to the live site?\n\nFiles that will change: ${summary}\n\nEverything on these pages becomes public.`)) { status('Cancelled.'); return; }
       status('Publishing…');
-      const sha = await commit(files, `Owner update: ${summary}`);
+      const sha = await commit(files, `Owner update: ${summary}`, extra.images);
       localStorage.removeItem(K_DEL);
+      extra.after.forEach(fn => fn());
       status(`Published (${sha.slice(0, 7)}). The live site updates in about a minute.`);
       ctx.toast('Published. Live in about a minute.');
     } catch (e) { status(`Could not publish: ${e.message}.`, false); }

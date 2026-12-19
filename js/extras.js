@@ -242,7 +242,7 @@
         rows: months.map(m => [m, ...types.map(([t]) => entries.filter(e => e.type === t && monthKey(e.date) === m).length)]),
       });
       const models = {};
-      entries.forEach(e => { if (e.model.trim()) models[e.model.trim()] = (models[e.model.trim()] || 0) + 1; });
+      entries.forEach(e => { if (e.type !== 'music' && e.type !== 'writing' && e.model.trim()) models[e.model.trim()] = (models[e.model.trim()] || 0) + 1; });
       const mrows = Object.entries(models).sort((a, b) => b[1] - a[1]);
       if (mrows.length) out.push({ id: 'b-models', title: 'Entries by model or tool', chart: 'hbar', columns: ['Model', 'Entries'], rows: mrows.slice(0, 12) });
       const rated = entries.filter(e => e.rating);
