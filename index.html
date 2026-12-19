@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>From Inside The Machine — Prompt Engineering Journal</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">◈</span>
+      <div>
+        <h1>From Inside The Machine</h1>
+        <p class="tagline">A working journal of prompt engineering &amp; AI experience</p>
+      </div>
+    </div>
+    <div class="search">
+      <input id="globalSearch" type="search" placeholder="Search everything…  ( / )" aria-label="Search all entries">
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-view="dashboard" role="tab">Dashboard</button>
+    <button class="tab" data-view="log" role="tab">Progress Log</button>
+    <button class="tab" data-view="prompt" role="tab">Prompt Library</button>
+    <button class="tab" data-view="reference" role="tab">References</button>
+    <button class="tab" data-view="conversation" role="tab">Conversations</button>
+    <button class="tab" data-view="import" role="tab">Import / Export</button>
+  </nav>
+
+  <main id="app">
+    <!-- Dashboard -->
+    <section class="view active" id="view-dashboard">
+      <div class="stats" id="stats"></div>
+      <div class="grid-2">
+        <div class="panel">
+          <h2>Recent activity</h2>
+          <ul class="recent" id="recentList"></ul>
+        </div>
+        <div class="panel">
+          <h2>Tags</h2>
+          <div class="tagcloud" id="tagCloud"></div>
+          <h2 class="mt">Models used</h2>
+          <div class="bars" id="modelBars"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Activity — last 26 weeks</h2>
+        <div class="heatmap" id="heatmap"></div>
+      </div>
+    </section>
+
+    <!-- Collection views share one template -->
+    <section class="view" id="view-collection">
+      <div class="toolbar">
+        <h2 id="collectionTitle">Entries</h2>
+        <div class="toolbar-actions">
+          <select id="tagFilter" aria-label="Filter by tag"><option value="">All tags</option></select>
+          <select id="sortOrder" aria-label="Sort">
+            <option value="date-desc">Newest first</option>
+            <option value="date-asc">Oldest first</option>
+            <option value="rating-desc">Highest rated</option>
+            <option value="title-asc">Title A–Z</option>
+          </select>
+          <button class="btn primary" id="newEntryBtn">+ New</button>
+        </div>
+      </div>
+      <p class="hint" id="collectionHint"></p>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <!-- Import / Export -->
+    <section class="view" id="view-import">
+      <div class="grid-2 wide">
+        <div class="panel">
+          <h2>Import files</h2>
+          <p class="hint">Drop files here or choose them. Supported: this site's JSON backup, Claude or ChatGPT
+            <code>conversations.json</code> exports, CSV, Markdown (<code>.md</code>) and plain text (<code>.txt</code>).</p>
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" multiple accept=".json,.csv,.md,.markdown,.txt,.text">
+            <span>Drop files or click to browse</span>
+          </label>
+          <label class="field">Import text files as
+            <select id="textImportType">
+              <option value="reference">References</option>
+              <option value="prompt">Prompts</option>
+              <option value="log">Progress log entries</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="panel">
+          <h2>Import from a URL</h2>
+          <p class="hint">Fetch JSON, CSV, Markdown or text from a link, for example a raw GitHub file or a Gist.
+            The other site must allow cross-origin requests (GitHub raw files and Gists do).
+            Or save the page itself as a reference bookmark.</p>
+          <label class="field">URL <input type="url" id="urlInput" placeholder="https://raw.githubusercontent.com/…"></label>
+          <div class="row">
+            <button class="btn primary" id="fetchUrlBtn">Fetch &amp; import</button>
+            <button class="btn" id="bookmarkUrlBtn">Save as reference link</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Paste</h2>
+          <p class="hint">Paste a chat transcript, an article excerpt, a prompt, or JSON / CSV.</p>
+          <label class="field">Title <input type="text" id="pasteTitle" placeholder="Optional"></label>
+          <label class="field">Content <textarea id="pasteBody" rows="7" placeholder="Paste here…"></textarea></label>
+          <div class="row">
+            <select id="pasteType" aria-label="Paste as">
+              <option value="auto">Detect (JSON/CSV) or save as…</option>
+              <option value="reference">Reference</option>
+              <option value="prompt">Prompt</option>
+              <option value="log">Progress log entry</option>
+              <option value="conversation">Conversation</option>
+            </select>
+            <button class="btn primary" id="pasteImportBtn">Import</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Export &amp; backup</h2>
+          <p class="hint">Your data lives in this browser only. Export a backup regularly, and commit
+            it as <code>data/journal.json</code> to publish it with the site.</p>
+          <div class="row wrap">
+            <button class="btn primary" id="exportJsonBtn">Download JSON backup</button>
+            <button class="btn" id="exportMdBtn">Download as Markdown</button>
+            <button class="btn" id="exportCsvBtn">Download as CSV</button>
+          </div>
+          <h3 class="mt">Published data</h3>
+          <p class="hint">Load <code>data/journal.json</code> from this site (merges, no duplicates).</p>
+          <div class="row wrap">
+            <button class="btn" id="loadPublishedBtn">Load published data</button>
+            <button class="btn danger" id="clearAllBtn">Erase all local data</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>CSV format</h2>
+        <p class="hint">Headers are matched case-insensitively. Recognised columns:
+          <code>type</code> (log, prompt, reference, conversation), <code>title</code>, <code>date</code>,
+          <code>body</code> / <code>content</code> / <code>notes</code>, <code>tags</code> (separated by <code>;</code> or <code>|</code>),
+          <code>model</code>, <code>rating</code> (1–5), <code>url</code>, <code>outcome</code>.</p>
+      </div>
+      <div class="panel">
+        <h2>Import log</h2>
+        <ul class="importlog" id="importLog"><li class="muted">Nothing imported yet this session.</li></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Entry editor -->
+  <dialog id="editor">
+    <form method="dialog" id="editorForm">
+      <h2 id="editorTitle">New entry</h2>
+      <div class="grid-2 tight">
+        <label class="field">Type
+          <select name="type">
+            <option value="log">Progress log</option>
+            <option value="prompt">Prompt</option>
+            <option value="reference">Reference</option>
+            <option value="conversation">Conversation</option>
+          </select>
+        </label>
+        <label class="field">Date <input type="date" name="date" required></label>
+      </div>
+      <label class="field">Title <input type="text" name="title" required placeholder="What did you work on?"></label>
+      <div class="grid-2 tight">
+        <label class="field">Model / tool <input type="text" name="model" list="modelList" placeholder="e.g. Claude, GPT, Gemini"></label>
+        <label class="field">Rating
+          <select name="rating">
+            <option value="0">—</option>
+            <option value="1">★</option><option value="2">★★</option><option value="3">★★★</option>
+            <option value="4">★★★★</option><option value="5">★★★★★</option>
+          </select>
+        </label>
+      </div>
+      <label class="field" data-for="reference">URL <input type="url" name="url" placeholder="https://…"></label>
+      <label class="field">Content <span class="muted small">(Markdown: **bold**, *italic*, `code`, ```blocks```, # headings, - lists, [links](url))</span>
+        <textarea name="body" rows="10" placeholder="The prompt, your notes, the transcript…"></textarea>
+      </label>
+      <label class="field" data-for="log prompt">Outcome / lesson learned <textarea name="outcome" rows="3" placeholder="What worked, what didn't, what you'd change"></textarea></label>
+      <label class="field">Tags <input type="text" name="tags" placeholder="comma, separated, tags"></label>
+      <datalist id="modelList"></datalist>
+      <div class="row end">
+        <button class="btn danger" type="button" id="deleteEntryBtn">Delete</button>
+        <span class="spacer"></span>
+        <button class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn primary" value="save" id="saveEntryBtn">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Entry viewer -->
+  <dialog id="viewer">
+    <article id="viewerBody"></article>
+    <div class="row end">
+      <button class="btn" id="viewerCopy">Copy content</button>
+      <button class="btn" id="viewerEdit">Edit</button>
+      <button class="btn primary" id="viewerClose">Close</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/importers.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
