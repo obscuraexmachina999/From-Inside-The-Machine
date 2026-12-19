@@ -1,0 +1,139 @@
+{
+  "engine": {
+    "type": "",
+    "note": "Threads open once a discussion system is connected."
+  },
+  "boards": [
+    {
+      "id": "announcements",
+      "name": "Broadcast Tower",
+      "tag": "Announcements",
+      "blurb": "Updates, what's in them, what's coming, and the house policies. Only the operator posts here; everyone can read and reply.",
+      "access": "owner"
+    },
+    {
+      "id": "panic-room",
+      "name": "The Panic Room",
+      "tag": "Recovery & self-help",
+      "blurb": "Peer support for addiction, recovery and getting through the night. Built by people with lived experience, for each other. Not professionals.",
+      "access": "gated"
+    },
+    {
+      "id": "lobby",
+      "name": "The Lobby",
+      "tag": "Meet & greet",
+      "blurb": "Supporters, regulars and the curious. Say who you are (or don't), what brought you here, what you're into.",
+      "access": "open"
+    },
+    {
+      "id": "events",
+      "name": "On the Calendar",
+      "tag": "Upcoming events",
+      "blurb": "Drops, streams, meetups, photo walks and anything else the operator has planned.",
+      "access": "owner"
+    },
+    {
+      "id": "root-access",
+      "name": "Root Access",
+      "tag": "Tech, AI, programming, Linux",
+      "blurb": "Terminals open. Models, code, homelabs, distros, broken builds and the fixes that saved you.",
+      "access": "open"
+    },
+    {
+      "id": "prompt-pit",
+      "name": "The Prompt Pit",
+      "tag": "Prompt engineering",
+      "blurb": "Share prompts, swap methods, post the misses and what you changed to fix them.",
+      "access": "open"
+    },
+    {
+      "id": "mixtape",
+      "name": "Mixtape Exchange",
+      "tag": "Music",
+      "blurb": "Phonk, grunge, trip-hop, grime, whatever's in rotation. Drop tracks, trade recs, put people on.",
+      "access": "open"
+    },
+    {
+      "id": "darkroom",
+      "name": "The Darkroom",
+      "tag": "Photography",
+      "blurb": "Post your shots, ask for critique, trade film recipes and gear talk.",
+      "access": "open"
+    },
+    {
+      "id": "dead-air",
+      "name": "Dead Air",
+      "tag": "3 a.m. transmissions",
+      "blurb": "Can't sleep? Night shift? Random thoughts, late-night rambling and the signal between stations.",
+      "access": "open"
+    }
+  ],
+  "posts": [
+    {
+      "id": "welcome",
+      "board": "announcements",
+      "pinned": true,
+      "date": "2026-12-19",
+      "title": "Welcome to the forum",
+      "body": "The forum is being wired up. The boards are here and the house policies below are live. Threads open as soon as the discussion system is connected; this post will say when.\n\n**Coming soon:** open threads on every board, event listings, and the first items in YogiSix's Bizarre Bazaar."
+    },
+    {
+      "id": "data-policy",
+      "board": "announcements",
+      "pinned": true,
+      "date": "2026-12-19",
+      "title": "Data use policy",
+      "body": "**Short version: this site does not collect, sell or mine your data.**\n\n**What this site itself does**\n- No accounts, no cookies, no analytics, no ad trackers.\n- A few settings (lights, picture effect, whether you've read the Panic Room notice) are saved in *your own browser's* storage. They never leave your device.\n\n**Where someone else may see something**\n- **Hosting:** the site is served by GitHub Pages. GitHub may log visitor IP addresses for security, under GitHub's privacy statement.\n- **Embedded content:** the Substack sign-up box, Ko-fi, YouTube thumbnails, link preview images and the JPEG Alchemist Cookbook load from their own servers. Those services can see that you loaded them, under their own policies.\n- **Payments:** Cash App and PayPal handle payments. This site never sees your card or bank details.\n- **Offers and orders by email:** your email address, message and (for physical items) shipping address go to the shop inbox. They're used only to answer you and ship your order. Never sold, shared or added to a mailing list.\n- **Forum posts:** once threads open, posts are stored by the discussion provider under its policy, and anything you post is public.\n- **Newsletter:** signing up for the Substack is handled by Substack.\n\n**Your choices:** email the shop address any time to have your messages or order details deleted."
+    },
+    {
+      "id": "returns-physical",
+      "board": "announcements",
+      "pinned": true,
+      "date": "2026-12-19",
+      "title": "Return policy: physical goods",
+      "body": "- **Not as described or damaged in shipping?** Email within **14 days of delivery** with photos. You'll get a refund once the item comes back, and the shop covers return shipping.\n- **Changed your mind?** Returns are accepted within 14 days if the item comes back in the same condition. You cover return shipping.\n- **Used items** are sold as described in the listing, flaws included. Accepted offers on used items are final unless the item isn't as described.\n- Refunds go back through the same payment app you used."
+    },
+    {
+      "id": "no-returns-digital",
+      "board": "announcements",
+      "pinned": true,
+      "date": "2026-12-19",
+      "title": "Digital goods: all sales final",
+      "body": "- Digital items (files, presets, recipe packs, downloads) **can't be returned or refunded** once delivered, because a file can't be given back.\n- **Didn't arrive, or the file is broken?** Email the shop and it'll be fixed or re-sent.\n- Your purchase is a licence for **personal use**. Don't resell, re-upload or share the files."
+    },
+    {
+      "id": "copyright",
+      "board": "announcements",
+      "pinned": true,
+      "date": "2026-12-19",
+      "title": "Copyright & intellectual property",
+      "body": "- © 2026 YogiSix / A Millennial AI User's Room. The original writing, photography, film recipes, prompts, room design and shop products here belong to the operator.\n- **AI-assisted work** is protected to the extent the law allows. Purely machine-generated material may not be copyrightable everywhere, but the human-made selection, editing and writing around it is.\n- **Other people's work:** artist names, songs, album art, brands and product names belong to their owners. Reviews and commentary here are personal opinion and fair use.\n- **Sharing:** quoting a short piece with credit and a link back is welcome. Reposting whole works, reselling or commercial use needs permission first.\n- **Takedowns:** if you think something here uses your work unfairly, email the shop address and it'll be looked at quickly."
+    },
+    {
+      "id": "house-rules",
+      "board": "announcements",
+      "pinned": true,
+      "date": "2026-12-19",
+      "title": "House rules (every board)",
+      "body": "1. Respect people. Argue ideas, not each other.\n2. No hate, harassment, threats or doxxing.\n3. Protect your privacy: no real addresses, phone numbers or other people's personal info.\n4. No spam, scams or selling outside the Bazaar.\n5. Nothing illegal, and no sourcing of any kind.\n6. Posts that break these rules get removed; repeat offenders get removed too."
+    },
+    {
+      "id": "pr-disclaimer",
+      "board": "panic-room",
+      "pinned": true,
+      "date": "2026-12-19",
+      "title": "Read first: what this room is (and isn't)",
+      "body": "**This is peer support, not professional help.** Nobody here is a doctor, counsellor or clinician, and nothing posted here is medical, legal or treatment advice. This room isn't watched around the clock and **is not a crisis service.**\n\n**If you or someone near you is in danger or overdosing, call 911 now.** Naloxone (Narcan) reverses opioid overdoses and is sold over the counter at US pharmacies.\n\n- **988 Suicide & Crisis Lifeline:** call or text **988** (US), 24/7.\n- **SAMHSA National Helpline:** **1-800-662-4357**, free, confidential treatment referrals, 24/7.\n- **Never Use Alone:** **1-800-484-3731**, if you're going to use, someone stays on the line and sends help if you stop responding.\n- Outside the US, call your local emergency number.\n\nRecommended for adults (18+)."
+    },
+    {
+      "id": "pr-rules",
+      "board": "panic-room",
+      "pinned": true,
+      "date": "2026-12-19",
+      "title": "Panic Room rules",
+      "body": "1. **Stay anonymous.** Use a handle. No full names, addresses, workplaces or face photos, yours or anyone else's.\n2. **Every path is welcome.** 12-step, SMART, medication-assisted treatment, harm reduction, faith, quitting cold: no shaming anyone's road.\n3. **No sourcing, selling or how-to-use information.** Harm-reduction *resources* are fine; instructions for using are not.\n4. **No glorifying.** War stories are fine when they're about getting through, not about the high.\n5. **Everything here is public.** Share only what you're okay with strangers reading.\n6. **If someone posts that they're in danger,** reply with the crisis numbers above and encourage them to call. Don't try to be their only lifeline.\n7. Posts that put anyone at risk get removed."
+    }
+  ],
+  "events": [],
+  "updatedAt": ""
+}

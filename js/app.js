@@ -233,8 +233,8 @@
 
   /* ---------- Navigation ---------- */
   /* ---------- The room ---------- */
-  const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'writing', 'stats', 'glossary', 'genealogy', 'photo', 'shop', 'support', 'import'];
-  const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', music: 'MUSIC', writing: 'WRITING', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', support: 'SUPPORT', photo: 'PHOTO', shop: 'BAZAAR', import: 'IMPORT', all: 'SEARCH' };
+  const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'writing', 'stats', 'glossary', 'genealogy', 'photo', 'shop', 'forum', 'support', 'import'];
+  const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', music: 'MUSIC', writing: 'WRITING', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', support: 'SUPPORT', photo: 'PHOTO', shop: 'BAZAAR', forum: 'FORUM', import: 'IMPORT', all: 'SEARCH' };
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let osdTimer, lastHotspot = null;
 
@@ -323,6 +323,7 @@
     else if (view === 'support') { $('#view-support').classList.add('active'); window.Support.render(); }
     else if (view === 'photo') { $('#view-photo').classList.add('active'); window.Photo.render(); }
     else if (view === 'shop') { $('#view-shop').classList.add('active'); window.Shop.render(); }
+    else if (view === 'forum') { $('#view-forum').classList.add('active'); window.Forum.render(); }
     else if (EXTRA_VIEWS.includes(view)) { $('#view-' + view).classList.add('active'); window.Extras.render(view); }
     else { $('#view-collection').classList.add('active'); renderCollection(); }
     if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
@@ -352,7 +353,7 @@
     if (currentView === 'room') return;
     if (currentView === 'dashboard') renderDashboard();
     else if (EXTRA_VIEWS.includes(currentView)) window.Extras.render(currentView);
-    else if (currentView !== 'import' && currentView !== 'support' && currentView !== 'photo' && currentView !== 'shop') renderCollection();
+    else if (currentView !== 'import' && currentView !== 'support' && currentView !== 'photo' && currentView !== 'shop' && currentView !== 'forum') renderCollection();
   }
 
   /* ---------- Dashboard ---------- */
@@ -873,7 +874,7 @@
 
     // Room objects
     $$('.hotspot').forEach(h => h.addEventListener('click', () => {
-      if (h.dataset.view) { lastHotspot = h; $('#globalSearch').value = ''; if (h.dataset.supportTab) window.Support.setTab(h.dataset.supportTab); show(h.dataset.view); return; }
+      if (h.dataset.view) { lastHotspot = h; $('#globalSearch').value = ''; if (h.dataset.supportTab) window.Support.setTab(h.dataset.supportTab); if (h.dataset.view === 'forum') window.Forum.open(h.dataset.board || null); show(h.dataset.view); return; }
       if (h.dataset.action === 'search') { lastHotspot = h; show('dashboard'); setTimeout(() => $('#globalSearch').focus(), 60); }
       if (h.dataset.action === 'lamp') {
         const room = $('#room');
@@ -974,7 +975,7 @@
 
     window.addEventListener('hashchange', () => {
       const v = location.hash.slice(1);
-      if (v && v !== currentView && (TYPES.includes(v) || EXTRA_VIEWS.includes(v) || ['dashboard', 'import', 'support', 'photo', 'shop'].includes(v))) show(v);
+      if (v && v !== currentView && (TYPES.includes(v) || EXTRA_VIEWS.includes(v) || ['dashboard', 'import', 'support', 'photo', 'shop', 'forum'].includes(v))) show(v);
       else if (!v && currentView !== 'room') show('room');
     });
     window.addEventListener('storage', ev => { if (ev.key === STORE_KEY) { entries = load(); refresh(); } });
@@ -986,6 +987,7 @@
   window.Photo.init();
   window.Owner.init({ getEntries: () => entries, toast, show });
   window.Shop.init({ toast, markdown });
+  window.Forum.init({ markdown });
   window.Extras.init({
     getEntries: () => entries, toast, safeUrl, markdown, download, logImport, show,
   }).then(updateTabCounts);
@@ -998,7 +1000,7 @@
     const room = $('#room'), scene = $('#scene');
     if (scene.offsetWidth > room.clientWidth) room.scrollLeft = scene.offsetWidth * 0.365 - room.clientWidth / 2;
   });
-  if (TYPES.includes(startView) || EXTRA_VIEWS.includes(startView) || ['import', 'dashboard', 'support', 'photo', 'shop'].includes(startView)) show(startView);
+  if (TYPES.includes(startView) || EXTRA_VIEWS.includes(startView) || ['import', 'dashboard', 'support', 'photo', 'shop', 'forum'].includes(startView)) show(startView);
   // First visit with an empty journal: pull in published data if the site has any.
   if (!entries.length && location.protocol !== 'file:') loadPublished(true);
 })();

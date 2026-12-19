@@ -20,7 +20,7 @@
   const CHART_TYPES = window.Charts.TYPES.map(t => t[0]);
 
   let ctx = null;  // set by init(): { getEntries, toast, esc, safeUrl, markdown, download, logImport }
-  let db = load();
+  let db = null;  // loaded below, once the helpers it uses are defined
   let editingDataset = null, editingTerm = null, editingNode = null;
   let selectedNode = null;
 
@@ -137,6 +137,7 @@
   }
 
   const NORM = { datasets: normDataset, glossary: normTerm, lineage: normNode };
+  db = load();
 
   /** Merge items of one kind. Published items only replace other published items. */
   function merge(kind, items, origin) {

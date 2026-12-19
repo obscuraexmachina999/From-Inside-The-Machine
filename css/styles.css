@@ -783,3 +783,38 @@ li.check { list-style: none; margin-left: -1.1em; }
 .file-btn { display: inline-block; cursor: pointer; }
 .field.check { flex-direction: row; align-items: center; gap: .5rem; }
 .field.check input { width: auto; }
+
+/* ---------- Forum ---------- */
+.board-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .9rem; }
+.board-card { display: flex; flex-direction: column; gap: .35rem; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1rem; color: var(--text); font: inherit; cursor: pointer; }
+.board-card:hover, .board-card:focus-visible { border-color: var(--text); box-shadow: var(--glow); }
+.board-card.gated { border-color: #7a3030; }
+.board-card.gated:hover, .board-card.gated:focus-visible { border-color: var(--danger); box-shadow: 0 0 6px rgba(255, 92, 92, .45); }
+.board-tag { color: var(--accent-2); font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; }
+.board-name { font-family: var(--font-display); font-size: 1.25rem; color: var(--accent); }
+.board-blurb { color: var(--muted); font-size: .95rem; line-height: 1.3; flex: 1; }
+.board-meta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; font-size: .85rem; color: var(--muted); }
+.board-meta .badge { color: var(--accent-2); border: 1px solid currentColor; padding: 0 .4rem; border-radius: 3px; }
+.board-meta .badge.warn { color: var(--danger); }
+.board-head { gap: .75rem; align-items: center; margin-bottom: .5rem; }
+.board-title { font-family: var(--font-display); color: var(--accent); margin: .25rem 0; }
+.crisis-strip { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center; border: 1px solid var(--danger); background: rgba(255, 92, 92, .08); color: #ffd0d0; border-radius: var(--radius); padding: .6rem .9rem; margin: .6rem 0 1rem; }
+.crisis-strip strong { color: var(--danger); }
+.crisis-strip a { color: #fff; }
+.gate { border-color: var(--danger); }
+.gate-check { display: flex; gap: .6rem; align-items: flex-start; margin: 1rem 0; color: var(--accent); }
+.gate-check input { margin-top: .3rem; }
+.forum-posts { display: flex; flex-direction: column; gap: .6rem; margin: .5rem 0 1rem; }
+.forum-post { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: .5rem .9rem; }
+.forum-post summary { cursor: pointer; display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
+.forum-post .pin { color: var(--accent-2); font-size: .8rem; border: 1px solid currentColor; padding: 0 .35rem; border-radius: 3px; }
+.forum-post .post-title { color: var(--accent); font-size: 1.1rem; flex: 1; }
+.forum-post .post-date { color: var(--muted); font-size: .85rem; }
+.forum-post .md { padding: .4rem 0 .3rem; }
+.event-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .6rem; }
+.event-list li { display: flex; gap: 1rem; }
+.event-date { color: var(--accent-2); min-width: 7.5rem; }
+.hotspot[data-board="panic-room"] .hs-label { left: auto; right: 0; transform: none; }
+.hotspot[data-board="panic-room"]:hover .hs-label, .hotspot[data-board="panic-room"]:focus-visible .hs-label, .room.labels .hotspot[data-board="panic-room"] .hs-label { transform: none; }
+.hotspot[data-view="forum"]:not([data-board]) .hs-label { bottom: auto; top: 55%; }
+.hotspot[data-board="panic-room"] .hs-label { bottom: auto; top: calc(100% + 8px); }

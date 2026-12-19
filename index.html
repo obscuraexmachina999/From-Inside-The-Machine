@@ -21,6 +21,8 @@
    <button class="hotspot" type="button" data-view="support" data-support-tab="donate" style="left:32.4%;top:60.6%;width:3.5%;height:6.4%" aria-label="Donate: Coffee mug"><span class="hs-label"><span class="hs-obj">Coffee mug</span> <span class="hs-name">Donate</span></span></button>
    <button class="hotspot" type="button" data-view="support" data-support-tab="subscribe" style="left:51.2%;top:61%;width:7.6%;height:4.2%" aria-label="Subscribe: Newspaper"><span class="hs-label"><span class="hs-obj">Newspaper</span> <span class="hs-name">Subscribe</span></span></button>
    <button class="hotspot" type="button" data-view="photo" style="left:21.5%;top:62.5%;width:8.5%;height:9.5%" aria-label="Photography: Camera"><span class="hs-label"><span class="hs-obj">Camera</span> <span class="hs-name">Photography</span></span></button>
+   <button class="hotspot" type="button" data-view="forum" style="left:52%;top:76%;width:30%;height:22%" aria-label="Forum: Bed"><span class="hs-label"><span class="hs-obj">Bed</span> <span class="hs-name">Forum</span></span></button>
+   <button class="hotspot" type="button" data-view="forum" data-board="panic-room" style="left:94.5%;top:16%;width:5.5%;height:16%" aria-label="The Panic Room: Gas mask"><span class="hs-label"><span class="hs-obj">Gas mask</span> <span class="hs-name">The Panic Room</span></span></button>
    <button class="hotspot" type="button" data-view="shop" style="left:12%;top:84%;width:22%;height:15%" aria-label="YogiSix's Bizarre Bazaar: Crate of tapes"><span class="hs-label"><span class="hs-obj">Crate</span> <span class="hs-name">Bazaar</span></span></button>
    <button class="hotspot" type="button" data-view="reference" style="left:0%;top:9%;width:10%;height:50%" aria-label="References: Archive shelf"><span class="hs-label"><span class="hs-obj">Archive shelf</span> <span class="hs-name">References</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="conversation" style="left:16%;top:36.5%;width:12.5%;height:12%" aria-label="Conversations: Tape recorder"><span class="hs-label"><span class="hs-obj">Tape recorder</span> <span class="hs-name">Conversations</span> <span class="hs-count"></span></span></button>
@@ -284,6 +286,13 @@
       <div class="panel photo-panel" id="photoRecipes" hidden></div>
     </section>
 
+    <!-- Forum -->
+    <section class="view" id="view-forum">
+      <div class="section-head"><h2>The Forum</h2></div>
+      <p class="hint">Boards for the regulars, the curious and anyone who needs a room to breathe.</p>
+      <div id="forumBody"></div>
+    </section>
+
     <!-- Shop -->
     <section class="view" id="view-shop">
       <div class="section-head"><h2>YogiSix's Bizarre Bazaar</h2></div>
@@ -323,6 +332,8 @@
             <select id="ownerFile" aria-label="Settings file">
               <option value="data/photo.json">Photography (gear, stats, cookbook link)</option>
               <option value="data/links.json">Support links (Substack, Ko-fi, Cash App)</option>
+              <option value="data/forum.json">Forum (boards, announcements, policies, events)</option>
+              <option value="data/shop.json">Bazaar settings (contact, PayPal)</option>
             </select>
             <button class="btn" type="button" id="ownerLoad">Load</button>
             <button class="btn primary" type="button" id="ownerSaveFile">Publish this file</button>
@@ -701,6 +712,7 @@
   <script src="js/photo.js"></script>
   <script src="js/owner.js"></script>
   <script src="js/shop.js"></script>
+  <script src="js/forum.js"></script>
   <script src="js/extras.js"></script>
   <script src="js/preview.js"></script>
   <script src="js/app.js"></script>
