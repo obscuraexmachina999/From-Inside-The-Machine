@@ -97,14 +97,37 @@
   function importData(obj, origin = 'local') {
     if (!obj || typeof obj !== 'object') return null;
     const src = obj.fieldlog && typeof obj.fieldlog === 'object' ? obj.fieldlog : obj;
-    if (!Array.isArray(src.days) && !Array.isArray(src.places)) return null;
+    const hasMeta = takeMeta(src);
+    if (!Array.isArray(src.days) && !Array.isArray(src.places)) return hasMeta ? { added: 0, updated: 1, kinds: ['field log summary'] } : null;
     const a = merge('days', src.days, origin), b = merge('places', src.places, origin);
     save();
     return { added: a.added + b.added, updated: a.updated + b.updated, kinds: [`field log days +${a.added}, places +${b.added}`] };
   }
+  /* Career baseline and scout summary: plain published numbers, not edited in the page. */
+  let meta = {};
+  function takeMeta(src) {
+    let got = false;
+    const num = v => (Number.isFinite(+v) ? +v : null);
+    if (src.career && typeof src.career === 'object') {
+      const c = src.career;
+      meta.career = { years: String(c.years || '').slice(0, 12), packagesBefore: num(c.packagesBefore), asOf: isDate(c.asOf) ? c.asOf : '' };
+      got = true;
+    }
+    if (src.scout && typeof src.scout === 'object') {
+      const c = src.scout, pairs = a => (Array.isArray(a) ? a : []).filter(r => Array.isArray(r) && r.length >= 2).map(r => [String(r[0]).slice(0, 20), num(r[1]) || 0]);
+      meta.scout = {
+        asOf: isDate(c.asOf) ? c.asOf : '', note: String(c.note || '').slice(0, 200),
+        totalKm: num(c.totalKm), daysRecorded: num(c.daysRecorded), avgKmPerDay: num(c.avgKmPerDay),
+        longestDayKm: num(c.longestDayKm), farthestKm: num(c.farthestKm), placesVisited: num(c.placesVisited), stays: num(c.stays),
+        byMonth: pairs(c.byMonth), byMode: pairs(c.byMode), milestone: String(c.milestone || '').slice(0, 160),
+      };
+      got = true;
+    }
+    return got;
+  }
   function exportData() {
     const strip = x => { const { origin, ...rest } = x; return rest; };
-    return { fieldlog: { days: [...db.days].sort((a, b) => a.date.localeCompare(b.date)).map(strip), places: [...db.places].sort((a, b) => a.n - b.n).map(strip) } };
+    return { fieldlog: { ...meta, days: [...db.days].sort((a, b) => a.date.localeCompare(b.date)).map(strip), places: [...db.places].sort((a, b) => a.n - b.n).map(strip) } };
   }
   async function loadPublished() {
     if (location.protocol === 'file:') return;
@@ -115,7 +138,7 @@
       if (r && (r.added || r.updated)) render();
     } catch (e) { console.warn('Could not load', PUBLISHED, e); }
   }
-  function clearAll() { db = { days: [], places: [], deleted: [] }; save(); }
+  function clearAll() { db = { days: [], places: [], deleted: [] }; meta = {}; save(); }
 
   /* ---------- projection: Albers USA, matching d3.geoAlbersUsa().scale(1300).translate([487.5, 305]) ---------- */
   const RAD = Math.PI / 180, K = 1300, T = [487.5, 305];
@@ -204,6 +227,7 @@
       [hours(sum('driveMin')), 'Driving time'], [hours(avg('driveMin')), 'Avg driving / day'],
       [String(days.length), 'Days logged'], [`${db.places.length}`, `Places · ${states.size} state${states.size === 1 ? '' : 's'}`],
     ];
+    renderCareer();
     $('#flTiles').innerHTML = tiles.map(([n, l]) => `<div class="stat"><div class="num">${esc(n)}</div><div class="label">${esc(l)}</div></div>`).join('');
 
     const charts = [
@@ -230,8 +254,46 @@
     });
     requestAnimationFrame(() => draws.forEach(d => d()));
 
+    renderScout(draws);
     renderDays();
     renderMap();
+  }
+
+  const KM_MI = 0.621371;
+  const tile = (n, l) => `<div class="stat"><div class="num">${esc(n)}</div><div class="label">${esc(l)}</div></div>`;
+  function renderCareer() {
+    const box = $('#flCareer'), c = meta.career;
+    if (!box) return;
+    if (!c || c.packagesBefore == null) { box.hidden = true; return; }
+    const after = db.days.filter(d => !c.asOf || d.date > c.asOf).reduce((s, d) => s + (d.deliveries || 0), 0);
+    box.hidden = false;
+    box.innerHTML = tile(`${fmt(c.packagesBefore + after)}+`, 'Lifetime packages delivered') + (c.years ? tile(c.years, 'Years on the route') : '');
+  }
+  function renderScout(draws) {
+    const box = $('#flScout'), s = meta.scout;
+    if (!box) return;
+    if (!s) { box.hidden = true; return; }
+    box.hidden = false;
+    const dist = km => (km == null ? '—' : `${fmt(Math.round(km))} km · ${fmt(Math.round(km * KM_MI))} mi`);
+    $('#flScoutTiles').innerHTML = [
+      tile(dist(s.totalKm), 'Distance tracked'), tile(fmt(s.daysRecorded), 'Days recorded'),
+      tile(dist(s.avgKmPerDay), 'Avg per day'), tile(dist(s.longestDayKm), 'Longest day'),
+      tile(dist(s.farthestKm), 'Farthest from home'), tile(fmt(s.placesVisited), 'Places visited'),
+      tile(fmt(s.stays), 'Stops'),
+    ].join('');
+    $('#flScoutNote').textContent = [s.milestone, s.note, s.asOf ? `As of ${s.asOf}.` : ''].filter(Boolean).join(' ');
+    const grid = $('#flScoutCharts');
+    grid.replaceChildren();
+    [['Distance by month', 'Month', s.byMonth, 'bar'], ['Distance by mode', 'Mode', s.byMode, 'hbar']].forEach(([title, col, rows, type]) => {
+      if (!rows.length) return;
+      const card = document.createElement('article');
+      card.className = 'chart-card';
+      card.innerHTML = '<header><div><h3></h3><p class="desc">Kilometres</p></div></header><div class="chart-body"></div>';
+      card.querySelector('h3').textContent = title;
+      grid.appendChild(card);
+      const body = card.querySelector('.chart-body');
+      draws.push(() => window.Charts.render(body, { columns: [col, 'km'], rows, unit: ' km' }, type));
+    });
   }
 
   function renderDays() {
