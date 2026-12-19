@@ -1,4 +1,4 @@
-/* From Inside The Machine — prompt engineering journal.
+/* A Millennial AI User's Room — prompt engineering journal.
  * All data is stored in this browser's localStorage. Nothing is sent anywhere
  * except when you explicitly fetch a URL on the Import page. */
 (function () {
@@ -14,6 +14,7 @@
     prompt: { one: 'Prompt', many: 'Prompt Library', hint: 'Reusable prompts and templates. Open one to copy it to the clipboard.' },
     reference: { one: 'Reference', many: 'References', hint: 'Articles, docs, papers, videos and notes worth keeping.' },
     conversation: { one: 'Conversation', many: 'Conversations', hint: 'Chat transcripts imported from Claude, ChatGPT or pasted by hand.' },
+    music: { one: 'Music review', many: 'Music', hint: 'Bands, albums, tracks and live shows: what you\'re listening to and what you think of it.' },
     all: { one: 'Entry', many: 'Search results', hint: '' },
   };
 
@@ -198,8 +199,8 @@
 
   /* ---------- Navigation ---------- */
   /* ---------- The room ---------- */
-  const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'stats', 'glossary', 'genealogy', 'import'];
-  const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', import: 'IMPORT', all: 'SEARCH' };
+  const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'stats', 'glossary', 'genealogy', 'import'];
+  const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', music: 'MUSIC', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', import: 'IMPORT', all: 'SEARCH' };
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let osdTimer, lastHotspot = null;
 
@@ -252,11 +253,12 @@
     const x = window.Extras.counts();
     el.replaceChildren();
     const lines = [
-      'FITM-80 READY',
+      'ROOM-80 READY',
       `LOG ......${n('log')}`,
       `PROMPTS ..${n('prompt')}`,
       `REFS .....${n('reference')}`,
       `CHATS ....${n('conversation')}`,
+      `MUSIC ....${n('music')}`,
       `TERMS ....${String(x.glossary).padStart(3, '0')}`,
       '> ',
     ];
@@ -324,6 +326,7 @@
       { n: byType('prompt'), label: 'Prompts', view: 'prompt' },
       { n: byType('reference'), label: 'References', view: 'reference' },
       { n: byType('conversation'), label: 'Conversations', view: 'conversation' },
+      { n: byType('music'), label: 'Music reviews', view: 'music' },
       { n: days.size, label: 'Active days' },
       { n: streak(days), label: 'Current streak (days)' },
     ];
@@ -431,7 +434,7 @@
       <div class="meta">
         <span>${esc(e.date)}</span>
         ${currentView === 'all' ? `<span>${esc(LABELS[e.type].one)}</span>` : ''}
-        ${e.model ? `<span>${esc(e.model)}</span>` : ''}
+        ${e.model ? `<span>${e.type === 'music' ? '♪ ' : ''}${esc(e.model)}</span>` : ''}
         ${e.rating ? `<span class="stars">${stars(e.rating)}</span>` : ''}
       </div>
       <div class="excerpt">${esc(excerpt)}</div>
@@ -455,7 +458,7 @@
       <h1>${esc(e.title)}</h1>
       <div class="meta">
         <span>${esc(LABELS[e.type].one)}</span><span>${esc(e.date)}</span>
-        ${e.model ? `<span>${esc(e.model)}</span>` : ''}
+        ${e.model ? `<span>${e.type === 'music' ? '♪ ' : ''}${esc(e.model)}</span>` : ''}
         ${e.rating ? `<span class="stars">${stars(e.rating)}</span>` : ''}
       </div>
       ${url ? `<p><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(e.url)}</a></p>` : ''}
@@ -494,14 +497,21 @@
     form.outcome.value = data.outcome || '';
     form.tags.value = (data.tags || []).join(', ');
     $('#deleteEntryBtn').style.display = e ? '' : 'none';
-    $('#modelList').innerHTML = [...new Set(entries.map(x => x.model).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join('');
+    $('#modelList').innerHTML = [...new Set(entries.filter(x => (x.type === 'music') === (data.type === 'music')).map(x => x.model).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join('');
     toggleEditorFields();
     $('#editor').showModal();
     form.title.focus();
   }
 
   function toggleEditorFields() {
-    const type = $('#editorForm').type.value;
+    const f = $('#editorForm');
+    const type = f.type.value;
+    const music = type === 'music';
+    $('#modelLabel').textContent = music ? 'Artist / band' : 'Model / tool';
+    f.model.placeholder = music ? 'e.g. the band or artist' : 'e.g. Claude, GPT, Gemini';
+    f.title.placeholder = music ? 'Album, track, show or band' : 'What did you work on?';
+    f.body.placeholder = music ? 'Your review: what it sounds like, standout tracks, how it hits…' : 'The prompt, your notes, the transcript…';
+    $('#urlLabel').textContent = music ? 'Listen link' : 'URL';
     $$('#editorForm [data-for]').forEach(el => {
       el.style.display = el.dataset.for.split(' ').includes(type) ? '' : 'none';
     });
@@ -661,8 +671,8 @@
   }
 
   function exportMarkdown() {
-    const order = ['log', 'prompt', 'reference', 'conversation'];
-    const parts = ['# From Inside The Machine — Journal export', '', `Exported ${new Date().toLocaleString()}`, ''];
+    const order = ['log', 'prompt', 'reference', 'conversation', 'music'];
+    const parts = ['# A Millennial AI User\'s Room — Journal export', '', `Exported ${new Date().toLocaleString()}`, ''];
     for (const type of order) {
       const list = entries.filter(e => e.type === type).sort((a, b) => a.date.localeCompare(b.date));
       if (!list.length) continue;

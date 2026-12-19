@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  const TYPES = ['log', 'prompt', 'reference', 'conversation'];
+  const TYPES = ['log', 'prompt', 'reference', 'conversation', 'music'];
 
   function toDate(value) {
     if (value === undefined || value === null || value === '') return '';

@@ -95,10 +95,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 
 /* Panels & grid */
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem; margin-bottom: 1.2rem; }
-.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.2rem; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 1.2rem; }
 .grid-2 > .panel { margin-bottom: 0; }
 .grid-2 + .panel, .grid-2 { margin-bottom: 1.2rem; }
-.grid-2.wide { grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); }
+.grid-2.wide { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); }
 @media (max-width: 860px) { .grid-2.wide { grid-template-columns: 1fr; } }
 .grid-2.tight { gap: 0.8rem; margin-bottom: 0; grid-template-columns: 1fr 1fr; }
 
@@ -141,7 +141,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .toolbar h2 { margin: 0; font-size: 1.2rem; }
 .toolbar-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .toolbar-actions select { width: auto; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 1rem; }
 .card {
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem;
   display: flex; flex-direction: column; gap: 0.5rem; cursor: pointer; min-height: 160px;
@@ -191,7 +191,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); 
 
 @media (max-width: 600px) {
   main { padding: 1rem; }
-  .grid-2.wide { grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); }
+  .grid-2.wide { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); }
 @media (max-width: 860px) { .grid-2.wide { grid-template-columns: 1fr; } }
 .grid-2.tight { grid-template-columns: 1fr; }
 }
@@ -574,3 +574,59 @@ html { font-size: 118.75%; }            /* the pixel fonts need a larger base si
 .md-table th, .md-table td { border: 1px solid var(--line); padding: .35rem .55rem; text-align: left; vertical-align: top; }
 .md-table th { color: var(--muted); font-weight: 400; background: rgba(57, 255, 106, .05); }
 li.check { list-style: none; margin-left: -1.1em; }
+
+/* ---------- phones: the TV fills the whole screen ---------- */
+@media (max-width: 760px) {
+  .terminal { padding: 0; height: 100dvh; }
+  .tv { width: 100%; height: 100%; grid-template-columns: minmax(0, 1fr); border-radius: 0; padding: 6px 6px max(6px, env(safe-area-inset-bottom)); gap: 6px; animation: none; }
+  .tv-bezel { padding: 4px; border-radius: 14px; }
+  .tv-screen { border-radius: 12px; }
+  .tv-glass { inset: 4px; border-radius: 12px; }
+  .tv-panel { min-width: 0; gap: .5rem; padding: 4px 8px; flex-wrap: nowrap; }
+  .knob { width: 34px; height: 34px; }
+  .knob .knob-dial::after { top: 3px; height: 10px; width: 3px; margin-left: -1.5px; }
+  .knob-label { font-size: 10px; letter-spacing: .04em; }
+  .tv-osd { font-size: 20px; bottom: 4%; right: 5%; }
+  /* compact header: title on one line, back button and search side by side */
+  .tv-screen .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem .6rem; padding: .7rem .8rem .6rem; }
+  .tv-screen .brand { grid-column: 1 / -1; gap: .5rem; }
+  .tv-screen .brand-mark { font-size: 18px; }
+  .tv-screen .brand h1 { font-size: 17px; white-space: nowrap; }
+  .tv-screen .tagline { display: none; }
+  .topbar .back { margin: 0; }
+  .topbar .search input { width: 100%; min-width: 0; font-size: 16px; padding: .35rem .5rem; }
+  main { padding: .8rem .8rem 1.6rem; }
+  /* room overlay: smaller so more of the room shows */
+  .room-hud { padding: .45rem .65rem .55rem; max-width: none; }
+  .room-hud h1 { font-size: 16px; }
+  .room-hud p { font-size: 15px; margin: .2rem 0 .35rem; }
+  .room-hud .intro { display: none; }
+  .room-hud .btn { font-size: 15px; padding: .1rem .5rem; }
+  dialog { width: 100vw; max-width: 100vw; max-height: 100dvh; margin: 0; border-radius: 0; padding: 1rem .9rem; }
+}
+@media (max-aspect-ratio: 1179/771) { .room-hud .intro { display: none; } }
+/* keep the microphone / lamp / headphones labels from overlapping */
+.hotspot[data-view="prompt"] .hs-label { left: 0; transform: none; }
+.hotspot[data-view="prompt"]:hover .hs-label, .hotspot[data-view="prompt"]:focus-visible .hs-label, .room.labels .hotspot[data-view="prompt"] .hs-label { transform: none; }
+.hotspot[data-view="music"] .hs-label { bottom: auto; top: calc(100% + 8px); }
+.hotspot[data-view="conversation"] .hs-label { bottom: auto; top: calc(100% + 8px); }
+.hotspot[data-view="import"] .hs-label, .hotspot[data-view="import"]:hover .hs-label, .hotspot[data-view="import"]:focus-visible .hs-label, .room.labels .hotspot[data-view="import"] .hs-label { left: auto; right: 6px; transform: none; }
+.hotspot[data-view="genealogy"] .hs-label { bottom: auto; top: 12%; }
+@media (max-width: 760px) {
+  .tv-screen .brand { min-width: 0; }
+  .tv-screen .brand > div { min-width: 0; }
+  .tv-screen .brand h1 { font-size: clamp(13px, 4.4vw, 17px); white-space: normal; }
+  .empty { overflow-wrap: anywhere; }
+}
+/* let grid/flex children shrink instead of pushing past the screen edge */
+.grid-2 > *, .chart-grid > *, .gloss-list > *, .cards > *, .stats > *, .panel, .card, .chart-card, .term { min-width: 0; }
+@media (max-width: 760px) {
+  .chart-card header { flex-wrap: wrap; }
+  .chart-card header > * { min-width: 0; }
+  .term .cat { white-space: normal; }
+  .recent li { min-width: 0; flex-wrap: wrap; }
+  .recent .title { min-width: 0; overflow-wrap: anywhere; }
+  select { max-width: 100%; }
+  code { overflow-wrap: anywhere; }
+}
+@media (max-width: 760px) { .row { flex-wrap: wrap; } .row > input, .row > select { min-width: 0; flex: 1 1 160px; } }

@@ -1,4 +1,7 @@
-# From-Inside-The-Machine
+# A Millennial AI User's Room
+
+*(Repository: From-Inside-The-Machine)*
+
 Website design for my prompt engineering journey.
 
 A self-contained journal site for documenting prompt engineering progress, building a prompt
@@ -15,7 +18,8 @@ Press <kbd>L</kbd> to show all labels and <kbd>Esc</kbd> (or the TV's ROOM butto
 | --- | --- | --- |
 | Green-screen computer | **Dashboard** | Counts, recent activity, tags, models used, activity heatmap and streak |
 | Open notebook by the keyboard | **Progress Log** | Sessions and experiments: model, rating, lesson learned |
-| Microphone and headphones | **Prompt Library** | Reusable prompts and templates, with one-click copy |
+| Microphone | **Prompt Library** | Reusable prompts and templates, with one-click copy |
+| Headphones | **Music** | Bands, albums, tracks and live shows, with your rating and review |
 | Cassette and book shelves | **References** | Articles, docs, papers, videos and notes |
 | Reel-to-reel tape recorder | **Conversations** | Chat transcripts from Claude, ChatGPT, or pasted |
 | Radio stack with the red meter | **Stats** | Your own datasets as charts, plus live stats from the journal |
