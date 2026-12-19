@@ -611,6 +611,56 @@
    "visits": 1,
    "first": "",
    "source": "memory"
+  },
+  {
+   "id": "tr3-1",
+   "n": 60,
+   "lat": 34.8,
+   "lon": -92.3,
+   "state": "AR",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr3-2",
+   "n": 61,
+   "lat": 38.6,
+   "lon": -90.2,
+   "state": "MO",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr3-3",
+   "n": 62,
+   "lat": 36.2,
+   "lon": -86.8,
+   "state": "TN",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr3-4",
+   "n": 63,
+   "lat": 35.1,
+   "lon": -90.0,
+   "state": "TN",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr3-5",
+   "n": 64,
+   "lat": 28.5,
+   "lon": -81.4,
+   "state": "FL",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
   }
  ]
 }
