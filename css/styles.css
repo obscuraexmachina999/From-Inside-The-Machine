@@ -694,3 +694,11 @@ li.check { list-style: none; margin-left: -1.1em; }
   .fl-popup { font-size: 15px; min-width: 9.5rem; }
 }
 .fl-popup.below { transform: translate(-50%, 18px); }
+
+/* ---------- Support (Substack / Ko-fi) ---------- */
+.support-panel { padding: 1rem 1.1rem; max-width: 760px; }
+.support-panel h3 { margin: 0 0 .2rem; }
+.embed-frame:empty { display: none; }
+.embed-frame { margin: .8rem 0; border: 1px solid var(--line); border-radius: 6px; padding: 6px; background: #020a04; box-shadow: inset 0 0 18px rgba(0, 0, 0, .8); }
+.embed-frame iframe { display: block; width: 100%; border: 0; border-radius: 3px; background: #fff; }
+.support-links { flex-wrap: wrap; gap: .5rem; }

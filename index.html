@@ -18,6 +18,8 @@
    <button class="hotspot" type="button" data-view="prompt" style="left:58.3%;top:36.5%;width:4.2%;height:11%" aria-label="Prompt Library: Microphone"><span class="hs-label"><span class="hs-obj">Microphone</span> <span class="hs-name">Prompt Library</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="music" style="left:62.6%;top:37.4%;width:4.8%;height:9.6%" aria-label="Music: Headphones"><span class="hs-label"><span class="hs-obj">Headphones</span> <span class="hs-name">Music</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="writing" style="left:0%;top:72.5%;width:20.5%;height:11.5%" aria-label="Creative Writing: Manuscript stack"><span class="hs-label"><span class="hs-obj">Manuscript stack</span> <span class="hs-name">Writing</span> <span class="hs-count"></span></span></button>
+   <button class="hotspot" type="button" data-view="support" data-support-tab="donate" style="left:32.4%;top:60.6%;width:3.5%;height:6.4%" aria-label="Donate: Coffee mug"><span class="hs-label"><span class="hs-obj">Coffee mug</span> <span class="hs-name">Donate</span></span></button>
+   <button class="hotspot" type="button" data-view="support" data-support-tab="subscribe" style="left:51.2%;top:61%;width:7.6%;height:4.2%" aria-label="Subscribe: Newspaper"><span class="hs-label"><span class="hs-obj">Newspaper</span> <span class="hs-name">Subscribe</span></span></button>
    <button class="hotspot" type="button" data-view="reference" style="left:0%;top:9%;width:10%;height:50%" aria-label="References: Archive shelf"><span class="hs-label"><span class="hs-obj">Archive shelf</span> <span class="hs-name">References</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="conversation" style="left:16%;top:36.5%;width:12.5%;height:12%" aria-label="Conversations: Tape recorder"><span class="hs-label"><span class="hs-obj">Tape recorder</span> <span class="hs-name">Conversations</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="stats" style="left:50.5%;top:46.5%;width:11.5%;height:13.5%" aria-label="Stats: Signal meters"><span class="hs-label"><span class="hs-obj">Signal meters</span> <span class="hs-name">Stats</span> <span class="hs-count"></span></span></button>
@@ -60,6 +62,7 @@
     <button class="tab" data-view="conversation" role="tab">Conversations</button>
     <button class="tab" data-view="music" role="tab">Music</button>
     <button class="tab" data-view="writing" role="tab">Writing</button>
+    <button class="tab" data-view="support" role="tab">Support</button>
     <button class="tab" data-view="stats" role="tab">Stats</button>
     <button class="tab" data-view="glossary" role="tab">Glossary</button>
     <button class="tab" data-view="genealogy" role="tab">Genealogy</button>
@@ -225,6 +228,34 @@
       <div class="lineage-wrap">
         <div class="lineage-root" id="lineageCanvas"></div>
         <aside class="lineage-detail" id="lineageDetail"><p class="muted">Select a technique to see its story, paper and lineage.</p></aside>
+      </div>
+    </section>
+
+    <!-- Support: Substack and Ko-fi -->
+    <section class="view" id="view-support">
+      <div class="section-head"><h2>Support the Room</h2></div>
+      <p class="hint">Get new writing in your inbox, or buy the operator a coffee. Both run on their own sites (Substack and Ko-fi), so your email and payment details never touch this page.</p>
+      <div class="genre-tabs" role="tablist" aria-label="Support options">
+        <button type="button" class="genre-tab" role="tab" data-support="subscribe">Subscribe</button>
+        <button type="button" class="genre-tab" role="tab" data-support="donate">Donate</button>
+      </div>
+      <div class="panel support-panel" id="supportSubscribe">
+        <h3>Subscribe on Substack</h3>
+        <p class="muted">New issues of The Singularity Farm and other writing, by email.</p>
+        <div class="embed-frame light" id="subscribeEmbed"></div>
+        <p><a class="btn primary" id="subscribeLink" target="_blank" rel="noopener noreferrer" hidden>Open Substack ↗</a></p>
+        <p class="empty" id="subscribeMissing" hidden>The Substack link hasn't been added yet.</p>
+      </div>
+      <div class="panel support-panel" id="supportDonate" hidden>
+        <h3>Donate on Ko-fi</h3>
+        <p class="muted">One-off or monthly support, any amount. Ko-fi handles the payment.</p>
+        <div class="embed-frame light" id="donateEmbed"></div>
+        <p class="row support-links">
+          <a class="btn primary" id="donateLink" target="_blank" rel="noopener noreferrer" hidden>Open Ko-fi ↗</a>
+          <a class="btn" id="goalLink" target="_blank" rel="noopener noreferrer" hidden>See the current goal ↗</a>
+          <a class="btn" id="cashLink" target="_blank" rel="noopener noreferrer" hidden>Cash App ↗</a>
+        </p>
+        <p class="empty" id="donateMissing" hidden>Donation links haven't been added yet.</p>
       </div>
     </section>
 
@@ -508,6 +539,7 @@
   <script src="js/charts.js"></script>
   <script src="js/usmap.js"></script>
   <script src="js/fieldlog.js"></script>
+  <script src="js/support.js"></script>
   <script src="js/extras.js"></script>
   <script src="js/app.js"></script>
 </body>

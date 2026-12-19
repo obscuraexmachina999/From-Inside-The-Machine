@@ -229,8 +229,8 @@
 
   /* ---------- Navigation ---------- */
   /* ---------- The room ---------- */
-  const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'writing', 'stats', 'glossary', 'genealogy', 'import'];
-  const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', music: 'MUSIC', writing: 'WRITING', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', import: 'IMPORT', all: 'SEARCH' };
+  const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'writing', 'stats', 'glossary', 'genealogy', 'support', 'import'];
+  const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', music: 'MUSIC', writing: 'WRITING', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', support: 'SUPPORT', import: 'IMPORT', all: 'SEARCH' };
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let osdTimer, lastHotspot = null;
 
@@ -247,7 +247,7 @@
   function openTerminal(view, fromEl) {
     const term = $('#terminal');
     const scene = $('#scene');
-    const spot = fromEl || document.querySelector(`.hotspot[data-view="${view}"]`);
+    const spot = fromEl || (lastHotspot && lastHotspot.dataset.view === view ? lastHotspot : document.querySelector(`.hotspot[data-view="${view}"]`));
     if (spot) {
       lastHotspot = spot;
       const l = parseFloat(spot.style.left) + parseFloat(spot.style.width) / 2;
@@ -316,6 +316,7 @@
     $$('.view').forEach(v => v.classList.remove('active'));
     if (view === 'dashboard') { $('#view-dashboard').classList.add('active'); renderDashboard(); }
     else if (view === 'import') { $('#view-import').classList.add('active'); }
+    else if (view === 'support') { $('#view-support').classList.add('active'); window.Support.render(); }
     else if (EXTRA_VIEWS.includes(view)) { $('#view-' + view).classList.add('active'); window.Extras.render(view); }
     else { $('#view-collection').classList.add('active'); renderCollection(); }
     if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
@@ -345,7 +346,7 @@
     if (currentView === 'room') return;
     if (currentView === 'dashboard') renderDashboard();
     else if (EXTRA_VIEWS.includes(currentView)) window.Extras.render(currentView);
-    else if (currentView !== 'import') renderCollection();
+    else if (currentView !== 'import' && currentView !== 'support') renderCollection();
   }
 
   /* ---------- Dashboard ---------- */
@@ -841,7 +842,7 @@
 
     // Room objects
     $$('.hotspot').forEach(h => h.addEventListener('click', () => {
-      if (h.dataset.view) { lastHotspot = h; $('#globalSearch').value = ''; show(h.dataset.view); return; }
+      if (h.dataset.view) { lastHotspot = h; $('#globalSearch').value = ''; if (h.dataset.supportTab) window.Support.setTab(h.dataset.supportTab); show(h.dataset.view); return; }
       if (h.dataset.action === 'search') { lastHotspot = h; show('dashboard'); setTimeout(() => $('#globalSearch').focus(), 60); }
       if (h.dataset.action === 'lamp') {
         const room = $('#room');
@@ -941,7 +942,7 @@
 
     window.addEventListener('hashchange', () => {
       const v = location.hash.slice(1);
-      if (v && v !== currentView && (TYPES.includes(v) || EXTRA_VIEWS.includes(v) || ['dashboard', 'import'].includes(v))) show(v);
+      if (v && v !== currentView && (TYPES.includes(v) || EXTRA_VIEWS.includes(v) || ['dashboard', 'import', 'support'].includes(v))) show(v);
       else if (!v && currentView !== 'room') show('room');
     });
     window.addEventListener('storage', ev => { if (ev.key === STORE_KEY) { entries = load(); refresh(); } });
@@ -949,6 +950,7 @@
 
   /* ---------- Start ---------- */
   bind();
+  window.Support.init();
   window.Extras.init({
     getEntries: () => entries, toast, safeUrl, markdown, download, logImport, show,
   }).then(updateTabCounts);
@@ -961,7 +963,7 @@
     const room = $('#room'), scene = $('#scene');
     if (scene.offsetWidth > room.clientWidth) room.scrollLeft = scene.offsetWidth * 0.365 - room.clientWidth / 2;
   });
-  if (TYPES.includes(startView) || EXTRA_VIEWS.includes(startView) || ['import', 'dashboard'].includes(startView)) show(startView);
+  if (TYPES.includes(startView) || EXTRA_VIEWS.includes(startView) || ['import', 'dashboard', 'support'].includes(startView)) show(startView);
   // First visit with an empty journal: pull in published data if the site has any.
   if (!entries.length && location.protocol !== 'file:') loadPublished(true);
 })();
