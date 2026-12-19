@@ -15,7 +15,8 @@
    <div class="monitor-live" id="monitorLive" aria-hidden="true"></div>
    <button class="hotspot" type="button" data-view="dashboard" style="left:30%;top:40%;width:13%;height:19%" aria-label="Dashboard: Main terminal"><span class="hs-label"><span class="hs-obj">Main terminal</span> <span class="hs-name">Dashboard</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="log" style="left:37.5%;top:63.8%;width:10%;height:5.6%" aria-label="Progress Log: Lab notebook"><span class="hs-label"><span class="hs-obj">Lab notebook</span> <span class="hs-name">Progress Log</span> <span class="hs-count"></span></span></button>
-   <button class="hotspot" type="button" data-view="prompt" style="left:59%;top:36.5%;width:8.5%;height:11%" aria-label="Prompt Library: Microphone"><span class="hs-label"><span class="hs-obj">Microphone</span> <span class="hs-name">Prompt Library</span> <span class="hs-count"></span></span></button>
+   <button class="hotspot" type="button" data-view="prompt" style="left:58.3%;top:36.5%;width:4.2%;height:11%" aria-label="Prompt Library: Microphone"><span class="hs-label"><span class="hs-obj">Microphone</span> <span class="hs-name">Prompt Library</span> <span class="hs-count"></span></span></button>
+   <button class="hotspot" type="button" data-view="music" style="left:62.6%;top:37.4%;width:4.8%;height:9.6%" aria-label="Music: Headphones"><span class="hs-label"><span class="hs-obj">Headphones</span> <span class="hs-name">Music</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="reference" style="left:0%;top:9%;width:10%;height:50%" aria-label="References: Archive shelf"><span class="hs-label"><span class="hs-obj">Archive shelf</span> <span class="hs-name">References</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="conversation" style="left:16%;top:36.5%;width:12.5%;height:12%" aria-label="Conversations: Tape recorder"><span class="hs-label"><span class="hs-obj">Tape recorder</span> <span class="hs-name">Conversations</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="stats" style="left:50.5%;top:46.5%;width:11.5%;height:13.5%" aria-label="Stats: Signal meters"><span class="hs-label"><span class="hs-obj">Signal meters</span> <span class="hs-name">Stats</span> <span class="hs-count"></span></span></button>
@@ -27,7 +28,7 @@
   </div>
   <div class="room-hud">
    <h1>From Inside The Machine<span class="cursor" aria-hidden="true"></span></h1>
-   <p>A prompt engineer's room. Click an object to open it.<span class="pan-hint">Swipe sideways to look around.</span></p>
+   <p><span class="intro">A prompt engineer's room. Click an object to open it.</span><span class="pan-hint">Tap an object to open it. Swipe sideways to look around.</span></p>
    <button class="btn small" type="button" id="labelsBtn" aria-pressed="false">Show labels (L)</button>
   </div>
 </div>
@@ -56,6 +57,7 @@
     <button class="tab" data-view="prompt" role="tab">Prompt Library</button>
     <button class="tab" data-view="reference" role="tab">References</button>
     <button class="tab" data-view="conversation" role="tab">Conversations</button>
+    <button class="tab" data-view="music" role="tab">Music</button>
     <button class="tab" data-view="stats" role="tab">Stats</button>
     <button class="tab" data-view="glossary" role="tab">Glossary</button>
     <button class="tab" data-view="genealogy" role="tab">Genealogy</button>
@@ -225,6 +227,7 @@
               <option value="prompt">Prompt</option>
               <option value="log">Progress log entry</option>
               <option value="conversation">Conversation</option>
+              <option value="music">Music review</option>
             </select>
             <button class="btn primary" id="pasteImportBtn">Import</button>
           </div>
@@ -251,7 +254,7 @@
       <div class="panel">
         <h2>CSV format</h2>
         <p class="hint">Headers are matched case-insensitively. Recognised columns:
-          <code>type</code> (log, prompt, reference, conversation), <code>title</code>, <code>date</code>,
+          <code>type</code> (log, prompt, reference, conversation, music), <code>title</code>, <code>date</code>,
           <code>body</code> / <code>content</code> / <code>notes</code>, <code>tags</code> (separated by <code>;</code> or <code>|</code>),
           <code>model</code>, <code>rating</code> (1–5), <code>url</code>, <code>outcome</code>.</p>
       </div>
@@ -287,13 +290,14 @@
             <option value="prompt">Prompt</option>
             <option value="reference">Reference</option>
             <option value="conversation">Conversation</option>
+            <option value="music">Music review</option>
           </select>
         </label>
         <label class="field">Date <input type="date" name="date" required></label>
       </div>
       <label class="field">Title <input type="text" name="title" required placeholder="What did you work on?"></label>
       <div class="grid-2 tight">
-        <label class="field">Model / tool <input type="text" name="model" list="modelList" placeholder="e.g. Claude, GPT, Gemini"></label>
+        <label class="field"><span id="modelLabel">Model / tool</span> <input type="text" name="model" list="modelList" placeholder="e.g. Claude, GPT, Gemini"></label>
         <label class="field">Rating
           <select name="rating">
             <option value="0">—</option>
@@ -302,7 +306,7 @@
           </select>
         </label>
       </div>
-      <label class="field" data-for="reference">URL <input type="url" name="url" placeholder="https://…"></label>
+      <label class="field" data-for="reference music"><span id="urlLabel">URL</span> <input type="url" name="url" placeholder="https://…"></label>
       <label class="field">Content <span class="muted small">(Markdown: **bold**, *italic*, `code`, ```blocks```, # headings, - lists, [links](url))</span>
         <textarea name="body" rows="10" placeholder="The prompt, your notes, the transcript…"></textarea>
       </label>
