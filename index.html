@@ -20,6 +20,7 @@
    <button class="hotspot" type="button" data-view="writing" style="left:0%;top:72.5%;width:20.5%;height:11.5%" aria-label="Creative Writing: Manuscript stack"><span class="hs-label"><span class="hs-obj">Manuscript stack</span> <span class="hs-name">Writing</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="support" data-support-tab="donate" style="left:32.4%;top:60.6%;width:3.5%;height:6.4%" aria-label="Donate: Coffee mug"><span class="hs-label"><span class="hs-obj">Coffee mug</span> <span class="hs-name">Donate</span></span></button>
    <button class="hotspot" type="button" data-view="support" data-support-tab="subscribe" style="left:51.2%;top:61%;width:7.6%;height:4.2%" aria-label="Subscribe: Newspaper"><span class="hs-label"><span class="hs-obj">Newspaper</span> <span class="hs-name">Subscribe</span></span></button>
+   <button class="hotspot" type="button" data-view="photo" style="left:21.5%;top:62.5%;width:8.5%;height:9.5%" aria-label="Photography: Camera"><span class="hs-label"><span class="hs-obj">Camera</span> <span class="hs-name">Photography</span></span></button>
    <button class="hotspot" type="button" data-view="reference" style="left:0%;top:9%;width:10%;height:50%" aria-label="References: Archive shelf"><span class="hs-label"><span class="hs-obj">Archive shelf</span> <span class="hs-name">References</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="conversation" style="left:16%;top:36.5%;width:12.5%;height:12%" aria-label="Conversations: Tape recorder"><span class="hs-label"><span class="hs-obj">Tape recorder</span> <span class="hs-name">Conversations</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="stats" style="left:50.5%;top:46.5%;width:11.5%;height:13.5%" aria-label="Stats: Signal meters"><span class="hs-label"><span class="hs-obj">Signal meters</span> <span class="hs-name">Stats</span> <span class="hs-count"></span></span></button>
@@ -264,6 +265,20 @@
         </p>
         <p class="empty" id="donateMissing" hidden>Donation links haven't been added yet.</p>
       </div>
+    </section>
+
+    <!-- Photography -->
+    <section class="view" id="view-photo">
+      <div class="section-head"><h2>Photography</h2></div>
+      <p class="hint">Chasing light since March 2025: the cameras, the numbers and the operator's own Fujifilm film simulations.</p>
+      <div class="genre-tabs" role="tablist" aria-label="Photography">
+        <button type="button" class="genre-tab" role="tab" data-photo="gear">Gear</button>
+        <button type="button" class="genre-tab" role="tab" data-photo="stats">Stats</button>
+        <button type="button" class="genre-tab" role="tab" data-photo="recipes">Film Recipes</button>
+      </div>
+      <div class="panel photo-panel" id="photoGear"></div>
+      <div class="stats photo-stats" id="photoStats" hidden></div>
+      <div class="panel photo-panel" id="photoRecipes" hidden></div>
     </section>
 
     <!-- Import / Export -->
@@ -547,6 +562,7 @@
   <script src="js/usmap.js"></script>
   <script src="js/fieldlog.js"></script>
   <script src="js/support.js"></script>
+  <script src="js/photo.js"></script>
   <script src="js/extras.js"></script>
   <script src="js/app.js"></script>
 </body>

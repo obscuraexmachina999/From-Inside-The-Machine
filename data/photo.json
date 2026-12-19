@@ -1,0 +1,40 @@
+{
+  "about": "Photography section data. Recipes: name, base, settings (object of setting -> value), note.",
+  "since": "2025-03",
+  "images": 15000,
+  "recipesMade": 13,
+  "gear": [
+    {
+      "brand": "Canon",
+      "body": "EOS Rebel T7",
+      "status": "sold",
+      "note": "First camera."
+    },
+    {
+      "brand": "Canon",
+      "body": "EOS 90D",
+      "status": "sold",
+      "note": "Last Canon body."
+    },
+    {
+      "brand": "Fujifilm",
+      "body": "X-T1",
+      "status": "sold",
+      "note": "Sold the Canon kit to cross over to Fujifilm."
+    },
+    {
+      "brand": "Fujifilm",
+      "body": "X-T3",
+      "status": "sold",
+      "note": ""
+    },
+    {
+      "brand": "Fujifilm",
+      "body": "X-T4",
+      "status": "current",
+      "note": "Current camera."
+    }
+  ],
+  "recipes": [],
+  "cookbook": "https://obscuraexmachina999.github.io/the-jpeg-alchemist-cookbook/"
+}

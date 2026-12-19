@@ -21,6 +21,7 @@ Press <kbd>L</kbd> to show all labels and <kbd>Esc</kbd> (or the TV's ROOM butto
 | Microphone | **Prompt Library** | Reusable prompts and templates, with one-click copy |
 | Manuscript stack | **Creative Writing** | The Singularity Farm, journal entries and other writing, in project tabs |
 | Coffee mug / newspaper | **Support** | Donate on Ko-fi, or subscribe on Substack (links in `data/links.json`) |
+| Camera | **Photography** | Gear timeline, shooting stats, and the JPEG Alchemist Cookbook of film recipes (`data/photo.json`) |
 | Headphones | **Music** | Bands, albums, tracks and live shows, with your rating and review |
 | Cassette and book shelves | **References** | Articles, docs, papers, videos and notes |
 | Reel-to-reel tape recorder | **Conversations** | Chat transcripts from Claude, ChatGPT, or pasted |

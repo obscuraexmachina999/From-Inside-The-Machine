@@ -609,6 +609,8 @@ li.check { list-style: none; margin-left: -1.1em; }
 .hotspot[data-view="prompt"] .hs-label { left: 0; transform: none; }
 .hotspot[data-view="prompt"]:hover .hs-label, .hotspot[data-view="prompt"]:focus-visible .hs-label, .room.labels .hotspot[data-view="prompt"] .hs-label { transform: none; }
 .hotspot[data-view="music"] .hs-label { bottom: auto; top: calc(100% + 8px); }
+.hotspot[data-view="photo"] .hs-label { bottom: auto; top: calc(100% + 8px); left: auto; right: 15%; }
+.hotspot[data-view="photo"]:hover .hs-label, .hotspot[data-view="photo"]:focus-visible .hs-label, .room.labels .hotspot[data-view="photo"] .hs-label { transform: none; }
 .hotspot[data-view="conversation"] .hs-label { bottom: auto; top: calc(100% + 8px); }
 .hotspot[data-view="import"] .hs-label, .hotspot[data-view="import"]:hover .hs-label, .hotspot[data-view="import"]:focus-visible .hs-label, .room.labels .hotspot[data-view="import"] .hs-label { left: auto; right: 6px; transform: none; }
 .hotspot[data-view="genealogy"] .hs-label { bottom: auto; top: 12%; }
@@ -707,3 +709,24 @@ li.check { list-style: none; margin-left: -1.1em; }
 .fl-career .num { color: var(--amber, #ffb000); }
 .fl-scout { margin-top: 1.25rem; }
 .fl-scout .muted { margin: .5rem 0 0; }
+
+/* Photography */
+.photo-panel { padding: 1rem 1.1rem; max-width: 820px; }
+.photo-stats { grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); max-width: 820px; }
+.gear-line { list-style: none; margin: 0; padding: 0 0 0 .2rem; border-left: 2px solid var(--line, #1d5a2c); }
+.gear-item { display: flex; gap: .8rem; align-items: flex-start; padding: .55rem 0 .55rem .8rem; position: relative; }
+.gear-n { flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center; border: 1px solid currentColor; font-size: .85rem; margin-left: -1.75rem; background: var(--bg, #020a04); }
+.gear-item.current .gear-n { color: var(--amber, #ffb000); }
+.gear-body { font-size: 1.15rem; }
+.gear-brand { opacity: .7; }
+.gear-meta { font-size: .85rem; opacity: .75; }
+.gear-meta .badge { color: var(--amber, #ffb000); border: 1px solid currentColor; padding: 0 .4rem; border-radius: 3px; }
+.recipe-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: .8rem; margin-bottom: .8rem; }
+.recipe-card { border: 1px solid var(--line, #1d5a2c); padding: .7rem .8rem; border-radius: 6px; min-width: 0; }
+.recipe-card h4 { margin: 0 0 .3rem; }
+.recipe-card dl { display: grid; grid-template-columns: auto 1fr; gap: .15rem .7rem; margin: .4rem 0; font-size: .9rem; }
+.recipe-card dt { opacity: .7; }
+.recipe-card dd { margin: 0; }
+.recipe-base { margin: 0; color: var(--amber, #ffb000); font-size: .9rem; }
+.cookbook-frame iframe { width: 100%; height: min(75vh, 900px); border: 0; display: block; background: #111; }
+#photoRecipes { max-width: 1100px; }
