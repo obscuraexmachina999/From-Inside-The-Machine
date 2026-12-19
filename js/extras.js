@@ -163,8 +163,9 @@
       glossary: pick('glossary', 'terms'),
       lineage: pick('lineage', 'genealogy', 'techniques'),
     };
-    if (!parts.datasets && !parts.glossary && !parts.lineage) return null;
-    const res = { added: 0, updated: 0, kinds: [] };
+    const fl = window.FieldLog && obj.fieldlog ? window.FieldLog.importData(obj, origin) : null;
+    if (!parts.datasets && !parts.glossary && !parts.lineage) return fl;
+    const res = { added: fl ? fl.added : 0, updated: fl ? fl.updated : 0, kinds: fl ? [...fl.kinds] : [] };
     for (const k in parts) {
       if (!parts[k]) continue;
       const r = merge(k, parts[k], origin);
@@ -177,7 +178,7 @@
 
   function exportData() {
     const strip = x => { const { origin, ...rest } = x; return rest; };
-    return { datasets: db.datasets.map(strip), glossary: db.glossary.map(strip), lineage: db.lineage.map(strip) };
+    return { datasets: db.datasets.map(strip), glossary: db.glossary.map(strip), lineage: db.lineage.map(strip), ...(window.FieldLog ? window.FieldLog.exportData() : {}) };
   }
 
   async function loadPublished() {
@@ -198,6 +199,7 @@
   function clearAll() {
     db = { datasets: [], glossary: [], lineage: [], deleted: [], prefs: db.prefs };
     save();
+    if (window.FieldLog) window.FieldLog.clearAll();
   }
 
   let currentView = null;
@@ -387,6 +389,7 @@
     }
     // draw after the cards are in the DOM so they can measure their width
     requestAnimationFrame(() => cards.forEach(c => c._draw()));
+    if (window.FieldLog) window.FieldLog.render();
   }
 
   function duplicateBuiltin(ds) {
@@ -933,7 +936,7 @@
   function init(context) {
     ctx = context;
     bind();
-    return loadPublished();
+    return Promise.all([loadPublished(), window.FieldLog ? window.FieldLog.init(context) : null]);
   }
 
   window.Extras = { init, render, importData, exportData, loadPublished, clearAll, counts, parseTable };
