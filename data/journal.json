@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "welcome-log",
+      "type": "log",
+      "title": "Started the journal",
+      "date": "2026-12-19",
+      "model": "Claude",
+      "rating": 4,
+      "tags": ["meta", "getting-started"],
+      "body": "Set up **From Inside The Machine** to document my prompt engineering progress.\n\nPlan:\n- Log every meaningful session here\n- Save prompts that work in the Prompt Library\n- Collect references as I find them\n- Import my old chat exports",
+      "outcome": "Having one place for everything makes it easier to see what I've learned."
+    },
+    {
+      "id": "sample-prompt-role",
+      "type": "prompt",
+      "title": "Structured task prompt (template)",
+      "date": "2026-12-19",
+      "tags": ["template", "structure"],
+      "body": "You are helping me with: {{task}}\n\n<context>\n{{background, audience, constraints}}\n</context>\n\nWhat a good result looks like:\n- {{criterion 1}}\n- {{criterion 2}}\n\nIf anything is ambiguous, ask me before you start.",
+      "outcome": "Separating context from success criteria gets more focused answers than one long paragraph."
+    },
+    {
+      "id": "sample-ref-anthropic-docs",
+      "type": "reference",
+      "title": "Anthropic prompt engineering guide",
+      "date": "2026-12-19",
+      "url": "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview",
+      "tags": ["docs", "claude"],
+      "body": "Official guide: being clear and direct, examples, XML tags, letting the model think, prompt chaining."
+    }
+  ]
+}

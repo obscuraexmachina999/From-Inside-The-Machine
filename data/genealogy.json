@@ -1,0 +1,493 @@
+{
+  "lineage": [
+    {
+      "id": "zero-shot",
+      "name": "Zero-shot prompting",
+      "year": 2019,
+      "family": "Foundations",
+      "parents": [],
+      "authors": "Radford et al. (OpenAI)",
+      "paper": "Language Models are Unsupervised Multitask Learners",
+      "summary": "GPT-2 showed that a large language model could do tasks such as translation and summarization from a plain natural-language instruction, with no task-specific training. The starting point of prompting as a way to program a model."
+    },
+    {
+      "id": "cloze-prompts",
+      "name": "Cloze prompts (LAMA)",
+      "year": 2019,
+      "family": "Knowledge & retrieval",
+      "parents": [],
+      "authors": "Petroni et al.",
+      "paper": "Language Models as Knowledge Bases?",
+      "summary": "Probed what a pretrained model \"knows\" by asking it to fill in a blank, e.g. \"Dante was born in [MASK].\" The earliest systematic use of hand-written prompt templates.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Language%20Models%20as%20Knowledge%20Bases%3F"
+    },
+    {
+      "id": "few-shot",
+      "name": "Few-shot / in-context learning",
+      "year": 2020,
+      "family": "Foundations",
+      "parents": [
+        "zero-shot"
+      ],
+      "authors": "Brown et al. (OpenAI)",
+      "paper": "Language Models are Few-Shot Learners",
+      "summary": "GPT-3 showed that putting a few worked examples in the prompt lets a model pick up a new task with no weight updates. \"Show, don't tell\" became the core prompting move.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Language%20Models%20are%20Few-Shot%20Learners"
+    },
+    {
+      "id": "pet",
+      "name": "Pattern-Exploiting Training (PET)",
+      "year": 2020,
+      "family": "Learned & soft prompts",
+      "parents": [
+        "cloze-prompts"
+      ],
+      "authors": "Schick & Schütze",
+      "paper": "Exploiting Cloze Questions for Few Shot Text Classification and Natural Language Inference",
+      "summary": "Reframed classification tasks as cloze-style patterns, then fine-tuned on them with very little labeled data. A bridge between hand-written prompts and training.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Exploiting%20Cloze%20Questions%20for%20Few%20Shot%20Text%20Classification%20and%20Natural%20Language%20Inference"
+    },
+    {
+      "id": "autoprompt",
+      "name": "AutoPrompt",
+      "year": 2020,
+      "family": "Automatic optimization",
+      "parents": [
+        "cloze-prompts"
+      ],
+      "authors": "Shin et al.",
+      "paper": "AutoPrompt: Eliciting Knowledge from Language Models with Automatically Generated Prompts",
+      "summary": "Searched for trigger tokens automatically using gradients instead of writing prompts by hand. The first step toward letting machines engineer prompts.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=AutoPrompt%3A%20Eliciting%20Knowledge%20from%20Language%20Models%20with%20Automatically%20Generated%20Prompts"
+    },
+    {
+      "id": "rag",
+      "name": "Retrieval-augmented generation (RAG)",
+      "year": 2020,
+      "family": "Knowledge & retrieval",
+      "parents": [
+        "cloze-prompts"
+      ],
+      "authors": "Lewis et al.",
+      "paper": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "summary": "Fetch relevant documents first, then generate an answer from them. Today the standard way to ground a model in up-to-date or private information by putting it into the prompt.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Retrieval-Augmented%20Generation%20for%20Knowledge-Intensive%20NLP%20Tasks"
+    },
+    {
+      "id": "prefix-tuning",
+      "name": "Prefix-tuning",
+      "year": 2021,
+      "family": "Learned & soft prompts",
+      "parents": [
+        "autoprompt"
+      ],
+      "authors": "Li & Liang",
+      "paper": "Prefix-Tuning: Optimizing Continuous Prompts for Generation",
+      "summary": "Instead of words, learn a short sequence of continuous vectors (\"soft prompt\") placed before the input, keeping the model itself frozen.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Prefix-Tuning%3A%20Optimizing%20Continuous%20Prompts%20for%20Generation"
+    },
+    {
+      "id": "p-tuning",
+      "name": "P-tuning",
+      "year": 2021,
+      "family": "Learned & soft prompts",
+      "parents": [
+        "autoprompt"
+      ],
+      "authors": "Liu et al.",
+      "paper": "GPT Understands, Too",
+      "summary": "Learned continuous prompt embeddings with a small encoder, showing soft prompts could make GPT-style models competitive on understanding tasks.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=GPT%20Understands%2C%20Too"
+    },
+    {
+      "id": "prompt-tuning",
+      "name": "Prompt tuning",
+      "year": 2021,
+      "family": "Learned & soft prompts",
+      "parents": [
+        "prefix-tuning"
+      ],
+      "authors": "Lester et al.",
+      "paper": "The Power of Scale for Parameter-Efficient Prompt Tuning",
+      "summary": "A simplified soft prompt added only at the input. Showed that as models get larger, tuning just the prompt nearly matches full fine-tuning.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=The%20Power%20of%20Scale%20for%20Parameter-Efficient%20Prompt%20Tuning"
+    },
+    {
+      "id": "instruction-tuning",
+      "name": "Instruction tuning (FLAN)",
+      "year": 2021,
+      "family": "Foundations",
+      "parents": [
+        "zero-shot",
+        "few-shot"
+      ],
+      "authors": "Wei et al. (Google)",
+      "paper": "Finetuned Language Models Are Zero-Shot Learners",
+      "summary": "Fine-tuned a model on many tasks phrased as instructions, which made it much better at following new instructions zero-shot. Prompts started to look like plain requests.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Finetuned%20Language%20Models%20Are%20Zero-Shot%20Learners"
+    },
+    {
+      "id": "prompt-chaining",
+      "name": "Prompt chaining",
+      "year": 2021,
+      "family": "Decomposition & planning",
+      "parents": [
+        "few-shot"
+      ],
+      "authors": "Wu et al.",
+      "paper": "AI Chains: Transparent and Controllable Human-AI Interaction by Chaining Large Language Model Prompts",
+      "summary": "Split a complex job into steps where each prompt's output feeds the next. Easier to debug and steer than one giant prompt; the ancestor of LLM pipelines.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=AI%20Chains%3A%20Transparent%20and%20Controllable%20Human-AI%20Interaction%20by%20Chaining%20Large%20Language%20Model%20Prompts"
+    },
+    {
+      "id": "generated-knowledge",
+      "name": "Generated knowledge prompting",
+      "year": 2021,
+      "family": "Knowledge & retrieval",
+      "parents": [
+        "few-shot"
+      ],
+      "authors": "Liu et al.",
+      "paper": "Generated Knowledge Prompting for Commonsense Reasoning",
+      "summary": "Ask the model to write out relevant facts first, then answer using them. Retrieval from the model's own memory.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Generated%20Knowledge%20Prompting%20for%20Commonsense%20Reasoning"
+    },
+    {
+      "id": "rlhf",
+      "name": "RLHF instruction following (InstructGPT)",
+      "year": 2022,
+      "family": "Foundations",
+      "parents": [
+        "instruction-tuning"
+      ],
+      "authors": "Ouyang et al. (OpenAI)",
+      "paper": "Training language models to follow instructions with human feedback",
+      "summary": "Trained models on human preference feedback so they follow instructions helpfully. Set the pattern for chat assistants and made conversational prompting mainstream.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Training%20language%20models%20to%20follow%20instructions%20with%20human%20feedback"
+    },
+    {
+      "id": "cot",
+      "name": "Chain-of-thought (CoT)",
+      "year": 2022,
+      "family": "Reasoning",
+      "parents": [
+        "few-shot"
+      ],
+      "authors": "Wei et al. (Google)",
+      "paper": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
+      "summary": "Few-shot examples that include step-by-step reasoning make large models reason step by step too, sharply improving math and logic results.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Chain-of-Thought%20Prompting%20Elicits%20Reasoning%20in%20Large%20Language%20Models"
+    },
+    {
+      "id": "self-consistency",
+      "name": "Self-consistency",
+      "year": 2022,
+      "family": "Reasoning",
+      "parents": [
+        "cot"
+      ],
+      "authors": "Wang et al.",
+      "paper": "Self-Consistency Improves Chain of Thought Reasoning in Language Models",
+      "summary": "Sample several reasoning paths and take the majority answer. Trades extra compute for reliability.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Self-Consistency%20Improves%20Chain%20of%20Thought%20Reasoning%20in%20Language%20Models"
+    },
+    {
+      "id": "zero-shot-cot",
+      "name": "Zero-shot CoT (\"Let's think step by step\")",
+      "year": 2022,
+      "family": "Reasoning",
+      "parents": [
+        "cot",
+        "zero-shot"
+      ],
+      "authors": "Kojima et al.",
+      "paper": "Large Language Models are Zero-Shot Reasoners",
+      "summary": "Showed one trigger phrase, \"Let's think step by step\", unlocks reasoning without any examples.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Large%20Language%20Models%20are%20Zero-Shot%20Reasoners"
+    },
+    {
+      "id": "least-to-most",
+      "name": "Least-to-most prompting",
+      "year": 2022,
+      "family": "Decomposition & planning",
+      "parents": [
+        "cot"
+      ],
+      "authors": "Zhou et al.",
+      "paper": "Least-to-Most Prompting Enables Complex Reasoning in Large Language Models",
+      "summary": "First break a problem into simpler sub-problems, then solve them in order, feeding each answer forward. Generalizes to harder problems than seen in examples.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Least-to-Most%20Prompting%20Enables%20Complex%20Reasoning%20in%20Large%20Language%20Models"
+    },
+    {
+      "id": "self-ask",
+      "name": "Self-ask",
+      "year": 2022,
+      "family": "Decomposition & planning",
+      "parents": [
+        "cot"
+      ],
+      "authors": "Press et al.",
+      "paper": "Measuring and Narrowing the Compositionality Gap in Language Models",
+      "summary": "The model explicitly asks and answers its own follow-up questions before giving the final answer; pairs naturally with a search engine.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Measuring%20and%20Narrowing%20the%20Compositionality%20Gap%20in%20Language%20Models"
+    },
+    {
+      "id": "react",
+      "name": "ReAct",
+      "year": 2022,
+      "family": "Agents & tools",
+      "parents": [
+        "cot",
+        "self-ask"
+      ],
+      "authors": "Yao et al.",
+      "paper": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "summary": "Interleave reasoning (\"Thought\") with actions (\"Act\": search, lookup, tool calls) and observations. The basic loop behind most LLM agents.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=ReAct%3A%20Synergizing%20Reasoning%20and%20Acting%20in%20Language%20Models"
+    },
+    {
+      "id": "pal",
+      "name": "Program-aided LMs (PAL)",
+      "year": 2022,
+      "family": "Reasoning",
+      "parents": [
+        "cot"
+      ],
+      "authors": "Gao et al.",
+      "paper": "PAL: Program-aided Language Models",
+      "summary": "Have the model write its reasoning as code and let an interpreter compute the answer, removing arithmetic mistakes.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=PAL%3A%20Program-aided%20Language%20Models"
+    },
+    {
+      "id": "ape",
+      "name": "Automatic Prompt Engineer (APE)",
+      "year": 2022,
+      "family": "Automatic optimization",
+      "parents": [
+        "autoprompt",
+        "instruction-tuning"
+      ],
+      "authors": "Zhou et al.",
+      "paper": "Large Language Models Are Human-Level Prompt Engineers",
+      "summary": "Use an LLM to propose candidate instructions and score them on examples, keeping the best. Prompts written by models for models.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Large%20Language%20Models%20Are%20Human-Level%20Prompt%20Engineers"
+    },
+    {
+      "id": "role-prompting",
+      "name": "Role & system prompting",
+      "year": 2023,
+      "family": "Foundations",
+      "parents": [
+        "rlhf"
+      ],
+      "authors": "Community practice",
+      "paper": "",
+      "summary": "Setting a persona, rules and context in a system message (\"You are an expert editor…\"). Spread widely once chat APIs exposed a separate system role.",
+      "practice": true
+    },
+    {
+      "id": "toolformer",
+      "name": "Toolformer",
+      "year": 2023,
+      "family": "Agents & tools",
+      "parents": [
+        "few-shot"
+      ],
+      "authors": "Schick et al. (Meta)",
+      "paper": "Toolformer: Language Models Can Teach Themselves to Use Tools",
+      "summary": "A model taught itself when to call APIs (calculator, search, calendar) by learning from its own annotated examples.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Toolformer%3A%20Language%20Models%20Can%20Teach%20Themselves%20to%20Use%20Tools"
+    },
+    {
+      "id": "self-refine",
+      "name": "Self-Refine",
+      "year": 2023,
+      "family": "Self-improvement",
+      "parents": [
+        "cot"
+      ],
+      "authors": "Madaan et al.",
+      "paper": "Self-Refine: Iterative Refinement with Self-Feedback",
+      "summary": "Generate, critique your own output, revise; repeat. No extra training needed.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Self-Refine%3A%20Iterative%20Refinement%20with%20Self-Feedback"
+    },
+    {
+      "id": "reflexion",
+      "name": "Reflexion",
+      "year": 2023,
+      "family": "Self-improvement",
+      "parents": [
+        "react",
+        "self-refine"
+      ],
+      "authors": "Shinn et al.",
+      "paper": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+      "summary": "Agents write a short reflection after a failed attempt and keep it in memory for the next try, improving across episodes.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Reflexion%3A%20Language%20Agents%20with%20Verbal%20Reinforcement%20Learning"
+    },
+    {
+      "id": "tot",
+      "name": "Tree of Thoughts (ToT)",
+      "year": 2023,
+      "family": "Reasoning",
+      "parents": [
+        "cot",
+        "self-consistency"
+      ],
+      "authors": "Yao et al.",
+      "paper": "Tree of Thoughts: Deliberate Problem Solving with Large Language Models",
+      "summary": "Explore several partial reasoning paths as a tree, evaluate them, and backtrack: search instead of a single chain.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Tree%20of%20Thoughts%3A%20Deliberate%20Problem%20Solving%20with%20Large%20Language%20Models"
+    },
+    {
+      "id": "plan-and-solve",
+      "name": "Plan-and-Solve",
+      "year": 2023,
+      "family": "Decomposition & planning",
+      "parents": [
+        "zero-shot-cot"
+      ],
+      "authors": "Wang et al.",
+      "paper": "Plan-and-Solve Prompting: Improving Zero-Shot Chain-of-Thought Reasoning by Large Language Models",
+      "summary": "Zero-shot prompt that first asks for a plan, then for carrying it out step by step, reducing skipped steps.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Plan-and-Solve%20Prompting%3A%20Improving%20Zero-Shot%20Chain-of-Thought%20Reasoning%20by%20Large%20Language%20Models"
+    },
+    {
+      "id": "structured-prompts",
+      "name": "Structured prompts & outputs",
+      "year": 2023,
+      "family": "Foundations",
+      "parents": [
+        "role-prompting"
+      ],
+      "authors": "Community practice",
+      "paper": "",
+      "summary": "Delimiting parts of a prompt with XML tags or headings, and asking for JSON or schema-shaped output, so instructions and data stay separate and results are machine-readable.",
+      "practice": true
+    },
+    {
+      "id": "function-calling",
+      "name": "Function calling / tool use APIs",
+      "year": 2023,
+      "family": "Agents & tools",
+      "parents": [
+        "react",
+        "toolformer"
+      ],
+      "authors": "Model providers",
+      "paper": "",
+      "summary": "Models emit structured calls to developer-defined tools, which the application executes and returns. Turned ReAct-style agents into a standard API feature.",
+      "practice": true
+    },
+    {
+      "id": "got",
+      "name": "Graph of Thoughts",
+      "year": 2023,
+      "family": "Reasoning",
+      "parents": [
+        "tot"
+      ],
+      "authors": "Besta et al.",
+      "paper": "Graph of Thoughts: Solving Elaborate Problems with Large Language Models",
+      "summary": "Generalizes Tree of Thoughts to arbitrary graphs, so thoughts can be merged and refined, not just branched.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Graph%20of%20Thoughts%3A%20Solving%20Elaborate%20Problems%20with%20Large%20Language%20Models"
+    },
+    {
+      "id": "opro",
+      "name": "OPRO (LLMs as optimizers)",
+      "year": 2023,
+      "family": "Automatic optimization",
+      "parents": [
+        "ape"
+      ],
+      "authors": "Yang et al. (Google)",
+      "paper": "Large Language Models as Optimizers",
+      "summary": "Iteratively show the model past prompts with their scores and ask for a better one. Found prompts such as \"Take a deep breath and work on this problem step-by-step.\"",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Large%20Language%20Models%20as%20Optimizers"
+    },
+    {
+      "id": "cove",
+      "name": "Chain-of-Verification (CoVe)",
+      "year": 2023,
+      "family": "Self-improvement",
+      "parents": [
+        "self-ask",
+        "self-refine"
+      ],
+      "authors": "Dhuliawala et al. (Meta)",
+      "paper": "Chain-of-Verification Reduces Hallucination in Large Language Models",
+      "summary": "Draft an answer, plan verification questions, answer them independently, then revise. Reduces made-up facts.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Chain-of-Verification%20Reduces%20Hallucination%20in%20Large%20Language%20Models"
+    },
+    {
+      "id": "step-back",
+      "name": "Step-back prompting",
+      "year": 2023,
+      "family": "Reasoning",
+      "parents": [
+        "cot"
+      ],
+      "authors": "Zheng et al. (Google DeepMind)",
+      "paper": "Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models",
+      "summary": "Ask a more general question first (the principle or concept behind the problem), then reason from it.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Take%20a%20Step%20Back%3A%20Evoking%20Reasoning%20via%20Abstraction%20in%20Large%20Language%20Models"
+    },
+    {
+      "id": "dspy",
+      "name": "DSPy",
+      "year": 2023,
+      "family": "Automatic optimization",
+      "parents": [
+        "prompt-chaining",
+        "ape"
+      ],
+      "authors": "Khattab et al.",
+      "paper": "DSPy: Compiling Declarative Language Model Calls into Self-Improving Pipelines",
+      "summary": "Write LLM pipelines as code with declared inputs and outputs; an optimizer \"compiles\" them into effective prompts and examples. Prompt engineering as programming.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=DSPy%3A%20Compiling%20Declarative%20Language%20Model%20Calls%20into%20Self-Improving%20Pipelines"
+    },
+    {
+      "id": "meta-prompting",
+      "name": "Meta-prompting",
+      "year": 2024,
+      "family": "Decomposition & planning",
+      "parents": [
+        "role-prompting",
+        "prompt-chaining"
+      ],
+      "authors": "Suzgun & Kalai",
+      "paper": "Meta-Prompting: Enhancing Language Models with Task-Agnostic Scaffolding",
+      "summary": "One model acts as a conductor that splits the task and hands pieces to \"expert\" instances of itself, then combines the results.",
+      "url": "https://arxiv.org/search/?searchtype=title&query=Meta-Prompting%3A%20Enhancing%20Language%20Models%20with%20Task-Agnostic%20Scaffolding"
+    },
+    {
+      "id": "reasoning-models",
+      "name": "Reasoning models (built-in thinking)",
+      "year": 2024,
+      "family": "Reasoning",
+      "parents": [
+        "cot",
+        "self-consistency"
+      ],
+      "authors": "Model providers",
+      "paper": "",
+      "summary": "Models trained to think at length before answering, with controllable thinking budgets. Chain-of-thought moved from the prompt into the model, changing what prompts need to say.",
+      "practice": true
+    },
+    {
+      "id": "context-engineering",
+      "name": "Context engineering",
+      "year": 2025,
+      "family": "Agents & tools",
+      "parents": [
+        "structured-prompts",
+        "rag",
+        "function-calling"
+      ],
+      "authors": "Community practice",
+      "paper": "",
+      "summary": "Designing everything a model sees across a long task (instructions, retrieved documents, tool results, memory, conversation history), not just the wording of one prompt. The working frame for building agents.",
+      "practice": true
+    }
+  ]
+}

@@ -1,0 +1,433 @@
+{
+  "glossary": [
+    {
+      "term": "Prompt",
+      "category": "Fundamentals",
+      "definition": "The input you give a language model: instructions, context, examples and data. Everything the model sees shapes what it produces.",
+      "related": [
+        "System prompt",
+        "Context window"
+      ]
+    },
+    {
+      "term": "Prompt engineering",
+      "category": "Fundamentals",
+      "definition": "The practice of designing, testing and refining prompts so a model reliably produces the output you want.",
+      "related": [
+        "Prompt",
+        "Context engineering",
+        "Eval"
+      ]
+    },
+    {
+      "term": "System prompt",
+      "category": "Fundamentals",
+      "definition": "Instructions given to a chat model separately from the user's messages, usually setting its role, rules, tone and background context for the whole conversation.",
+      "related": [
+        "Role prompting",
+        "Prompt"
+      ],
+      "aliases": [
+        "System message"
+      ]
+    },
+    {
+      "term": "Token",
+      "category": "Fundamentals",
+      "definition": "The unit a model reads and writes: a word, part of a word, or a symbol. Limits, pricing and speed are all measured in tokens. In English, one token is roughly three quarters of a word.",
+      "related": [
+        "Context window",
+        "Tokenizer"
+      ]
+    },
+    {
+      "term": "Tokenizer",
+      "category": "Fundamentals",
+      "definition": "The component that splits text into tokens and maps them to numbers the model can process.",
+      "related": [
+        "Token"
+      ]
+    },
+    {
+      "term": "Context window",
+      "category": "Fundamentals",
+      "definition": "The maximum number of tokens a model can take into account at once, covering the prompt, the conversation so far and the reply.",
+      "related": [
+        "Token",
+        "Context engineering"
+      ],
+      "aliases": [
+        "Context length"
+      ]
+    },
+    {
+      "term": "Large language model",
+      "category": "Models & training",
+      "definition": "A neural network trained on very large amounts of text to predict the next token. Prompting is how you steer it.",
+      "related": [
+        "Pretraining",
+        "Transformer"
+      ],
+      "aliases": [
+        "LLM"
+      ]
+    },
+    {
+      "term": "Transformer",
+      "category": "Models & training",
+      "definition": "The neural network architecture behind modern language models, built around attention, which lets every token weigh every other token in the context.",
+      "related": [
+        "Attention",
+        "Large language model"
+      ]
+    },
+    {
+      "term": "Attention",
+      "category": "Models & training",
+      "definition": "The mechanism that lets a transformer decide which earlier tokens matter most when producing the next one.",
+      "related": [
+        "Transformer"
+      ]
+    },
+    {
+      "term": "Pretraining",
+      "category": "Models & training",
+      "definition": "The first, largest training stage, where a model learns language and knowledge by predicting the next token across a huge text corpus.",
+      "related": [
+        "Fine-tuning",
+        "Large language model"
+      ]
+    },
+    {
+      "term": "Fine-tuning",
+      "category": "Models & training",
+      "definition": "Further training of a pretrained model on a smaller, targeted dataset to specialise its behaviour.",
+      "related": [
+        "Instruction tuning",
+        "Pretraining",
+        "Prompt tuning"
+      ]
+    },
+    {
+      "term": "Instruction tuning",
+      "category": "Models & training",
+      "definition": "Fine-tuning on many tasks written as instructions with good responses, so the model follows plain-language requests well.",
+      "related": [
+        "Fine-tuning",
+        "RLHF"
+      ]
+    },
+    {
+      "term": "RLHF",
+      "category": "Models & training",
+      "definition": "Reinforcement learning from human feedback: people compare model outputs, a reward model learns their preferences, and the language model is trained to score well on it.",
+      "related": [
+        "Instruction tuning"
+      ],
+      "aliases": [
+        "Reinforcement learning from human feedback"
+      ]
+    },
+    {
+      "term": "Zero-shot prompting",
+      "category": "Techniques",
+      "definition": "Asking the model to do a task with instructions only and no worked examples.",
+      "related": [
+        "Few-shot prompting"
+      ],
+      "example": "Classify the sentiment of this review as positive, negative or neutral: \"The battery died in a day.\""
+    },
+    {
+      "term": "Few-shot prompting",
+      "category": "Techniques",
+      "definition": "Including a few input/output examples in the prompt so the model infers the pattern, format and style you want.",
+      "related": [
+        "Zero-shot prompting",
+        "In-context learning"
+      ],
+      "aliases": [
+        "Multi-shot prompting"
+      ],
+      "example": "Review: \"Love it\" → positive\nReview: \"Broke at once\" → negative\nReview: \"Arrived Tuesday\" →"
+    },
+    {
+      "term": "In-context learning",
+      "category": "Techniques",
+      "definition": "A model's ability to pick up a task from examples or instructions in the prompt, without any change to its weights.",
+      "related": [
+        "Few-shot prompting"
+      ]
+    },
+    {
+      "term": "Chain-of-thought",
+      "category": "Techniques",
+      "definition": "Prompting the model to reason step by step before giving its final answer, which improves results on multi-step problems.",
+      "related": [
+        "Zero-shot CoT",
+        "Self-consistency",
+        "Extended thinking"
+      ],
+      "aliases": [
+        "CoT"
+      ]
+    },
+    {
+      "term": "Zero-shot CoT",
+      "category": "Techniques",
+      "definition": "Triggering step-by-step reasoning with a short instruction such as \"Let's think step by step\", without worked examples.",
+      "related": [
+        "Chain-of-thought"
+      ]
+    },
+    {
+      "term": "Self-consistency",
+      "category": "Techniques",
+      "definition": "Sampling several independent reasoning paths and choosing the most common final answer.",
+      "related": [
+        "Chain-of-thought",
+        "Temperature"
+      ]
+    },
+    {
+      "term": "Role prompting",
+      "category": "Techniques",
+      "definition": "Giving the model a persona or expertise to adopt (\"You are a senior editor…\") to shape its focus, vocabulary and tone.",
+      "related": [
+        "System prompt"
+      ],
+      "aliases": [
+        "Persona prompting"
+      ]
+    },
+    {
+      "term": "Prompt chaining",
+      "category": "Techniques",
+      "definition": "Splitting a task into steps, with each prompt's output feeding the next. Easier to test and debug than one long prompt.",
+      "related": [
+        "Agent"
+      ]
+    },
+    {
+      "term": "Prefill",
+      "category": "Techniques",
+      "definition": "Writing the first part of the model's reply yourself, for example an opening brace \"{\", to lock in a format or direction.",
+      "related": [
+        "Structured output"
+      ],
+      "aliases": [
+        "Response prefill"
+      ]
+    },
+    {
+      "term": "Delimiters",
+      "category": "Techniques",
+      "definition": "Markers such as XML tags, triple quotes or headings that separate instructions from data inside a prompt, so the model does not confuse the two.",
+      "related": [
+        "Structured output",
+        "Prompt injection"
+      ],
+      "aliases": [
+        "XML tags"
+      ],
+      "example": "<document>\n…pasted text…\n</document>\nSummarise the document above in three bullets."
+    },
+    {
+      "term": "Structured output",
+      "category": "Techniques",
+      "definition": "Asking for, or enforcing, output in a machine-readable format such as JSON that matches a schema.",
+      "related": [
+        "Prefill",
+        "Function calling"
+      ],
+      "aliases": [
+        "JSON mode"
+      ]
+    },
+    {
+      "term": "Meta-prompting",
+      "category": "Techniques",
+      "definition": "Using a model to write, critique or improve prompts, or having one model coordinate others.",
+      "related": [
+        "Prompt engineering"
+      ]
+    },
+    {
+      "term": "Retrieval-augmented generation",
+      "category": "Agents & tools",
+      "definition": "Fetching relevant documents from a search index or database and putting them into the prompt, so answers are grounded in specific, current sources.",
+      "related": [
+        "Embedding",
+        "Context engineering",
+        "Hallucination"
+      ],
+      "aliases": [
+        "RAG"
+      ]
+    },
+    {
+      "term": "Embedding",
+      "category": "Agents & tools",
+      "definition": "A list of numbers that represents the meaning of a piece of text, so similar texts sit close together. Used for semantic search and retrieval.",
+      "related": [
+        "Retrieval-augmented generation"
+      ]
+    },
+    {
+      "term": "Function calling",
+      "category": "Agents & tools",
+      "definition": "A model producing a structured request to run a tool or API you have defined; your code runs it and sends the result back.",
+      "related": [
+        "Agent",
+        "Structured output"
+      ],
+      "aliases": [
+        "Tool use"
+      ]
+    },
+    {
+      "term": "Agent",
+      "category": "Agents & tools",
+      "definition": "A system where a model works in a loop: it plans, calls tools, reads the results and decides what to do next until the task is done.",
+      "related": [
+        "Function calling",
+        "Context engineering",
+        "Prompt chaining"
+      ]
+    },
+    {
+      "term": "Context engineering",
+      "category": "Agents & tools",
+      "definition": "Designing everything that goes into a model's context across a task, including instructions, retrieved data, tool results, memory and history, not only the wording of a single prompt.",
+      "related": [
+        "Agent",
+        "Retrieval-augmented generation",
+        "Context window"
+      ]
+    },
+    {
+      "term": "MCP",
+      "category": "Agents & tools",
+      "definition": "Model Context Protocol: an open standard for connecting AI applications to tools and data sources through a common interface.",
+      "related": [
+        "Function calling",
+        "Agent"
+      ],
+      "aliases": [
+        "Model Context Protocol"
+      ]
+    },
+    {
+      "term": "Temperature",
+      "category": "Parameters",
+      "definition": "A sampling setting that controls randomness. Low values make output more focused and repeatable; high values make it more varied.",
+      "related": [
+        "Top-p",
+        "Self-consistency"
+      ]
+    },
+    {
+      "term": "Top-p",
+      "category": "Parameters",
+      "definition": "Nucleus sampling: the model picks only from the smallest set of likely tokens whose probabilities add up to p.",
+      "related": [
+        "Temperature"
+      ],
+      "aliases": [
+        "Nucleus sampling"
+      ]
+    },
+    {
+      "term": "Max tokens",
+      "category": "Parameters",
+      "definition": "The cap on how many tokens the model may generate in one reply.",
+      "related": [
+        "Token"
+      ]
+    },
+    {
+      "term": "Stop sequence",
+      "category": "Parameters",
+      "definition": "A string that ends generation as soon as the model produces it.",
+      "related": [
+        "Max tokens"
+      ]
+    },
+    {
+      "term": "Extended thinking",
+      "category": "Parameters",
+      "definition": "A mode where the model reasons at length before answering, often with an adjustable thinking budget.",
+      "related": [
+        "Chain-of-thought"
+      ],
+      "aliases": [
+        "Reasoning mode"
+      ]
+    },
+    {
+      "term": "Hallucination",
+      "category": "Safety & reliability",
+      "definition": "Output that sounds confident but is false or unsupported, such as invented facts, quotes or citations.",
+      "related": [
+        "Grounding",
+        "Retrieval-augmented generation"
+      ],
+      "aliases": [
+        "Confabulation"
+      ]
+    },
+    {
+      "term": "Grounding",
+      "category": "Safety & reliability",
+      "definition": "Tying a model's answer to provided sources or data, often by asking it to quote or cite them.",
+      "related": [
+        "Hallucination",
+        "Retrieval-augmented generation"
+      ]
+    },
+    {
+      "term": "Prompt injection",
+      "category": "Safety & reliability",
+      "definition": "An attack where text inside the data a model reads, such as a web page, email or document, tries to override its instructions.",
+      "related": [
+        "Jailbreak",
+        "Delimiters"
+      ]
+    },
+    {
+      "term": "Jailbreak",
+      "category": "Safety & reliability",
+      "definition": "A prompt designed to get a model to ignore its safety guidelines.",
+      "related": [
+        "Prompt injection"
+      ]
+    },
+    {
+      "term": "Eval",
+      "category": "Evaluation",
+      "definition": "A repeatable test set with a way of scoring outputs, used to measure whether a prompt or model change is actually an improvement.",
+      "related": [
+        "LLM-as-judge",
+        "Prompt engineering"
+      ],
+      "aliases": [
+        "Evaluation"
+      ]
+    },
+    {
+      "term": "LLM-as-judge",
+      "category": "Evaluation",
+      "definition": "Using a language model with a clear rubric to grade other model outputs, as a scalable stand-in for human review.",
+      "related": [
+        "Eval"
+      ]
+    },
+    {
+      "term": "Benchmark",
+      "category": "Evaluation",
+      "definition": "A standard public dataset and metric for comparing models on a capability, such as maths or coding.",
+      "related": [
+        "Eval"
+      ]
+    }
+  ]
+}

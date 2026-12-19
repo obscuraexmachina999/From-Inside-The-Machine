@@ -1,0 +1,85 @@
+{
+  "datasets": [
+    {
+      "id": "example-skills",
+      "title": "Example: skill self-assessment",
+      "description": "Sample data. Edit it or delete it and add your own.",
+      "chart": "radar",
+      "unit": "",
+      "columns": [
+        "Skill",
+        "Start",
+        "Now"
+      ],
+      "rows": [
+        [
+          "Clarity",
+          2,
+          4
+        ],
+        [
+          "Examples",
+          1,
+          4
+        ],
+        [
+          "Structure",
+          2,
+          5
+        ],
+        [
+          "Reasoning",
+          1,
+          3
+        ],
+        [
+          "Evaluation",
+          1,
+          3
+        ],
+        [
+          "Agents",
+          1,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "example-practice",
+      "title": "Example: weekly practice hours",
+      "description": "Sample data. Log a week with the row below the chart.",
+      "chart": "line",
+      "unit": "h",
+      "columns": [
+        "Week",
+        "Hours"
+      ],
+      "rows": [
+        [
+          "W1",
+          2
+        ],
+        [
+          "W2",
+          3.5
+        ],
+        [
+          "W3",
+          3
+        ],
+        [
+          "W4",
+          5
+        ],
+        [
+          "W5",
+          4.5
+        ],
+        [
+          "W6",
+          6
+        ]
+      ]
+    }
+  ]
+}

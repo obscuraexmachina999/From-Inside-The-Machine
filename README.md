@@ -1,2 +1,75 @@
 # From-Inside-The-Machine
 Website design for my prompt engineering journey.
+
+A self-contained journal site for documenting prompt engineering progress, building a prompt
+library, collecting reference material, and importing AI chat history. Plain HTML, CSS and
+JavaScript: no build step, no server, no accounts.
+
+## The room
+
+The home screen is a late-night radio room (`assets/room.jpg`). Every section is an object
+in it; click one and the room zooms in while the section opens on an old green-phosphor TV.
+Press <kbd>L</kbd> to show all labels and <kbd>Esc</kbd> (or the TV's ROOM button) to go back.
+
+| Object | Section | What it's for |
+| --- | --- | --- |
+| Green-screen computer | **Dashboard** | Counts, recent activity, tags, models used, activity heatmap and streak |
+| Open notebook by the keyboard | **Progress Log** | Sessions and experiments: model, rating, lesson learned |
+| Microphone and headphones | **Prompt Library** | Reusable prompts and templates, with one-click copy |
+| Cassette and book shelves | **References** | Articles, docs, papers, videos and notes |
+| Reel-to-reel tape recorder | **Conversations** | Chat transcripts from Claude, ChatGPT, or pasted |
+| Radio stack with the red meter | **Stats** | Your own datasets as charts, plus live stats from the journal |
+| Open book on the bed | **Glossary** | Prompt engineering terms, A–Z, cross-linked |
+| Map wall with red string | **Genealogy** | Family tree of prompting techniques, 2019 to today |
+| Window with the satellite dish | **Import / Export** | Bring data in, back it up |
+| Keyboard | Search | Searches everything (or press <kbd>/</kbd>) |
+| Desk lamp | Lights | Dims or brightens the room |
+
+On the TV, the **CHANNEL** knob steps through the sections and the **PICTURE** knob cycles
+the scanline and glow effects (full, light, off).
+
+## Stats
+
+Each dataset is a small table: the first column holds labels, every other column is a
+number series. Any dataset can be drawn as a bar, horizontal bar, stacked bar, line, area,
+pie, donut, scatter, radar, histogram or heatmap chart, or shown as a table. Add data by:
+
+- typing or pasting rows (spreadsheet copy-paste works) in **+ New dataset**,
+- the quick-add row under each chart,
+- importing CSV, TSV or JSON,
+- **through Claude**: ask Claude in a coding session to add your numbers to
+  `data/stats.json`. Published datasets refresh every time the page loads.
+
+## Glossary and genealogy
+
+`data/glossary.json` (43 terms) and `data/genealogy.json` (37 techniques) ship with the site
+and load automatically. Years in the genealogy are when each paper first appeared on arXiv,
+or roughly when a practice spread; links search arXiv by paper title. Edit, add or delete
+anything on the page; your changes win over the published files.
+
+## Importing data
+
+- **Files** (drag onto the page or browse): Claude and ChatGPT `conversations.json` data
+  exports, this site's JSON backups, CSV, Markdown and plain text. Markdown files can carry
+  front matter (`title`, `date`, `tags`, `type`, `model`, `rating`, `url`).
+- **URL**: fetch JSON/CSV/Markdown from any link that allows cross-origin requests
+  (raw GitHub files and Gists work), or save any web page as a reference link.
+- **Paste**: transcripts, prompts, excerpts, or JSON/CSV text.
+
+Re-importing the same data skips duplicates.
+
+## Where data is stored
+
+Entries are saved in your browser's `localStorage`, so they stay on that device and browser.
+Use **Download JSON backup** regularly (it includes stats, glossary and genealogy). To publish your journal with the site, commit the
+backup as `data/journal.json`: a visitor with an empty journal loads it automatically, and
+**Load published data** merges it in on demand. The included `data/journal.json` holds three
+example entries and `data/stats.json` two example datasets; replace them with your own.
+
+Fonts are in `fonts/` (open licensed, see `fonts/README.md`).
+
+## Running it
+
+- **Locally:** run `python3 -m http.server` in this folder and open <http://localhost:8000>.
+  Opening `index.html` directly also works, but published data can't load from `file://`.
+- **Online:** enable GitHub Pages (Settings → Pages → deploy from a branch, root folder).
