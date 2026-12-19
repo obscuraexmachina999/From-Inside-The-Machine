@@ -1,0 +1,242 @@
+/* YogiSix's Bizarre Bazaar: a simple shop. Products live in data/shop.json.
+ * Buy buttons open Cash App or PayPal with the price filled in; used items also take offers.
+ * In owner mode, products are added and edited here (saved in this browser), photos are shrunk
+ * to JPEG in the browser, and Publish sends the products and photos to the live site. */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const KEY = 'fitm.shop.v1';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const money = n => `$${(+n).toFixed(+n % 1 ? 2 : 0)}`;
+  let ctx = null;
+  let published = { products: [], updatedAt: '' };
+  let settings = { cashapp: '', paypal: '', contact: '' };
+  let local = null;            // this browser's edited copy (owner only)
+  let editing = null, draftImages = [];
+
+  const owner = () => !!(window.Owner && window.Owner.isOn());
+  const cashtag = v => (String(v || '').match(/^https:\/\/cash\.app\/\$([A-Za-z][A-Za-z0-9_]{0,19})\/?$/) || [])[1] || '';
+  const paypalMe = v => (String(v || '').match(/^https:\/\/(?:www\.)?paypal\.me\/([A-Za-z0-9]{1,20})\/?$/) || [])[1] || '';
+  const safeImg = v => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) || /^assets\/shop\/[\w.-]+\.jpg$/.test(v) ? v : '');
+  function contactUrl(v) {
+    const s = String(v || '').trim();
+    if (/^mailto:[^\s@]+@[^\s@]+$/.test(s)) return s;
+    try { const u = new URL(s); return u.protocol === 'https:' ? u.href : ''; } catch (e) { return ''; }
+  }
+  function norm(p) {
+    if (!p || !p.name) return null;
+    const price = Math.max(0, Math.round((parseFloat(p.price) || 0) * 100) / 100);
+    return {
+      id: String(p.id || `p${Date.now().toString(36)}`).replace(/[^\w-]/g, '').slice(0, 40),
+      name: String(p.name).slice(0, 120),
+      kind: p.kind === 'digital' ? 'digital' : 'physical',
+      condition: p.condition === 'used' ? 'used' : 'new',
+      offers: p.condition === 'used' ? p.offers !== false : !!p.offers,
+      price,
+      description: String(p.description || '').slice(0, 4000),
+      images: (Array.isArray(p.images) ? p.images : []).map(safeImg).filter(Boolean).slice(0, 8),
+      soldOut: !!p.soldOut,
+    };
+  }
+  const products = () => (local ? local.products : published.products);
+
+  function loadLocal() {
+    try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); return d && Array.isArray(d.products) ? { products: d.products.map(norm).filter(Boolean), updatedAt: String(d.updatedAt || '') } : null; }
+    catch (e) { return null; }
+  }
+  function saveLocal() {
+    local.updatedAt = new Date().toISOString();
+    try { localStorage.setItem(KEY, JSON.stringify(local)); return true; }
+    catch (e) { ctx && ctx.toast('Browser storage is full: publish, then add more photos.'); return false; }
+  }
+
+  async function load() {
+    local = loadLocal();
+    if (location.protocol !== 'file:') {
+      try {
+        const [s, l] = await Promise.all([fetch('data/shop.json', { cache: 'no-cache' }), fetch('data/links.json', { cache: 'no-cache' })]);
+        if (s.ok) { const d = await s.json(); published = { products: (d.products || []).map(norm).filter(Boolean), updatedAt: String(d.updatedAt || '') }; settings.paypal = d.paypal || ''; settings.contact = d.contact || ''; }
+        if (l.ok) { const d = await l.json(); settings.cashapp = d.cashapp || ''; }
+      } catch (e) { console.warn('Could not load the shop', e); }
+    }
+    // A newer published shop replaces an older local copy (e.g. after this browser published).
+    if (local && published.updatedAt && published.updatedAt >= local.updatedAt) { local = null; localStorage.removeItem(KEY); }
+    if ($('#view-shop').classList.contains('active')) render();
+  }
+
+  /* ---------- buying ---------- */
+  function buyButtons(p) {
+    if (p.soldOut) return '<span class="badge sold">Sold</span>';
+    const out = [], ct = cashtag(settings.cashapp), pp = paypalMe(settings.paypal);
+    if (ct) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://cash.app/$${ct}/${p.price}">Pay ${money(p.price)} · Cash App</a>`);
+    if (pp) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://paypal.me/${pp}/${p.price}USD">Pay ${money(p.price)} · PayPal</a>`);
+    if (p.offers) out.push(`<button class="btn" type="button" data-offer="${esc(p.id)}">Make an offer</button>`);
+    return out.join('');
+  }
+  function openOffer(id) {
+    const p = products().find(x => x.id === id);
+    if (!p) return;
+    const f = $('#offerForm');
+    f.reset();
+    $('#offerItem').textContent = `${p.name} · asking ${money(p.price)}`;
+    f.dataset.id = id;
+    $('#offerNote').textContent = contactUrl(settings.contact) ? '' : 'Offers open once the shop has a contact link.';
+    $('#offerDialog').showModal();
+  }
+  function sendOffer() {
+    const f = $('#offerForm'), p = products().find(x => x.id === f.dataset.id), c = contactUrl(settings.contact);
+    if (!p || !c) return;
+    const amount = parseFloat(f.amount.value);
+    if (!(amount > 0)) { $('#offerNote').textContent = 'Type the amount you want to offer.'; return; }
+    const msg = `Offer for "${p.name}" (${p.id}) from YogiSix's Bizarre Bazaar: ${money(amount)} (asking ${money(p.price)}).${f.message.value.trim() ? '\n' + f.message.value.trim() : ''}`;
+    if (c.startsWith('mailto:')) location.href = `${c}?subject=${encodeURIComponent(`Offer: ${p.name}`)}&body=${encodeURIComponent(msg)}`;
+    else {
+      (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).catch(() => {}).finally(() => window.open(c, '_blank', 'noopener'));
+      ctx && ctx.toast('Your offer is copied: paste it in the message.');
+    }
+    $('#offerDialog').close();
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    const list = products(), own = owner();
+    $('#shopOwnerBar').hidden = !own;
+    $('#shopLocalNote').hidden = !(own && local);
+    $('#shopEmpty').hidden = list.length > 0;
+    $('#shopGrid').innerHTML = list.map(p => `
+      <button type="button" class="listing${p.soldOut ? ' sold-out' : ''}" data-listing="${esc(p.id)}">
+        <span class="listing-photo">${p.images.length ? `<img src="${esc(p.images[0])}" alt="" loading="lazy">` : '<span class="no-photo">No photo yet</span>'}${p.soldOut ? '<span class="badge sold">Sold</span>' : ''}</span>
+        <span class="listing-name">${esc(p.name)}</span>
+        <span class="listing-meta">${p.condition === 'used' ? 'Used' : 'New'} · ${p.kind === 'digital' ? 'Digital' : 'Physical'}</span>
+        <span class="price">${money(p.price)}</span>
+        ${p.offers && !p.soldOut ? '<span class="listing-offer">or best offer</span>' : ''}
+      </button>`).join('');
+    const ct = cashtag(settings.cashapp);
+    $('#shopHow').innerHTML = `<strong>How buying works:</strong> tap Pay to open ${ct ? 'Cash App' : ''}${ct && paypalMe(settings.paypal) ? ' or ' : ''}${paypalMe(settings.paypal) ? 'PayPal' : ''} with the price filled in, and put the item's name in the payment note.
+      Physical items: send your shipping address after paying. Digital items are sent to you after the payment comes through.
+      Used items take offers: tap “Make an offer”.${contactUrl(settings.contact) ? ` Questions: <a href="${esc(contactUrl(settings.contact))}" target="_blank" rel="noopener noreferrer">get in touch</a>.` : ''}`;
+  }
+
+  /* ---------- one listing ---------- */
+  function openListing(id) {
+    const p = products().find(x => x.id === id);
+    if (!p) return;
+    const own = owner();
+    $('#listingBody').innerHTML = `
+      <div class="listing-gallery">
+        <div class="gallery-main">${p.images.length ? `<img id="galleryMain" src="${esc(p.images[0])}" alt="${esc(p.name)}">` : '<div class="no-photo">No photo yet</div>'}</div>
+        ${p.images.length > 1 ? `<div class="gallery-thumbs">${p.images.map((src, i) => `<button type="button" data-photo-i="${i}" aria-label="Photo ${i + 1}"><img src="${esc(src)}" alt=""></button>`).join('')}</div>` : ''}
+      </div>
+      <div class="listing-detail">
+        <h2>${esc(p.name)}</h2>
+        <div class="meta"><span class="genre">${p.kind === 'digital' ? 'Digital' : 'Physical'}</span> · <span>Condition: ${p.condition === 'used' ? 'Used' : 'New'}</span></div>
+        <p class="price big">${money(p.price)}${p.offers && !p.soldOut ? ' <span class="listing-offer">or best offer</span>' : ''}</p>
+        <div class="row product-buy">${buyButtons(p)}${own ? `<button class="btn small" type="button" data-edit-product="${esc(p.id)}">Edit</button>` : ''}</div>
+        <div class="md product-desc">${ctx ? ctx.markdown(p.description) : esc(p.description)}</div>
+      </div>`;
+    const photos = p.images;
+    $('#listingBody').onclick = e => {
+      const t = e.target.closest('[data-photo-i]'); if (t) { $('#galleryMain').src = photos[+t.dataset.photoI]; return; }
+      const o = e.target.closest('[data-offer]'); if (o) { $('#listingDialog').close(); openOffer(o.dataset.offer); return; }
+      const ed = e.target.closest('[data-edit-product]'); if (ed) { $('#listingDialog').close(); openEditor(ed.dataset.editProduct); }
+    };
+    $('#listingDialog').showModal();
+  }
+
+  /* ---------- owner: add / edit ---------- */
+  function openEditor(id) {
+    const p = id ? products().find(x => x.id === id) : null;
+    editing = p ? p.id : null;
+    const f = $('#productForm');
+    f.reset();
+    f.name.value = p ? p.name : ''; f.kind.value = p ? p.kind : 'physical'; f.condition.value = p ? p.condition : 'new';
+    f.price.value = p ? p.price : ''; f.description.value = p ? p.description : ''; f.soldOut.checked = p ? p.soldOut : false;
+    f.offers.checked = p ? p.offers : false;
+    draftImages = p ? [...p.images] : [];
+    $('#productDelete').hidden = !p;
+    $('#productTitle').textContent = p ? 'Edit item' : 'Add an item';
+    drawDraft();
+    $('#productDialog').showModal();
+  }
+  function drawDraft() {
+    $('#productPhotos').innerHTML = draftImages.map((src, i) => `<span class="draft-photo"><img src="${esc(src)}" alt=""><button type="button" class="btn small" data-rm-photo="${i}" aria-label="Remove photo">×</button></span>`).join('');
+  }
+  function shrink(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const s = Math.min(1, 1200 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('not an image')); };
+      img.src = url;
+    });
+  }
+  async function addPhotos(files) {
+    for (const f of files) {
+      if (draftImages.length >= 8) break;
+      try { draftImages.push(await shrink(f)); } catch (e) { ctx && ctx.toast(`${f.name} is not a photo this browser can read.`); }
+    }
+    drawDraft();
+  }
+  function saveProduct() {
+    const f = $('#productForm');
+    const p = norm({ id: editing || undefined, name: f.name.value.trim(), kind: f.kind.value, condition: f.condition.value, offers: f.offers.checked, price: f.price.value, description: f.description.value, soldOut: f.soldOut.checked, images: draftImages });
+    if (!p) return;
+    if (!local) local = { products: published.products.map(x => ({ ...x })), updatedAt: '' };
+    const i = local.products.findIndex(x => x.id === p.id);
+    if (i < 0) local.products.unshift(p); else local.products[i] = p;
+    if (saveLocal()) { $('#productDialog').close(); ctx && ctx.toast('Saved in this browser. Tap Publish to put it in the shop.'); }
+    render();
+  }
+  function deleteProduct() {
+    if (!editing || !confirm('Remove this item from the shop?')) return;
+    if (!local) local = { products: published.products.map(x => ({ ...x })), updatedAt: '' };
+    local.products = local.products.filter(x => x.id !== editing);
+    saveLocal(); $('#productDialog').close(); render();
+  }
+
+  /* ---------- owner: publish ---------- */
+  /** For Owner.publish: the shop file plus any new photos (base64), or null when nothing changed here. */
+  function exportForPublish() {
+    if (!local) return null;
+    const images = {}, stamp = Date.now().toString(36);
+    const prods = local.products.map(p => ({
+      ...p,
+      images: p.images.map((src, i) => {
+        if (!src.startsWith('data:')) return src;
+        const path = `assets/shop/${p.id}-${stamp}-${i}.jpg`;
+        images[path] = src.split(',')[1];
+        return path;
+      }),
+    }));
+    const updatedAt = new Date().toISOString();
+    return { json: { name: "YogiSix's Bizarre Bazaar", paypal: settings.paypal, contact: settings.contact, updatedAt, products: prods }, images, done: () => {
+        // Keep showing this browser's copy (with its photos) until the live site has the new version.
+        local.updatedAt = updatedAt;
+        try { localStorage.setItem(KEY, JSON.stringify(local)); } catch (e) { /* storage full: the live copy takes over */ }
+        render();
+      } };
+  }
+
+  function init(context) {
+    ctx = context;
+    $('#shopGrid').addEventListener('click', e => { const l = e.target.closest('[data-listing]'); if (l) openListing(l.dataset.listing); });
+    $('#listingClose').addEventListener('click', () => $('#listingDialog').close());
+    $('#shopAdd').addEventListener('click', () => openEditor(null));
+    $('#productForm').addEventListener('submit', e => { e.preventDefault(); saveProduct(); });
+    $('#productForm').condition.addEventListener('change', e => { $('#productForm').offers.checked = e.target.value === 'used'; });
+    $('#productCancel').addEventListener('click', () => $('#productDialog').close());
+    $('#productDelete').addEventListener('click', deleteProduct);
+    $('#productFiles').addEventListener('change', e => { addPhotos([...e.target.files]); e.target.value = ''; });
+    $('#productPhotos').addEventListener('click', e => { const b = e.target.closest('[data-rm-photo]'); if (b) { draftImages.splice(+b.dataset.rmPhoto, 1); drawDraft(); } });
+    $('#offerForm').addEventListener('submit', e => { e.preventDefault(); sendOffer(); });
+    $('#offerCancel').addEventListener('click', () => $('#offerDialog').close());
+    return load();
+  }
+  window.Shop = { init, render, exportForPublish };
+})();
