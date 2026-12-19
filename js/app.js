@@ -9,25 +9,39 @@
   const { parse, toDate, splitTags, TYPES } = window.Importers;
   const EXTRA_VIEWS = ['stats', 'glossary', 'genealogy'];
 
-  /* Music genre tabs, in display order. Anything else lands under "Other". */
-  const GENRES = [
-    { id: 'rap', name: 'Rap' }, { id: 'trap', name: 'Trap' }, { id: 'phonk', name: 'Phonk' },
-    { id: 'uk-grime', name: 'UK Grime' }, { id: 'nu-metal', name: 'Nu Metal' },
-    { id: 'grunge', name: 'Grunge' }, { id: 'trip-hop', name: 'Trip-Hop' },
-  ];
-  const GENRE_ALIASES = { 'new-metal': 'nu-metal', numetal: 'nu-metal', grime: 'uk-grime', triphop: 'trip-hop', 'hip-hop': 'rap', 'hiphop': 'rap' };
-  function genreId(g) {
+  /* Category tabs for music (genres) and writing (projects), in display order.
+     Anything not listed lands under "Other". */
+  const CATS = {
+    music: {
+      label: 'Genre', noun: 'reviews', items: [
+        { id: 'rap', name: 'Rap' }, { id: 'trap', name: 'Trap' }, { id: 'phonk', name: 'Phonk' },
+        { id: 'uk-grime', name: 'UK Grime' }, { id: 'nu-metal', name: 'Nu Metal' },
+        { id: 'grunge', name: 'Grunge' }, { id: 'trip-hop', name: 'Trip-Hop' },
+      ],
+      aliases: { 'new-metal': 'nu-metal', numetal: 'nu-metal', newmetal: 'nu-metal', grime: 'uk-grime', triphop: 'trip-hop', 'hip-hop': 'rap', hiphop: 'rap' },
+    },
+    writing: {
+      label: 'Project', noun: 'pieces', items: [
+        { id: 'singularity-farm', name: 'The Singularity Farm' }, { id: 'journal', name: 'Journal' },
+      ],
+      aliases: { 'the-singularity-farm': 'singularity-farm', singularityfarm: 'singularity-farm', thesingularityfarm: 'singularity-farm', ezine: 'singularity-farm' },
+    },
+  };
+  function catId(type, g) {
+    const C = CATS[type];
     const slug = String(g || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    if (!slug) return '';
-    return GENRE_ALIASES[slug] || GENRE_ALIASES[slug.replace(/-/g, '')] || slug;
+    if (!C || !slug) return '';
+    return C.aliases[slug] || C.aliases[slug.replace(/-/g, '')] || slug;
   }
-  const genreName = id => (GENRES.find(g => g.id === id) || {}).name || id.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const catName = (type, id) => ((CATS[type] && CATS[type].items.find(g => g.id === id)) || {}).name || id.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const isListed = (type, id) => !!(CATS[type] && CATS[type].items.some(g => g.id === id));
 
   const LABELS = {
     log: { one: 'Progress log entry', many: 'Progress Log', hint: 'Sessions, experiments and milestones: what you tried, with which model, and what you learned.' },
     prompt: { one: 'Prompt', many: 'Prompt Library', hint: 'Reusable prompts and templates. Open one to copy it to the clipboard.' },
     reference: { one: 'Reference', many: 'References', hint: 'Articles, docs, papers, videos and notes worth keeping.' },
     conversation: { one: 'Conversation', many: 'Conversations', hint: 'Chat transcripts imported from Claude, ChatGPT or pasted by hand.' },
+    writing: { one: 'Writing', many: 'Creative Writing', hint: 'The Singularity Farm, journal entries, drafts and other writing. This page is public: keep real names, places and private details out.' },
     music: { one: 'Music review', many: 'Music', hint: 'Bands, albums, tracks and live shows: what you\'re listening to and what you think of it.' },
     all: { one: 'Entry', many: 'Search results', hint: '' },
   };
@@ -35,7 +49,7 @@
   /* ---------- State ---------- */
   let entries = load();
   let currentView = 'dashboard';
-  let musicGenre = '';   // '' = all genres, 'other' = not one of GENRES
+  const catSel = { music: '', writing: '' };   // '' = all, 'other' = not one of the listed categories
   let editingId = null;
   let viewingId = null;
   let viewBeforeSearch = 'dashboard';
@@ -76,7 +90,7 @@
       model: String(e.model || ''),
       rating: Math.max(0, Math.min(5, parseInt(e.rating, 10) || 0)),
       url: String(e.url || ''),
-      genre: type === 'music' ? genreId(e.genre) : '',
+      category: CATS[type] ? catId(type, e.category || e.genre || e.project) : '',
       source: String(e.source || ''),
       messages: Array.isArray(e.messages) ? e.messages.map(m => ({ role: String(m.role || ''), text: String(m.text || '') })) : undefined,
       createdAt: e.createdAt || new Date().toISOString(),
@@ -215,8 +229,8 @@
 
   /* ---------- Navigation ---------- */
   /* ---------- The room ---------- */
-  const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'stats', 'glossary', 'genealogy', 'import'];
-  const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', music: 'MUSIC', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', import: 'IMPORT', all: 'SEARCH' };
+  const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'writing', 'stats', 'glossary', 'genealogy', 'import'];
+  const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', music: 'MUSIC', writing: 'WRITING', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', import: 'IMPORT', all: 'SEARCH' };
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let osdTimer, lastHotspot = null;
 
@@ -275,6 +289,7 @@
       `REFS .....${n('reference')}`,
       `CHATS ....${n('conversation')}`,
       `MUSIC ....${n('music')}`,
+      `WRITE ....${n('writing')}`,
       `TERMS ....${String(x.glossary).padStart(3, '0')}`,
       '> ',
     ];
@@ -343,6 +358,7 @@
       { n: byType('reference'), label: 'References', view: 'reference' },
       { n: byType('conversation'), label: 'Conversations', view: 'conversation' },
       { n: byType('music'), label: 'Music reviews', view: 'music' },
+      { n: byType('writing'), label: 'Writing pieces', view: 'writing' },
       { n: days.size, label: 'Active days' },
       { n: streak(days), label: 'Current streak (days)' },
     ];
@@ -402,15 +418,12 @@
     const tag = $('#tagFilter').value;
     let list = currentView === 'all' ? entries : entries.filter(e => e.type === currentView);
     if (tag) list = list.filter(e => e.tags.includes(tag));
-    if (currentView === 'music' && musicGenre) {
-      list = musicGenre === 'other'
-        ? list.filter(e => !GENRES.some(g => g.id === e.genre))
-        : list.filter(e => e.genre === musicGenre);
-    }
+    const sel = catSel[currentView];
+    if (sel) list = sel === 'other' ? list.filter(e => !isListed(currentView, e.category)) : list.filter(e => e.category === sel);
     if (q) {
       const terms = q.split(/\s+/);
       list = list.filter(e => {
-        const hay = [e.title, e.body, e.outcome, e.model, e.url, e.genre && genreName(e.genre), e.tags.join(' ')].join(' ').toLowerCase();
+        const hay = [e.title, e.body, e.outcome, e.model, e.url, e.category && catName(e.type, e.category), e.tags.join(' ')].join(' ').toLowerCase();
         return terms.every(t => hay.includes(t));
       });
     }
@@ -439,32 +452,35 @@
     $('#collectionHint').textContent = L.hint;
     $('#newEntryBtn').style.display = currentView === 'all' ? 'none' : '';
     renderTagFilter();
-    renderGenreTabs();
+    renderCatTabs();
     const list = visibleEntries();
     if (!list.length) {
       const filtered = $('#globalSearch').value || $('#tagFilter').value;
-      const inGenre = currentView === 'music' && musicGenre;
+      const inCat = catSel[currentView];
       $('#cards').innerHTML = `<div class="empty">${filtered ? 'Nothing matches your search or tag filter.'
-        : inGenre ? `No ${esc(musicGenre === 'other' ? 'other' : genreName(musicGenre))} reviews yet. Click <strong>+ New</strong> to add one.`
+        : inCat ? `No ${esc(inCat === 'other' ? 'other' : catName(currentView, inCat))} ${CATS[currentView].noun} yet. Click <strong>+ New</strong> to add one.`
         : `No ${esc(L.many.toLowerCase())} yet. Click <strong>+ New</strong> or import some.`}</div>`;
       return;
     }
     $('#cards').innerHTML = list.map(card).join('');
   }
 
-  function renderGenreTabs() {
+  function renderCatTabs() {
     const bar = $('#genreTabs');
-    if (currentView !== 'music') { bar.hidden = true; return; }
-    const music = entries.filter(e => e.type === 'music');
-    const count = id => id === '' ? music.length
-      : id === 'other' ? music.filter(e => !GENRES.some(g => g.id === e.genre)).length
-      : music.filter(e => e.genre === id).length;
-    const tabs = [{ id: '', name: 'All' }, ...GENRES];
+    const C = CATS[currentView];
+    if (!C) { bar.hidden = true; return; }
+    const pool = entries.filter(e => e.type === currentView);
+    const count = id => id === '' ? pool.length
+      : id === 'other' ? pool.filter(e => !isListed(currentView, e.category)).length
+      : pool.filter(e => e.category === id).length;
+    const tabs = [{ id: '', name: 'All' }, ...C.items];
     if (count('other')) tabs.push({ id: 'other', name: 'Other' });
-    if (musicGenre && !tabs.some(t => t.id === musicGenre)) musicGenre = '';
+    if (catSel[currentView] && !tabs.some(t => t.id === catSel[currentView])) catSel[currentView] = '';
+    const cur = catSel[currentView];
+    bar.setAttribute('aria-label', C.label === 'Genre' ? 'Music genres' : 'Writing projects');
     bar.innerHTML = tabs.map(t => {
       const n = count(t.id);
-      return `<button type="button" class="genre-tab${t.id === musicGenre ? ' active' : ''}" role="tab" aria-selected="${t.id === musicGenre}" data-genre="${esc(t.id)}">${esc(t.name)}${n ? ` <span class="n">${n}</span>` : ''}</button>`;
+      return `<button type="button" class="genre-tab${t.id === cur ? ' active' : ''}" role="tab" aria-selected="${t.id === cur}" data-cat="${esc(t.id)}">${esc(t.name)}${n ? ` <span class="n">${n}</span>` : ''}</button>`;
     }).join('');
     bar.hidden = false;
   }
@@ -476,8 +492,8 @@
       <div class="meta">
         <span>${esc(e.date)}</span>
         ${currentView === 'all' ? `<span>${esc(LABELS[e.type].one)}</span>` : ''}
-        ${e.model ? `<span>${e.type === 'music' ? '♪ ' : ''}${esc(e.model)}</span>` : ''}
-        ${e.genre ? `<span class="genre">${esc(genreName(e.genre))}</span>` : ''}
+        ${e.model ? `<span>${e.type === 'music' ? '♪ ' : e.type === 'writing' ? '✎ ' : ''}${esc(e.model)}</span>` : ''}
+        ${e.category ? `<span class="genre">${esc(catName(e.type, e.category))}</span>` : ''}
         ${e.rating ? `<span class="stars">${stars(e.rating)}</span>` : ''}
       </div>
       <div class="excerpt">${esc(excerpt)}</div>
@@ -501,8 +517,8 @@
       <h1>${esc(e.title)}</h1>
       <div class="meta">
         <span>${esc(LABELS[e.type].one)}</span><span>${esc(e.date)}</span>
-        ${e.model ? `<span>${e.type === 'music' ? '♪ ' : ''}${esc(e.model)}</span>` : ''}
-        ${e.genre ? `<span class="genre">${esc(genreName(e.genre))}</span>` : ''}
+        ${e.model ? `<span>${e.type === 'music' ? '♪ ' : e.type === 'writing' ? '✎ ' : ''}${esc(e.model)}</span>` : ''}
+        ${e.category ? `<span class="genre">${esc(catName(e.type, e.category))}</span>` : ''}
         ${e.rating ? `<span class="stars">${stars(e.rating)}</span>` : ''}
       </div>
       ${url ? `<p><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(e.url)}</a></p>` : ''}
@@ -529,7 +545,7 @@
     form.reset();
     editingId = id || null;
     const e = id ? entries.find(x => x.id === id) : null;
-    const data = e || { type: TYPES.includes(currentView) ? currentView : 'log', date: today(), genre: currentView === 'music' && musicGenre !== 'other' ? musicGenre : '', ...preset };
+    const data = e || { type: TYPES.includes(currentView) ? currentView : 'log', date: today(), category: catSel[currentView] && catSel[currentView] !== 'other' ? catSel[currentView] : '', ...preset };
     $('#editorTitle').textContent = e ? `Edit ${LABELS[e.type].one.toLowerCase()}` : `New ${LABELS[data.type].one.toLowerCase()}`;
     form.type.value = data.type;
     form.date.value = data.date || today();
@@ -537,7 +553,8 @@
     form.model.value = data.model || '';
     form.rating.value = String(data.rating || 0);
     form.url.value = data.url || '';
-    form.genre.value = GENRES.some(g => g.id === data.genre) ? data.genre : '';
+    fillCategorySelect(data.type);
+    form.category.value = isListed(data.type, data.category) ? data.category : '';
     form.body.value = data.body || '';
     form.outcome.value = data.outcome || '';
     form.tags.value = (data.tags || []).join(', ');
@@ -548,15 +565,30 @@
     form.title.focus();
   }
 
+  const EDITOR_TEXT = {
+    default: { model: 'Model / tool', modelPh: 'e.g. Claude, GPT, Gemini', title: 'What did you work on?', body: 'The prompt, your notes, the transcript…', url: 'URL' },
+    music: { model: 'Artist / band', modelPh: 'e.g. the band or artist', title: 'Album, track, show or band', body: 'Your review: what it sounds like, standout tracks, how it hits…', url: 'Listen link' },
+    writing: { model: 'Issue / part', modelPh: 'e.g. Issue 3, Chapter 2 (optional)', title: 'Title of the piece', body: 'The piece itself, or your draft and notes…', url: 'Published link' },
+  };
+  function fillCategorySelect(type) {
+    const C = CATS[type], sel = $('#editorForm').category;
+    if (!C) return;
+    const cur = sel.value;
+    $('#catLabel').textContent = C.label;
+    sel.innerHTML = `<option value="">Other / none</option>` + C.items.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('');
+    sel.value = C.items.some(g => g.id === cur) ? cur : '';
+  }
+
   function toggleEditorFields() {
     const f = $('#editorForm');
     const type = f.type.value;
-    const music = type === 'music';
-    $('#modelLabel').textContent = music ? 'Artist / band' : 'Model / tool';
-    f.model.placeholder = music ? 'e.g. the band or artist' : 'e.g. Claude, GPT, Gemini';
-    f.title.placeholder = music ? 'Album, track, show or band' : 'What did you work on?';
-    f.body.placeholder = music ? 'Your review: what it sounds like, standout tracks, how it hits…' : 'The prompt, your notes, the transcript…';
-    $('#urlLabel').textContent = music ? 'Listen link' : 'URL';
+    const t = EDITOR_TEXT[type] || EDITOR_TEXT.default;
+    $('#modelLabel').textContent = t.model;
+    f.model.placeholder = t.modelPh;
+    f.title.placeholder = t.title;
+    f.body.placeholder = t.body;
+    $('#urlLabel').textContent = t.url;
+    fillCategorySelect(type);
     $$('#editorForm [data-for]').forEach(el => {
       el.style.display = el.dataset.for.split(' ').includes(type) ? '' : 'none';
     });
@@ -568,7 +600,7 @@
     const fields = {
       type: f.type.value, date: f.date.value, title: f.title.value.trim(), model: f.model.value.trim(),
       rating: parseInt(f.rating.value, 10), url: f.url.value.trim(), body: f.body.value,
-      genre: f.type.value === 'music' ? f.genre.value : '',
+      category: CATS[f.type.value] ? f.category.value : '',
       outcome: f.outcome.value, tags: splitTags(f.tags.value),
     };
     if (editingId) {
@@ -717,7 +749,7 @@
   }
 
   function exportMarkdown() {
-    const order = ['log', 'prompt', 'reference', 'conversation', 'music'];
+    const order = ['log', 'prompt', 'reference', 'conversation', 'music', 'writing'];
     const parts = ['# A Millennial AI User\'s Room — Journal export', '', `Exported ${new Date().toLocaleString()}`, ''];
     for (const type of order) {
       const list = entries.filter(e => e.type === type).sort((a, b) => a.date.localeCompare(b.date));
@@ -756,7 +788,7 @@
   }
 
   function exportCsv() {
-    const cols = ['type', 'title', 'date', 'model', 'genre', 'rating', 'tags', 'url', 'body', 'outcome'];
+    const cols = ['type', 'title', 'date', 'model', 'category', 'rating', 'tags', 'url', 'body', 'outcome'];
     const cell = v => {
       let s = String(v ?? '');
       if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // avoid spreadsheet formula injection
@@ -771,8 +803,8 @@
     $$('.tab').forEach(t => t.addEventListener('click', () => { $('#globalSearch').value = ''; show(t.dataset.view); }));
 
     document.addEventListener('click', ev => {
-      const gt = ev.target.closest('[data-genre]');
-      if (gt) { musicGenre = gt.dataset.genre; renderCollection(); return; }
+      const ct = ev.target.closest('[data-cat]');
+      if (ct) { catSel[currentView] = ct.dataset.cat; renderCollection(); return; }
       const copy = ev.target.closest('[data-copy]');
       if (copy) { ev.stopPropagation(); copyEntry(copy.dataset.copy); return; }
       const tag = ev.target.closest('[data-tag]');

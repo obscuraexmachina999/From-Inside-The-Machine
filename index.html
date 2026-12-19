@@ -17,6 +17,7 @@
    <button class="hotspot" type="button" data-view="log" style="left:37.5%;top:63.8%;width:10%;height:5.6%" aria-label="Progress Log: Lab notebook"><span class="hs-label"><span class="hs-obj">Lab notebook</span> <span class="hs-name">Progress Log</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="prompt" style="left:58.3%;top:36.5%;width:4.2%;height:11%" aria-label="Prompt Library: Microphone"><span class="hs-label"><span class="hs-obj">Microphone</span> <span class="hs-name">Prompt Library</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="music" style="left:62.6%;top:37.4%;width:4.8%;height:9.6%" aria-label="Music: Headphones"><span class="hs-label"><span class="hs-obj">Headphones</span> <span class="hs-name">Music</span> <span class="hs-count"></span></span></button>
+   <button class="hotspot" type="button" data-view="writing" style="left:0%;top:72.5%;width:20.5%;height:11.5%" aria-label="Creative Writing: Manuscript stack"><span class="hs-label"><span class="hs-obj">Manuscript stack</span> <span class="hs-name">Writing</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="reference" style="left:0%;top:9%;width:10%;height:50%" aria-label="References: Archive shelf"><span class="hs-label"><span class="hs-obj">Archive shelf</span> <span class="hs-name">References</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="conversation" style="left:16%;top:36.5%;width:12.5%;height:12%" aria-label="Conversations: Tape recorder"><span class="hs-label"><span class="hs-obj">Tape recorder</span> <span class="hs-name">Conversations</span> <span class="hs-count"></span></span></button>
    <button class="hotspot" type="button" data-view="stats" style="left:50.5%;top:46.5%;width:11.5%;height:13.5%" aria-label="Stats: Signal meters"><span class="hs-label"><span class="hs-obj">Signal meters</span> <span class="hs-name">Stats</span> <span class="hs-count"></span></span></button>
@@ -58,6 +59,7 @@
     <button class="tab" data-view="reference" role="tab">References</button>
     <button class="tab" data-view="conversation" role="tab">Conversations</button>
     <button class="tab" data-view="music" role="tab">Music</button>
+    <button class="tab" data-view="writing" role="tab">Writing</button>
     <button class="tab" data-view="stats" role="tab">Stats</button>
     <button class="tab" data-view="glossary" role="tab">Glossary</button>
     <button class="tab" data-view="genealogy" role="tab">Genealogy</button>
@@ -124,6 +126,8 @@
         <ul class="hint">
           <li><strong>Type it in:</strong> “+ New dataset”, then type or paste rows (from a spreadsheet works too). Use the quick-add row under a chart to log a new data point.</li>
           <li><strong>Import:</strong> CSV, TSV or JSON files, here or on the Import / Export tab.</li>
+          <li><strong>Field Log:</strong> “+ Log a day” for today's packages, steps and driving time; “Paste days” to backfill many days at once from memory.
+            Numbers typed here stay in this browser. To publish them, use Export and send the file to Claude, or tell Claude the numbers, and it adds them to <code>data/fieldlog.json</code>.</li>
           <li><strong>Through Claude:</strong> give Claude your numbers in a coding session and ask it to add them to <code>data/stats.json</code> in this repository.
             Published datasets refresh automatically every time the page loads. You can also ask Claude for dataset JSON and paste it on the Import / Export tab.</li>
         </ul>
@@ -143,6 +147,46 @@
 }</pre>
         <button class="btn small" id="copySchemaBtn">Copy format</button>
       </details>
+      <section class="fl" id="fieldLog" aria-labelledby="flHead">
+        <div class="section-head">
+          <h3 class="sub-head" id="flHead">Field Log</h3>
+          <div class="actions">
+            <select id="flRange" aria-label="Date range">
+              <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option>
+              <option value="90">Last 90 days</option><option value="365">Last 12 months</option><option value="all">All time</option>
+            </select>
+            <button class="btn" type="button" id="flPaste">Paste days</button>
+            <button class="btn" type="button" id="flExport" title="Download the field log as JSON">Export</button>
+            <button class="btn primary" type="button" id="flLogDay">+ Log a day</button>
+          </div>
+        </div>
+        <p class="hint">Packages delivered, steps, driving time and places. <span class="muted">~</span> marks days filled in from memory, <span class="muted">▣</span> days taken from a screenshot.</p>
+        <div class="stats fl-tiles" id="flTiles"></div>
+        <div class="chart-grid" id="flCharts"></div>
+        <article class="chart-card fl-map-card">
+          <header>
+            <div><h3>Places</h3><p class="desc">Numbered, never named; stored to about 10 km. Tap a cluster to zoom in. Drag to pan, pinch or scroll to zoom.</p></div>
+            <div class="controls">
+              <button class="btn small" type="button" id="flAddPlace">+ Add place</button>
+              <button class="btn small" type="button" id="flZoomOut" aria-label="Zoom out">−</button>
+              <span class="fl-zoom" id="flZoomLevel">1×</span>
+              <button class="btn small" type="button" id="flZoomIn" aria-label="Zoom in">+</button>
+              <button class="btn small" type="button" id="flZoomReset">Reset</button>
+            </div>
+          </header>
+          <div class="fl-map-wrap">
+            <svg id="flMap" viewBox="0 0 975 610" role="img" aria-label="Map of the United States showing numbered places"></svg>
+            <p class="fl-map-empty muted" id="flMapEmpty">No places yet. Tap “+ Add place”, then tap the map.</p>
+            <div class="fl-popup" id="flPopup" hidden></div>
+          </div>
+          <div class="fl-legend" aria-hidden="true"><span>Places per state</span><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><span>more</span></div>
+        </article>
+        <details class="panel fl-days">
+          <summary>Daily entries (<span id="flDaysCount">0</span>)</summary>
+          <div class="md-table"><table id="flDays"><thead><tr><th>Date</th><th class="num">Packages</th><th class="num">Steps</th><th class="num">Driving</th><th></th></tr></thead><tbody></tbody></table></div>
+        </details>
+      </section>
+
       <h3 class="sub-head" id="myStatsHead">Your datasets</h3>
       <div class="chart-grid" id="datasetGrid"></div>
       <h3 class="sub-head" id="builtinHead">From your journal</h3>
@@ -229,6 +273,7 @@
               <option value="log">Progress log entry</option>
               <option value="conversation">Conversation</option>
               <option value="music">Music review</option>
+              <option value="writing">Writing</option>
             </select>
             <button class="btn primary" id="pasteImportBtn">Import</button>
           </div>
@@ -255,7 +300,7 @@
       <div class="panel">
         <h2>CSV format</h2>
         <p class="hint">Headers are matched case-insensitively. Recognised columns:
-          <code>type</code> (log, prompt, reference, conversation, music), <code>title</code>, <code>date</code>,
+          <code>type</code> (log, prompt, reference, conversation, music, writing), <code>title</code>, <code>date</code>,
           <code>body</code> / <code>content</code> / <code>notes</code>, <code>tags</code> (separated by <code>;</code> or <code>|</code>),
           <code>model</code>, <code>rating</code> (1–5), <code>url</code>, <code>outcome</code>.</p>
       </div>
@@ -280,6 +325,50 @@
  </div>
 </div>
 
+  <!-- Field Log: one day -->
+  <dialog id="dayEditor">
+    <form id="dayForm">
+      <h2 id="dayTitle">Log a day</h2>
+      <div class="grid-2 tight">
+        <label class="field">Date <input type="date" name="date" required></label>
+        <label class="field">Source
+          <select name="source"><option value="manual">Entered daily</option><option value="screenshot">From screenshot</option><option value="memory">From memory</option></select>
+        </label>
+      </div>
+      <div class="grid-2 tight">
+        <label class="field">Packages delivered <input type="number" name="deliveries" min="0" inputmode="numeric" placeholder="e.g. 185"></label>
+        <label class="field">Steps <input type="number" name="steps" min="0" inputmode="numeric" placeholder="e.g. 21000"></label>
+      </div>
+      <div class="grid-2 tight">
+        <label class="field">Driving: hours <input type="number" name="driveH" min="0" max="24" inputmode="numeric"></label>
+        <label class="field">Driving: minutes <input type="number" name="driveM" min="0" max="59" inputmode="numeric"></label>
+      </div>
+      <p class="hint">Leave any box empty if you don't have that number. Saving a date that already exists only fills in the boxes you typed.</p>
+      <div class="row end">
+        <button class="btn danger" type="button" id="dayDelete">Delete</button>
+        <span class="spacer"></span>
+        <button class="btn" type="button" id="dayCancel">Cancel</button>
+        <button class="btn primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Field Log: paste many days -->
+  <dialog id="dayPaste">
+    <form id="dayPasteForm">
+      <h2>Paste days</h2>
+      <p class="hint">One day per line: <code>date, packages, steps, driving</code>. Driving can be <code>7:45</code> or <code>7.75</code> hours. Leave a value empty to skip it, e.g. <code>2026-11-03, 172, , </code></p>
+      <label class="field">Days <textarea id="dayPasteText" rows="9" placeholder="2026-12-17, 181, 20540, 7:30&#10;2026-12-18, 194, 22310, 8:05"></textarea></label>
+      <label class="field">These numbers are
+        <select id="dayPasteSource"><option value="memory">From memory</option><option value="manual">Entered daily</option><option value="screenshot">From screenshot</option></select>
+      </label>
+      <div class="row end">
+        <button class="btn" type="button" id="dayPasteCancel">Cancel</button>
+        <button class="btn primary" type="submit">Save days</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Entry editor -->
   <dialog id="editor">
     <form method="dialog" id="editorForm">
@@ -292,6 +381,7 @@
             <option value="reference">Reference</option>
             <option value="conversation">Conversation</option>
             <option value="music">Music review</option>
+            <option value="writing">Writing</option>
           </select>
         </label>
         <label class="field">Date <input type="date" name="date" required></label>
@@ -299,7 +389,7 @@
       <label class="field">Title <input type="text" name="title" required placeholder="What did you work on?"></label>
       <div class="grid-2 tight">
         <label class="field"><span id="modelLabel">Model / tool</span> <input type="text" name="model" list="modelList" placeholder="e.g. Claude, GPT, Gemini"></label>
-        <label class="field">Rating
+        <label class="field" data-for="log prompt reference conversation music">Rating
           <select name="rating">
             <option value="0">—</option>
             <option value="1">★</option><option value="2">★★</option><option value="3">★★★</option>
@@ -307,15 +397,10 @@
           </select>
         </label>
       </div>
-      <label class="field" data-for="music">Genre
-        <select name="genre">
-          <option value="">Other / none</option>
-          <option value="rap">Rap</option><option value="trap">Trap</option><option value="phonk">Phonk</option>
-          <option value="uk-grime">UK Grime</option><option value="nu-metal">Nu Metal</option>
-          <option value="grunge">Grunge</option><option value="trip-hop">Trip-Hop</option>
-        </select>
+      <label class="field" data-for="music writing"><span id="catLabel">Genre</span>
+        <select name="category"><option value="">Other / none</option></select>
       </label>
-      <label class="field" data-for="reference music"><span id="urlLabel">URL</span> <input type="url" name="url" placeholder="https://…"></label>
+      <label class="field" data-for="reference music writing"><span id="urlLabel">URL</span> <input type="url" name="url" placeholder="https://…"></label>
       <label class="field">Content <span class="muted small">(Markdown: **bold**, *italic*, `code`, ```blocks```, # headings, - lists, [links](url))</span>
         <textarea name="body" rows="10" placeholder="The prompt, your notes, the transcript…"></textarea>
       </label>
@@ -421,6 +506,8 @@
 
   <script src="js/importers.js"></script>
   <script src="js/charts.js"></script>
+  <script src="js/usmap.js"></script>
+  <script src="js/fieldlog.js"></script>
   <script src="js/extras.js"></script>
   <script src="js/app.js"></script>
 </body>

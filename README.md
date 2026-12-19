@@ -19,6 +19,7 @@ Press <kbd>L</kbd> to show all labels and <kbd>Esc</kbd> (or the TV's ROOM butto
 | Green-screen computer | **Dashboard** | Counts, recent activity, tags, models used, activity heatmap and streak |
 | Open notebook by the keyboard | **Progress Log** | Sessions and experiments: model, rating, lesson learned |
 | Microphone | **Prompt Library** | Reusable prompts and templates, with one-click copy |
+| Manuscript stack | **Creative Writing** | The Singularity Farm, journal entries and other writing, in project tabs |
 | Headphones | **Music** | Bands, albums, tracks and live shows, with your rating and review |
 | Cassette and book shelves | **References** | Articles, docs, papers, videos and notes |
 | Reel-to-reel tape recorder | **Conversations** | Chat transcripts from Claude, ChatGPT, or pasted |
