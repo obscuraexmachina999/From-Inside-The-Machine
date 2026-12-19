@@ -901,6 +901,7 @@
     });
     $('#deleteEntryBtn').addEventListener('click', () => {
       if (!editingId || !confirm('Delete this entry? This cannot be undone (unless you have a backup).')) return;
+      if (window.Owner) window.Owner.noteDeleted(editingId);
       entries = entries.filter(e => e.id !== editingId);
       save();
       $('#editor').close();
@@ -953,6 +954,7 @@
   bind();
   window.Support.init();
   window.Photo.init();
+  window.Owner.init({ getEntries: () => entries, toast, show });
   window.Extras.init({
     getEntries: () => entries, toast, safeUrl, markdown, download, logImport, show,
   }).then(updateTabCounts);

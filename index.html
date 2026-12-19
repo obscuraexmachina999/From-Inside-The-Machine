@@ -50,6 +50,7 @@
       </div>
     </div>
     <button class="btn small back" type="button" id="backBtn" title="Back to the room (Esc)">◄ Room</button>
+    <button class="btn small primary owner-publish" type="button" id="ownerPublish" title="Publish this browser's changes to the live site" hidden>⇪ Publish</button>
     <div class="search">
       <input id="globalSearch" type="search" placeholder="Search everything…  ( / )" aria-label="Search all entries">
     </div>
@@ -283,6 +284,38 @@
 
     <!-- Import / Export -->
     <section class="view" id="view-import">
+      <div class="panel owner-panel" id="ownerPanel" hidden>
+        <h2>Owner mode</h2>
+        <p class="hint">Changes you make on this site are saved in this browser first. <strong>Publish</strong> sends them to GitHub, and the live site updates about a minute later. Everything you publish is public.</p>
+        <p class="owner-status" id="ownerStatus" role="status"></p>
+        <div class="row owner-row">
+          <button class="btn primary" type="button" id="ownerPublishBtn">⇪ Publish to the live site</button>
+          <button class="btn" type="button" id="ownerCheck">Check token</button>
+        </div>
+        <details class="owner-details">
+          <summary>GitHub token</summary>
+          <p class="muted" id="ownerTokenState"></p>
+          <div class="row owner-row">
+            <input type="password" id="ownerToken" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub token">
+            <button class="btn" type="button" id="ownerSave">Save token</button>
+            <button class="btn" type="button" id="ownerForget">Forget token</button>
+          </div>
+          <p class="muted">Make one at github.com → Settings → Developer settings → Fine-grained tokens: repository access “Only select repositories” → the_users_room; permission “Contents: Read and write”. It is stored only in this browser.</p>
+        </details>
+        <details class="owner-details">
+          <summary>Edit page settings (photography, support links)</summary>
+          <div class="row owner-row">
+            <select id="ownerFile" aria-label="Settings file">
+              <option value="data/photo.json">Photography (gear, stats, cookbook link)</option>
+              <option value="data/links.json">Support links (Substack, Ko-fi, Cash App)</option>
+            </select>
+            <button class="btn" type="button" id="ownerLoad">Load</button>
+            <button class="btn primary" type="button" id="ownerSaveFile">Publish this file</button>
+          </div>
+          <textarea id="ownerJson" rows="14" spellcheck="false" aria-label="Settings JSON"></textarea>
+        </details>
+        <p><button class="btn small" type="button" id="ownerLeave">Leave owner mode</button></p>
+      </div>
       <div class="grid-2 wide">
         <div class="panel">
           <h2>Import files</h2>
@@ -563,6 +596,7 @@
   <script src="js/fieldlog.js"></script>
   <script src="js/support.js"></script>
   <script src="js/photo.js"></script>
+  <script src="js/owner.js"></script>
   <script src="js/extras.js"></script>
   <script src="js/app.js"></script>
 </body>
