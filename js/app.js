@@ -98,6 +98,7 @@
   }
 
   function safeUrl(url) {
+    if (!url || !String(url).trim()) return '';
     try {
       const u = new URL(url, location.href);
       return ['http:', 'https:', 'mailto:'].includes(u.protocol) ? u.href : '';
@@ -149,7 +150,8 @@
     const out = [];
     let i = 0, para = [], list = null;
     const flushPara = () => { if (para.length) { out.push(`<p>${para.map(inline).join('<br>')}</p>`); para = []; } };
-    const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.map(t => `<li>${inline(t)}</li>`).join('')}</${list.tag}>`); list = null; } };
+    const item = t => { const c = t.match(/^\[( |x|X)\]\s+(.*)$/); return c ? `<li class="check">${c[1] === ' ' ? '☐' : '☑'} ${inline(c[2])}</li>` : `<li>${inline(t)}</li>`; };
+    const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.map(item).join('')}</${list.tag}>`); list = null; } };
     while (i < lines.length) {
       const line = lines[i];
       const fence = line.match(/^\s*```(.*)$/);
@@ -160,6 +162,18 @@
         while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) code.push(lines[i++]);
         out.push(`<pre><code>${esc(code.join('\n'))}</code></pre>`);
         i++;
+        continue;
+      }
+      // Pipe tables: | a | b |  with an optional |---|---| header separator
+      if (/^\s*\|.*\|\s*$/.test(line)) {
+        flushPara(); flushList();
+        const rows = [];
+        while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
+        const isSep = r => /^\s*\|[\s:|-]+\|\s*$/.test(r);
+        const cells = r => r.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
+        const head = rows.length > 1 && isSep(rows[1]) ? rows[0] : null;
+        const body = rows.filter((r, k) => !isSep(r) && !(head && k === 0));
+        out.push(`<div class="md-table"><table>${head ? `<thead><tr>${cells(head).map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${body.map(r => `<tr>${cells(r).map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
         continue;
       }
       const h = line.match(/^(#{1,4})\s+(.*)$/);

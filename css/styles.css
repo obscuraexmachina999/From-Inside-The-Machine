@@ -569,3 +569,8 @@ html { font-size: 118.75%; }            /* the pixel fonts need a larger base si
 .tv-osd { top: auto; bottom: 7%; right: 6%; }
 .pan-hint { display: none; }
 @media (max-aspect-ratio: 1179/771) { .pan-hint { display: block; } }
+.md-table { overflow-x: auto; margin: .6rem 0; }
+.md-table table { border-collapse: collapse; width: 100%; font-size: .9em; }
+.md-table th, .md-table td { border: 1px solid var(--line); padding: .35rem .55rem; text-align: left; vertical-align: top; }
+.md-table th { color: var(--muted); font-weight: 400; background: rgba(57, 255, 106, .05); }
+li.check { list-style: none; margin-left: -1.1em; }
