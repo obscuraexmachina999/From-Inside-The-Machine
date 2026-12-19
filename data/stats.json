@@ -4,7 +4,7 @@
       "id": "example-skills",
       "title": "Example: skill self-assessment",
       "description": "Sample data. Edit it or delete it and add your own.",
-      "chart": "radar",
+      "chart": "pie",
       "unit": "",
       "columns": [
         "Skill",
@@ -42,7 +42,8 @@
           1,
           2
         ]
-      ]
+      ],
+      "updatedAt": "2026-12-19T10:22:15.146Z"
     },
     {
       "id": "example-practice",
@@ -79,7 +80,8 @@
           "W6",
           6
         ]
-      ]
+      ],
+      "updatedAt": "2026-12-19T10:22:15.146Z"
     }
   ]
 }
