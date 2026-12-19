@@ -1,860 +1,1231 @@
 {
   "glossary": [
     {
+      "id": "prompt",
       "term": "Prompt",
-      "category": "Fundamentals",
       "definition": "Input communicating information, instructions or a request to a model. *(AI//LAB working definition)*",
+      "category": "Fundamentals",
+      "aliases": [],
       "related": [
         "System prompt",
         "Context window"
       ],
-      "aliases": []
+      "example": "",
+      "url": ""
     },
     {
+      "id": "prompt-engineering",
       "term": "Prompt engineering",
-      "category": "Fundamentals",
       "definition": "Deliberate design, testing and refinement of model inputs to achieve an intended result. *(AI//LAB working definition)*",
+      "category": "Fundamentals",
+      "aliases": [],
       "related": [
         "Prompt",
         "Context engineering",
         "Eval"
       ],
-      "aliases": []
+      "example": "",
+      "url": ""
     },
     {
+      "id": "system-prompt",
       "term": "System prompt",
-      "category": "Fundamentals",
       "definition": "Instructions given to a chat model separately from the user's messages, usually setting its role, rules, tone and background context for the whole conversation.",
+      "category": "Fundamentals",
+      "aliases": [
+        "System message"
+      ],
       "related": [
         "Role prompting",
         "Prompt"
       ],
-      "aliases": [
-        "System message"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "token",
       "term": "Token",
-      "category": "Fundamentals",
       "definition": "A unit of input or output represented by the model, often a word fragment, character or other encoded symbol; not necessarily a whole word. *(AI//LAB working definition)*",
+      "category": "Fundamentals",
+      "aliases": [],
       "related": [
         "Context window",
         "Tokenizer"
       ],
-      "aliases": []
+      "example": "",
+      "url": ""
     },
     {
+      "id": "tokenizer",
       "term": "Tokenizer",
-      "category": "Fundamentals",
       "definition": "The component that splits text into tokens and maps them to numbers the model can process.",
+      "category": "Fundamentals",
+      "aliases": [],
       "related": [
         "Token"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "context-window",
       "term": "Context window",
-      "category": "Fundamentals",
       "definition": "The amount of tokenized material that can be processed together within a model's supported context. *(AI//LAB working definition)*",
+      "category": "Fundamentals",
+      "aliases": [
+        "Context length"
+      ],
       "related": [
         "Token",
         "Context engineering"
       ],
-      "aliases": [
-        "Context length"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "large-language-model",
       "term": "Large language model",
-      "category": "Models & training",
       "definition": "A neural network trained on large collections of data to model and generate language and related representations. *(AI//LAB working definition)*",
+      "category": "Models & training",
+      "aliases": [
+        "LLM"
+      ],
       "related": [
         "Pretraining",
         "Transformer"
       ],
-      "aliases": [
-        "LLM"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "transformer",
       "term": "Transformer",
-      "category": "Models & training",
       "definition": "A neural network architecture that uses attention mechanisms to process relationships between representations. *(AI//LAB working definition)*",
+      "category": "Models & training",
+      "aliases": [],
       "related": [
         "Attention",
         "Large language model"
       ],
-      "aliases": []
+      "example": "",
+      "url": ""
     },
     {
+      "id": "attention",
       "term": "Attention",
-      "category": "Models & training",
       "definition": "A computational mechanism that weights relationships among representations when processing information. Not equivalent to human attention. *(AI//LAB working definition)*",
+      "category": "Models & training",
+      "aliases": [],
       "related": [
         "Transformer"
       ],
-      "aliases": []
+      "example": "",
+      "url": ""
     },
     {
+      "id": "pretraining",
       "term": "Pretraining",
-      "category": "Models & training",
       "definition": "The first, largest training stage, where a model learns language and knowledge by predicting the next token across a huge text corpus.",
+      "category": "Models & training",
+      "aliases": [],
       "related": [
         "Fine-tuning",
         "Large language model"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "fine-tuning",
       "term": "Fine-tuning",
-      "category": "Models & training",
       "definition": "Further training of a pretrained model on a smaller, targeted dataset to specialise its behaviour.",
+      "category": "Models & training",
+      "aliases": [],
       "related": [
         "Instruction tuning",
         "Pretraining",
         "Prompt tuning"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "instruction-tuning",
       "term": "Instruction tuning",
-      "category": "Models & training",
       "definition": "Fine-tuning on many tasks written as instructions with good responses, so the model follows plain-language requests well.",
+      "category": "Models & training",
+      "aliases": [],
       "related": [
         "Fine-tuning",
         "RLHF"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "rlhf",
       "term": "RLHF",
-      "category": "Models & training",
       "definition": "Reinforcement learning from human feedback: people compare model outputs, a reward model learns their preferences, and the language model is trained to score well on it.",
+      "category": "Models & training",
+      "aliases": [
+        "Reinforcement learning from human feedback"
+      ],
       "related": [
         "Instruction tuning"
       ],
-      "aliases": [
-        "Reinforcement learning from human feedback"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "zero-shot-prompting",
       "term": "Zero-shot prompting",
-      "category": "Techniques",
       "definition": "Requesting a task without providing worked examples within the prompt. *(AI//LAB working definition)*",
+      "category": "Techniques",
+      "aliases": [],
       "related": [
         "Few-shot prompting"
       ],
       "example": "Classify the sentiment of this review as positive, negative or neutral: \"The battery died in a day.\"",
-      "aliases": []
+      "url": ""
     },
     {
+      "id": "few-shot-prompting",
       "term": "Few-shot prompting",
-      "category": "Techniques",
       "definition": "Providing a small number of examples to communicate a desired pattern. *(AI//LAB working definition)*",
+      "category": "Techniques",
+      "aliases": [
+        "Multi-shot prompting"
+      ],
       "related": [
         "Zero-shot prompting",
         "In-context learning"
       ],
-      "aliases": [
-        "Multi-shot prompting"
-      ],
-      "example": "Review: \"Love it\" → positive\nReview: \"Broke at once\" → negative\nReview: \"Arrived Tuesday\" →"
+      "example": "Review: \"Love it\" → positive\nReview: \"Broke at once\" → negative\nReview: \"Arrived Tuesday\" →",
+      "url": ""
     },
     {
+      "id": "in-context-learning",
       "term": "In-context learning",
-      "category": "Techniques",
       "definition": "A model's ability to pick up a task from examples or instructions in the prompt, without any change to its weights.",
+      "category": "Techniques",
+      "aliases": [],
       "related": [
         "Few-shot prompting"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "chain-of-thought",
       "term": "Chain-of-thought",
-      "category": "Techniques",
       "definition": "Prompting the model to reason step by step before giving its final answer, which improves results on multi-step problems.",
+      "category": "Techniques",
+      "aliases": [
+        "CoT"
+      ],
       "related": [
         "Zero-shot CoT",
         "Self-consistency",
         "Extended thinking"
       ],
-      "aliases": [
-        "CoT"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "zero-shot-cot",
       "term": "Zero-shot CoT",
-      "category": "Techniques",
       "definition": "Triggering step-by-step reasoning with a short instruction such as \"Let's think step by step\", without worked examples.",
+      "category": "Techniques",
+      "aliases": [],
       "related": [
         "Chain-of-thought"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "self-consistency",
       "term": "Self-consistency",
-      "category": "Techniques",
       "definition": "Sampling several independent reasoning paths and choosing the most common final answer.",
+      "category": "Techniques",
+      "aliases": [],
       "related": [
         "Chain-of-thought",
         "Temperature"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "role-prompting",
       "term": "Role prompting",
-      "category": "Techniques",
       "definition": "Giving the model a persona or expertise to adopt (\"You are a senior editor…\") to shape its focus, vocabulary and tone.",
+      "category": "Techniques",
+      "aliases": [
+        "Persona prompting"
+      ],
       "related": [
         "System prompt"
       ],
-      "aliases": [
-        "Persona prompting"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "prompt-chaining",
       "term": "Prompt chaining",
-      "category": "Techniques",
       "definition": "Splitting a task into steps, with each prompt's output feeding the next. Easier to test and debug than one long prompt.",
+      "category": "Techniques",
+      "aliases": [],
       "related": [
         "Agent"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "prefill",
       "term": "Prefill",
-      "category": "Techniques",
       "definition": "Writing the first part of the model's reply yourself, for example an opening brace \"{\", to lock in a format or direction.",
+      "category": "Techniques",
+      "aliases": [
+        "Response prefill"
+      ],
       "related": [
         "Structured output"
       ],
-      "aliases": [
-        "Response prefill"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "delimiters",
       "term": "Delimiters",
-      "category": "Techniques",
       "definition": "Markers such as XML tags, triple quotes or headings that separate instructions from data inside a prompt, so the model does not confuse the two.",
+      "category": "Techniques",
+      "aliases": [
+        "XML tags"
+      ],
       "related": [
         "Structured output",
         "Prompt injection"
       ],
-      "aliases": [
-        "XML tags"
-      ],
-      "example": "<document>\n…pasted text…\n</document>\nSummarise the document above in three bullets."
+      "example": "<document>\n…pasted text…\n</document>\nSummarise the document above in three bullets.",
+      "url": ""
     },
     {
+      "id": "structured-output",
       "term": "Structured output",
-      "category": "Techniques",
       "definition": "Output conforming to a defined machine-readable or otherwise predetermined structure. *(AI//LAB working definition)*",
+      "category": "Techniques",
+      "aliases": [
+        "JSON mode"
+      ],
       "related": [
         "Prefill",
         "Function calling"
       ],
-      "aliases": [
-        "JSON mode"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "meta-prompting",
       "term": "Meta-prompting",
-      "category": "Techniques",
       "definition": "Using a model to write, critique or improve prompts, or having one model coordinate others.",
+      "category": "Techniques",
+      "aliases": [],
       "related": [
         "Prompt engineering"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "retrieval-augmented-generation",
       "term": "Retrieval-augmented generation",
-      "category": "Agents & tools",
       "definition": "A method that retrieves relevant external information and supplies it to a model as context for generation. *(AI//LAB working definition)*",
+      "category": "Agents & tools",
+      "aliases": [
+        "RAG"
+      ],
       "related": [
         "Embedding",
         "Context engineering",
         "Hallucination"
       ],
-      "aliases": [
-        "RAG"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "embedding",
       "term": "Embedding",
-      "category": "Agents & tools",
       "definition": "A numerical vector representing information in a way useful for computational comparison and retrieval. *(AI//LAB working definition)*",
+      "category": "Agents & tools",
+      "aliases": [],
       "related": [
         "Retrieval-augmented generation"
       ],
-      "aliases": []
+      "example": "",
+      "url": ""
     },
     {
+      "id": "function-calling",
       "term": "Function calling",
-      "category": "Agents & tools",
       "definition": "A model producing a structured request to run a tool or API you have defined; your code runs it and sends the result back.",
+      "category": "Agents & tools",
+      "aliases": [
+        "Tool use"
+      ],
       "related": [
         "Agent",
         "Structured output"
       ],
-      "aliases": [
-        "Tool use"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "agent",
       "term": "Agent",
-      "category": "Agents & tools",
       "definition": "An AI-enabled system that can select or perform actions toward an objective within a defined environment and permissions. Usage varies. *(AI//LAB working definition)*",
+      "category": "Agents & tools",
+      "aliases": [],
       "related": [
         "Function calling",
         "Context engineering",
         "Prompt chaining"
       ],
-      "aliases": []
+      "example": "",
+      "url": ""
     },
     {
+      "id": "context-engineering",
       "term": "Context engineering",
-      "category": "Agents & tools",
       "definition": "Selecting, organizing and supplying information, instructions and state needed for a model to perform a task effectively. *(AI//LAB working definition)*",
+      "category": "Agents & tools",
+      "aliases": [],
       "related": [
         "Agent",
         "Retrieval-augmented generation",
         "Context window"
       ],
-      "aliases": []
+      "example": "",
+      "url": ""
     },
     {
+      "id": "mcp",
       "term": "MCP",
-      "category": "Agents & tools",
       "definition": "Model Context Protocol: an open standard for connecting AI applications to tools and data sources through a common interface.",
+      "category": "Agents & tools",
+      "aliases": [
+        "Model Context Protocol"
+      ],
       "related": [
         "Function calling",
         "Agent"
       ],
-      "aliases": [
-        "Model Context Protocol"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "temperature",
       "term": "Temperature",
-      "category": "Parameters",
       "definition": "A sampling setting that controls randomness. Low values make output more focused and repeatable; high values make it more varied.",
+      "category": "Parameters",
+      "aliases": [],
       "related": [
         "Top-p",
         "Self-consistency"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "top-p",
       "term": "Top-p",
-      "category": "Parameters",
       "definition": "Nucleus sampling: the model picks only from the smallest set of likely tokens whose probabilities add up to p.",
+      "category": "Parameters",
+      "aliases": [
+        "Nucleus sampling"
+      ],
       "related": [
         "Temperature"
       ],
-      "aliases": [
-        "Nucleus sampling"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "max-tokens",
       "term": "Max tokens",
-      "category": "Parameters",
       "definition": "The cap on how many tokens the model may generate in one reply.",
+      "category": "Parameters",
+      "aliases": [],
       "related": [
         "Token"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "stop-sequence",
       "term": "Stop sequence",
-      "category": "Parameters",
       "definition": "A string that ends generation as soon as the model produces it.",
+      "category": "Parameters",
+      "aliases": [],
       "related": [
         "Max tokens"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "extended-thinking",
       "term": "Extended thinking",
-      "category": "Parameters",
       "definition": "A mode where the model reasons at length before answering, often with an adjustable thinking budget.",
+      "category": "Parameters",
+      "aliases": [
+        "Reasoning mode"
+      ],
       "related": [
         "Chain-of-thought"
       ],
-      "aliases": [
-        "Reasoning mode"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "hallucination",
       "term": "Hallucination",
-      "category": "Safety & reliability",
       "definition": "A model-generated claim or detail that is unsupported or inaccurate, often presented fluently. *(AI//LAB working definition)*",
+      "category": "Safety & reliability",
+      "aliases": [
+        "Confabulation"
+      ],
       "related": [
         "Grounding",
         "Retrieval-augmented generation"
       ],
-      "aliases": [
-        "Confabulation"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "grounding",
       "term": "Grounding",
-      "category": "Safety & reliability",
       "definition": "Connecting generated claims or actions to relevant, verifiable source information. *(AI//LAB working definition)*",
+      "category": "Safety & reliability",
+      "aliases": [],
       "related": [
         "Hallucination",
         "Retrieval-augmented generation"
       ],
-      "aliases": []
+      "example": "",
+      "url": ""
     },
     {
+      "id": "prompt-injection",
       "term": "Prompt injection",
-      "category": "Safety & reliability",
       "definition": "An attack where text inside the data a model reads, such as a web page, email or document, tries to override its instructions.",
+      "category": "Safety & reliability",
+      "aliases": [],
       "related": [
         "Jailbreak",
         "Delimiters"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "jailbreak",
       "term": "Jailbreak",
-      "category": "Safety & reliability",
       "definition": "A prompt designed to get a model to ignore its safety guidelines.",
+      "category": "Safety & reliability",
+      "aliases": [],
       "related": [
         "Prompt injection"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "eval",
       "term": "Eval",
-      "category": "Evaluation",
       "definition": "Structured assessment of a model, output or workflow against defined criteria. *(AI//LAB working definition)*",
+      "category": "Evaluation",
+      "aliases": [
+        "eval",
+        "Evaluation"
+      ],
       "related": [
         "LLM-as-judge",
         "Prompt engineering"
       ],
-      "aliases": [
-        "eval",
-        "Evaluation"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "llm-as-judge",
       "term": "LLM-as-judge",
-      "category": "Evaluation",
       "definition": "Using a language model with a clear rubric to grade other model outputs, as a scalable stand-in for human review.",
-      "related": [
-        "Eval"
-      ]
-    },
-    {
-      "term": "Benchmark",
       "category": "Evaluation",
-      "definition": "A defined test or collection of tasks used to compare performance under specified conditions. *(AI//LAB working definition)*",
+      "aliases": [],
       "related": [
         "Eval"
       ],
-      "aliases": []
+      "example": "",
+      "url": ""
     },
     {
+      "id": "benchmark",
+      "term": "Benchmark",
+      "definition": "A defined test or collection of tasks used to compare performance under specified conditions. *(AI//LAB working definition)*",
+      "category": "Evaluation",
+      "aliases": [],
+      "related": [
+        "Eval"
+      ],
+      "example": "",
+      "url": ""
+    },
+    {
+      "id": "artificial-intelligence",
       "term": "Artificial intelligence",
-      "category": "Fundamentals",
       "definition": "Computational systems designed to perform tasks associated with human intelligence, such as recognition, prediction or language generation.",
-      "related": [],
+      "category": "Fundamentals",
       "aliases": [
         "AI"
-      ]
+      ],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "tokenization",
       "term": "Tokenization",
-      "category": "Fundamentals",
       "definition": "Conversion of input into tokens a model can process.",
-      "related": []
+      "category": "Fundamentals",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "inference",
       "term": "Inference",
-      "category": "Fundamentals",
       "definition": "Running a trained model on inputs to produce predictions or outputs.",
+      "category": "Fundamentals",
+      "aliases": [],
       "related": [
         "Training"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "training",
       "term": "Training",
-      "category": "Fundamentals",
       "definition": "Adjusting a model's parameters using data and optimization objectives.",
+      "category": "Fundamentals",
+      "aliases": [],
       "related": [
         "Pretraining",
         "Parameters"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "parameters",
       "term": "Parameters",
-      "category": "Fundamentals",
       "definition": "Learned numerical values that configure the model's computations.",
-      "related": []
+      "category": "Fundamentals",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "role-instruction",
       "term": "Role instruction",
-      "category": "Techniques",
       "definition": "An instruction defining the functional perspective or responsibility the model should adopt.",
+      "category": "Techniques",
+      "aliases": [],
       "related": [
         "Role prompting",
         "Constraint"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "constraint",
       "term": "Constraint",
-      "category": "Techniques",
       "definition": "A requirement that limits acceptable behavior, output or scope.",
-      "related": []
+      "category": "Techniques",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "acceptance-criteria",
       "term": "Acceptance criteria",
-      "category": "Techniques",
       "definition": "Explicit conditions used to decide whether a result satisfies a task.",
+      "category": "Techniques",
+      "aliases": [],
       "related": [
         "Completion check",
         "Eval"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "output-schema",
       "term": "Output schema",
-      "category": "Techniques",
       "definition": "A specified organization of fields, types or sections expected in the response.",
+      "category": "Techniques",
+      "aliases": [],
       "related": [
         "Structured output"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "iterative-refinement",
       "term": "Iterative refinement",
-      "category": "Techniques",
       "definition": "Improving a prompt or result through repeated review and revision.",
-      "related": []
+      "category": "Techniques",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "context-dependent-prompt",
       "term": "Context-dependent prompt",
-      "category": "Techniques",
       "definition": "An instruction whose meaning relies on preceding conversation or other supplied context.",
+      "category": "Techniques",
+      "aliases": [],
       "related": [
         "Prompt portability"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "prompt-portability",
       "term": "Prompt portability",
-      "category": "Techniques",
       "definition": "The extent to which an instruction remains understandable and effective across relevant contexts, models or operators.",
+      "category": "Techniques",
+      "aliases": [],
       "related": [
         "Context-dependent prompt",
         "Reproducibility"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "prompt-template",
       "term": "Prompt template",
-      "category": "Techniques",
       "definition": "A reusable instruction structure with explicitly designated variable components.",
+      "category": "Techniques",
+      "aliases": [],
       "related": [
         "Prompt"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "contextual-conditioning",
       "term": "Contextual conditioning",
-      "category": "Context & retrieval",
       "definition": "How supplied context influences observable model responses; a descriptive term that does not itself explain internal mechanisms.",
-      "related": []
+      "category": "Context & retrieval",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "retrieval",
       "term": "Retrieval",
-      "category": "Context & retrieval",
       "definition": "Locating relevant information from an available collection or source.",
+      "category": "Context & retrieval",
+      "aliases": [],
       "related": [
         "Retrieval-augmented generation"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "semantic-search",
       "term": "Semantic search",
-      "category": "Context & retrieval",
       "definition": "Searching by meaning or similarity rather than relying solely on exact word matches.",
+      "category": "Context & retrieval",
+      "aliases": [],
       "related": [
         "Embedding",
         "Retrieval"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "provenance",
       "term": "Provenance",
-      "category": "Context & retrieval",
       "definition": "Information about where a claim, record or artifact originated and how it was obtained or modified.",
+      "category": "Context & retrieval",
+      "aliases": [],
       "related": [
         "Grounding"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "state",
       "term": "State",
-      "category": "Context & retrieval",
       "definition": "Information about the current situation or progress of a process that may influence its next operation.",
-      "related": []
+      "category": "Context & retrieval",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "context-compression",
       "term": "Context compression",
-      "category": "Context & retrieval",
       "definition": "Condensing information to fit available context while retaining what is relevant; compression may discard useful details.",
-      "related": []
+      "category": "Context & retrieval",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "context-contamination",
       "term": "Context contamination",
-      "category": "Context & retrieval",
       "definition": "Working term for irrelevant, misleading or conflicting context influencing the intended task or contaminating an experiment.",
+      "category": "Context & retrieval",
+      "aliases": [],
       "related": [
         "Confounding variable",
         "Context engineering"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "feedback-loop",
       "term": "Feedback loop",
-      "category": "Loop engineering & orchestration",
       "definition": "A process in which results are evaluated and influence subsequent actions.",
-      "related": []
+      "category": "Loop engineering & orchestration",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "loop-engineering",
       "term": "Loop engineering",
-      "category": "Loop engineering & orchestration",
       "definition": "Working label for designing controlled cycles of execution, evaluation, decision and repetition until completion or a stopping condition. Terminology varies across teams and is not a universally standardized discipline.",
+      "category": "Loop engineering & orchestration",
+      "aliases": [],
       "related": [
         "Feedback loop",
         "Stopping condition",
         "Orchestration"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "orchestration",
       "term": "Orchestration",
-      "category": "Loop engineering & orchestration",
       "definition": "Coordinating models, tools, data and steps to accomplish a workflow.",
-      "related": []
+      "category": "Loop engineering & orchestration",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "human-in-the-loop",
       "term": "Human-in-the-loop",
-      "category": "Loop engineering & orchestration",
       "definition": "A system in which a human participates in decisions, validation or control during operation.",
+      "category": "Loop engineering & orchestration",
+      "aliases": [
+        "HITL"
+      ],
       "related": [
         "Human-on-the-loop",
         "Escalation"
       ],
-      "aliases": [
-        "HITL"
-      ]
+      "example": "",
+      "url": ""
     },
     {
+      "id": "human-on-the-loop",
       "term": "Human-on-the-loop",
-      "category": "Loop engineering & orchestration",
       "definition": "A supervisory arrangement in which a human monitors a process and may intervene when necessary.",
+      "category": "Loop engineering & orchestration",
+      "aliases": [],
       "related": [
         "Human-in-the-loop"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "workflow",
       "term": "Workflow",
-      "category": "Loop engineering & orchestration",
       "definition": "A defined sequence or network of steps through which a task is performed.",
-      "related": []
+      "category": "Loop engineering & orchestration",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "tool-call",
       "term": "Tool call",
-      "category": "Loop engineering & orchestration",
       "definition": "A request from a model or orchestration system to an external capability such as search, computation or a database interface.",
+      "category": "Loop engineering & orchestration",
+      "aliases": [],
       "related": [
         "Function calling",
         "Agent"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "harness",
       "term": "Harness",
-      "category": "Loop engineering & orchestration",
       "definition": "Surrounding software or operational framework that manages model inputs, tools, state, execution and evaluation.",
+      "category": "Loop engineering & orchestration",
+      "aliases": [],
       "related": [
         "Agent",
         "Orchestration"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "iteration",
       "term": "Iteration",
-      "category": "Loop engineering & orchestration",
       "definition": "One cycle or repetition of a process.",
-      "related": []
+      "category": "Loop engineering & orchestration",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "guardrail",
       "term": "Guardrail",
-      "category": "Loop engineering & orchestration",
       "definition": "A constraint, validation or control intended to keep operation within acceptable bounds.",
+      "category": "Loop engineering & orchestration",
+      "aliases": [],
       "related": [
         "Constraint",
         "Escalation"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "stopping-condition",
       "term": "Stopping condition",
-      "category": "Loop engineering & orchestration",
       "definition": "A rule that determines when a process must stop, whether due to success, failure or a predefined limit.",
-      "related": []
+      "category": "Loop engineering & orchestration",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "completion-check",
       "term": "Completion check",
-      "category": "Loop engineering & orchestration",
       "definition": "A test of whether the defined acceptance criteria have actually been met.",
-      "related": []
+      "category": "Loop engineering & orchestration",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "escalation",
       "term": "Escalation",
-      "category": "Loop engineering & orchestration",
       "definition": "Transferring a decision to an authorized human or higher level of oversight when the current process cannot safely or reliably resolve it.",
-      "related": []
+      "category": "Loop engineering & orchestration",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "observability",
       "term": "Observability",
-      "category": "Loop engineering & orchestration",
       "definition": "The ability to understand the condition and behavior of a system from its emitted records and other externally available signals.",
-      "related": []
-    },
-    {
-      "term": "Telemetry",
       "category": "Loop engineering & orchestration",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
+    },
+    {
+      "id": "telemetry",
+      "term": "Telemetry",
       "definition": "Measurements or event records collected from a system during operation.",
-      "related": []
+      "category": "Loop engineering & orchestration",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "baseline",
       "term": "Baseline",
-      "category": "Evaluation",
       "definition": "An initial reference condition or measurement used for comparison.",
-      "related": []
+      "category": "Evaluation",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "control",
       "term": "Control",
-      "category": "Evaluation",
       "definition": "A reference condition used to help isolate the variable being investigated.",
-      "related": []
+      "category": "Evaluation",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "independent-variable",
       "term": "Independent variable",
-      "category": "Evaluation",
       "definition": "The factor intentionally changed in an experiment.",
-      "related": []
+      "category": "Evaluation",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "dependent-variable",
       "term": "Dependent variable",
-      "category": "Evaluation",
       "definition": "The measured outcome that may change in response to the independent variable.",
-      "related": []
+      "category": "Evaluation",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "confounding-variable",
       "term": "Confounding variable",
-      "category": "Evaluation",
       "definition": "An additional factor that may distort the apparent relationship between the tested variable and outcome.",
-      "related": []
+      "category": "Evaluation",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "reproducibility",
       "term": "Reproducibility",
-      "category": "Evaluation",
       "definition": "Obtaining consistent results under documented conditions; usage differs across scientific fields.",
+      "category": "Evaluation",
+      "aliases": [],
       "related": [
         "Replication"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "replication",
       "term": "Replication",
-      "category": "Evaluation",
       "definition": "Repeating a study or test to determine whether the finding recurs; exact usage depends on the field.",
+      "category": "Evaluation",
+      "aliases": [],
       "related": [
         "Reproducibility"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "robustness",
       "term": "Robustness",
-      "category": "Evaluation",
       "definition": "The ability of a system to maintain acceptable performance when inputs or relevant conditions vary.",
-      "related": []
+      "category": "Evaluation",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "regression",
       "term": "Regression",
-      "category": "Evaluation",
       "definition": "A deterioration in previously established behavior or performance after a change.",
-      "related": []
+      "category": "Evaluation",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "validation",
       "term": "Validation",
-      "category": "Evaluation",
       "definition": "Checking whether a result is suitable for the intended use or meets an established requirement.",
+      "category": "Evaluation",
+      "aliases": [],
       "related": [
         "Verification"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "verification",
       "term": "Verification",
-      "category": "Evaluation",
       "definition": "Checking that a stated fact, result or procedure is supported by relevant evidence or conforms to its specification.",
+      "category": "Evaluation",
+      "aliases": [],
       "related": [
         "Validation"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "qualitative-analysis",
       "term": "Qualitative analysis",
-      "category": "Evaluation",
       "definition": "Investigating characteristics, meanings or patterns without reducing the entire phenomenon to numerical measurements.",
-      "related": []
-    },
-    {
-      "term": "Quantitative analysis",
       "category": "Evaluation",
-      "definition": "Investigating measurable quantities using numerical or statistical methods.",
-      "related": []
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "quantitative-analysis",
+      "term": "Quantitative analysis",
+      "definition": "Investigating measurable quantities using numerical or statistical methods.",
+      "category": "Evaluation",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
+    },
+    {
+      "id": "semantic-drift",
       "term": "Semantic drift",
-      "category": "Interaction research",
       "definition": "A shift in meaning or interpretation over time or successive interactions. In AI//LAB, a working descriptive label for observed changes in how an instruction is represented in outputs; not a demonstrated internal mechanism.",
+      "category": "Interaction research",
+      "aliases": [],
       "related": [
         "Ambiguity",
         "Instruction conflict"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "behavioral-elicitation",
       "term": "Behavioral elicitation",
-      "category": "Interaction research",
       "definition": "Designing an interaction to observe or bring out particular model behavior under defined conditions.",
-      "related": []
+      "category": "Interaction research",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "ambiguity",
       "term": "Ambiguity",
-      "category": "Interaction research",
       "definition": "A condition in which an expression permits more than one reasonable interpretation.",
-      "related": []
+      "category": "Interaction research",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "instruction-conflict",
       "term": "Instruction conflict",
-      "category": "Interaction research",
       "definition": "A situation in which two or more instructions cannot all be satisfied as written.",
-      "related": []
+      "category": "Interaction research",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "metacognition",
       "term": "Metacognition",
-      "category": "Interaction research",
       "definition": "Awareness and regulation of one's own thinking and learning processes.",
-      "related": []
+      "category": "Interaction research",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "cognitive-scaffolding",
       "term": "Cognitive scaffolding",
-      "category": "Interaction research",
       "definition": "Temporary support that helps a learner understand or perform a task, ideally supporting increasing independence.",
-      "related": []
+      "category": "Interaction research",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "transfer-of-learning",
       "term": "Transfer of learning",
-      "category": "Interaction research",
       "definition": "Applying knowledge or skills developed in one situation to another situation.",
-      "related": []
+      "category": "Interaction research",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "cognitive-offloading",
       "term": "Cognitive offloading",
-      "category": "Interaction research",
       "definition": "Using external resources, such as notes or tools, to reduce a mental information-processing burden.",
-      "related": []
+      "category": "Interaction research",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "calibration",
       "term": "Calibration",
-      "category": "Interaction research",
       "definition": "Aligning confidence with actual accuracy or evidence; a model's confident wording does not establish reliability.",
+      "category": "Interaction research",
+      "aliases": [],
       "related": [
         "Hallucination"
-      ]
+      ],
+      "example": "",
+      "url": ""
     },
     {
+      "id": "anthropomorphism",
       "term": "Anthropomorphism",
-      "category": "Interaction research",
       "definition": "Attributing human mental states or characteristics to a nonhuman system. Useful as metaphor in some situations, but not evidence of human-like experience.",
-      "related": []
+      "category": "Interaction research",
+      "aliases": [],
+      "related": [],
+      "example": "",
+      "url": ""
     }
   ]
 }
