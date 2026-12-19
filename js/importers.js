@@ -65,6 +65,7 @@
       model: col('model', 'tool', 'ai'),
       rating: col('rating', 'score', 'stars'),
       url: col('url', 'link', 'source'),
+      genre: col('genre', 'style'),
     };
     const get = (r, k) => (idx[k] >= 0 ? (r[idx[k]] || '').trim() : '');
     return rows.slice(1).map((r, i) => {
@@ -79,6 +80,7 @@
         model: get(r, 'model'),
         rating: parseInt(get(r, 'rating'), 10) || 0,
         url: get(r, 'url'),
+        genre: get(r, 'genre'),
       };
     });
   }
@@ -173,6 +175,7 @@
       model: o.model || '',
       rating: parseInt(o.rating, 10) || 0,
       url: o.url || o.link || '',
+      genre: o.genre || '',
       messages: Array.isArray(o.messages) ? o.messages : undefined,
     }));
   }
@@ -206,6 +209,7 @@
       model: meta.model || '',
       rating: parseInt(meta.rating, 10) || 0,
       url: meta.url || '',
+      genre: meta.genre || '',
     }];
   }
 

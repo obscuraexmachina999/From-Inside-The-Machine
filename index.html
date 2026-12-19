@@ -102,6 +102,7 @@
         </div>
       </div>
       <p class="hint" id="collectionHint"></p>
+      <div class="genre-tabs" id="genreTabs" role="tablist" aria-label="Music genres" hidden></div>
       <div class="cards" id="cards"></div>
     </section>
 
@@ -306,6 +307,14 @@
           </select>
         </label>
       </div>
+      <label class="field" data-for="music">Genre
+        <select name="genre">
+          <option value="">Other / none</option>
+          <option value="rap">Rap</option><option value="trap">Trap</option><option value="phonk">Phonk</option>
+          <option value="uk-grime">UK Grime</option><option value="nu-metal">Nu Metal</option>
+          <option value="grunge">Grunge</option><option value="trip-hop">Trip-Hop</option>
+        </select>
+      </label>
       <label class="field" data-for="reference music"><span id="urlLabel">URL</span> <input type="url" name="url" placeholder="https://…"></label>
       <label class="field">Content <span class="muted small">(Markdown: **bold**, *italic*, `code`, ```blocks```, # headings, - lists, [links](url))</span>
         <textarea name="body" rows="10" placeholder="The prompt, your notes, the transcript…"></textarea>

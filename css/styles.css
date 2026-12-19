@@ -630,3 +630,21 @@ li.check { list-style: none; margin-left: -1.1em; }
   code { overflow-wrap: anywhere; }
 }
 @media (max-width: 760px) { .row { flex-wrap: wrap; } .row > input, .row > select { min-width: 0; flex: 1 1 160px; } }
+/* music genre tabs */
+.genre-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 1rem; padding-bottom: .7rem; border-bottom: 1px dashed var(--line); }
+.genre-tabs[hidden] { display: none; }
+.genre-tab {
+  font: 600 15px/1 var(--font-dot); letter-spacing: .03em; color: var(--text); text-shadow: var(--glow);
+  background: transparent; border: 1px solid var(--line); border-radius: 3px; padding: .45rem .7rem; cursor: pointer;
+}
+.genre-tab .n { color: var(--muted); font-family: var(--font-body); font-weight: 400; }
+.genre-tab:hover { border-color: var(--text); box-shadow: 0 0 10px rgba(57, 255, 106, .3); }
+.genre-tab:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.genre-tab.active { background: var(--text); color: #021004; border-color: var(--text); text-shadow: none; box-shadow: 0 0 12px rgba(57, 255, 106, .45); }
+.genre-tab.active .n { color: #0a3a16; }
+.meta .genre { color: var(--accent-2); text-shadow: 0 0 5px rgba(255, 176, 0, .4); }
+@media (max-width: 760px) {
+  .genre-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -.8rem; margin-right: -.8rem; padding-left: .8rem; padding-right: .8rem; }
+  .genre-tabs::-webkit-scrollbar { display: none; }
+  .genre-tab { flex: 0 0 auto; }
+}
