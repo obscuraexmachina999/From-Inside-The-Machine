@@ -9,6 +9,20 @@
   const { parse, toDate, splitTags, TYPES } = window.Importers;
   const EXTRA_VIEWS = ['stats', 'glossary', 'genealogy'];
 
+  /* Music genre tabs, in display order. Anything else lands under "Other". */
+  const GENRES = [
+    { id: 'rap', name: 'Rap' }, { id: 'trap', name: 'Trap' }, { id: 'phonk', name: 'Phonk' },
+    { id: 'uk-grime', name: 'UK Grime' }, { id: 'nu-metal', name: 'Nu Metal' },
+    { id: 'grunge', name: 'Grunge' }, { id: 'trip-hop', name: 'Trip-Hop' },
+  ];
+  const GENRE_ALIASES = { 'new-metal': 'nu-metal', numetal: 'nu-metal', grime: 'uk-grime', triphop: 'trip-hop', 'hip-hop': 'rap', 'hiphop': 'rap' };
+  function genreId(g) {
+    const slug = String(g || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if (!slug) return '';
+    return GENRE_ALIASES[slug] || GENRE_ALIASES[slug.replace(/-/g, '')] || slug;
+  }
+  const genreName = id => (GENRES.find(g => g.id === id) || {}).name || id.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
   const LABELS = {
     log: { one: 'Progress log entry', many: 'Progress Log', hint: 'Sessions, experiments and milestones: what you tried, with which model, and what you learned.' },
     prompt: { one: 'Prompt', many: 'Prompt Library', hint: 'Reusable prompts and templates. Open one to copy it to the clipboard.' },
@@ -21,6 +35,7 @@
   /* ---------- State ---------- */
   let entries = load();
   let currentView = 'dashboard';
+  let musicGenre = '';   // '' = all genres, 'other' = not one of GENRES
   let editingId = null;
   let viewingId = null;
   let viewBeforeSearch = 'dashboard';
@@ -61,6 +76,7 @@
       model: String(e.model || ''),
       rating: Math.max(0, Math.min(5, parseInt(e.rating, 10) || 0)),
       url: String(e.url || ''),
+      genre: type === 'music' ? genreId(e.genre) : '',
       source: String(e.source || ''),
       messages: Array.isArray(e.messages) ? e.messages.map(m => ({ role: String(m.role || ''), text: String(m.text || '') })) : undefined,
       createdAt: e.createdAt || new Date().toISOString(),
@@ -386,10 +402,15 @@
     const tag = $('#tagFilter').value;
     let list = currentView === 'all' ? entries : entries.filter(e => e.type === currentView);
     if (tag) list = list.filter(e => e.tags.includes(tag));
+    if (currentView === 'music' && musicGenre) {
+      list = musicGenre === 'other'
+        ? list.filter(e => !GENRES.some(g => g.id === e.genre))
+        : list.filter(e => e.genre === musicGenre);
+    }
     if (q) {
       const terms = q.split(/\s+/);
       list = list.filter(e => {
-        const hay = [e.title, e.body, e.outcome, e.model, e.url, e.tags.join(' ')].join(' ').toLowerCase();
+        const hay = [e.title, e.body, e.outcome, e.model, e.url, e.genre && genreName(e.genre), e.tags.join(' ')].join(' ').toLowerCase();
         return terms.every(t => hay.includes(t));
       });
     }
@@ -418,13 +439,34 @@
     $('#collectionHint').textContent = L.hint;
     $('#newEntryBtn').style.display = currentView === 'all' ? 'none' : '';
     renderTagFilter();
+    renderGenreTabs();
     const list = visibleEntries();
     if (!list.length) {
       const filtered = $('#globalSearch').value || $('#tagFilter').value;
-      $('#cards').innerHTML = `<div class="empty">${filtered ? 'Nothing matches your search or tag filter.' : `No ${esc(L.many.toLowerCase())} yet. Click <strong>+ New</strong> or import some.`}</div>`;
+      const inGenre = currentView === 'music' && musicGenre;
+      $('#cards').innerHTML = `<div class="empty">${filtered ? 'Nothing matches your search or tag filter.'
+        : inGenre ? `No ${esc(musicGenre === 'other' ? 'other' : genreName(musicGenre))} reviews yet. Click <strong>+ New</strong> to add one.`
+        : `No ${esc(L.many.toLowerCase())} yet. Click <strong>+ New</strong> or import some.`}</div>`;
       return;
     }
     $('#cards').innerHTML = list.map(card).join('');
+  }
+
+  function renderGenreTabs() {
+    const bar = $('#genreTabs');
+    if (currentView !== 'music') { bar.hidden = true; return; }
+    const music = entries.filter(e => e.type === 'music');
+    const count = id => id === '' ? music.length
+      : id === 'other' ? music.filter(e => !GENRES.some(g => g.id === e.genre)).length
+      : music.filter(e => e.genre === id).length;
+    const tabs = [{ id: '', name: 'All' }, ...GENRES];
+    if (count('other')) tabs.push({ id: 'other', name: 'Other' });
+    if (musicGenre && !tabs.some(t => t.id === musicGenre)) musicGenre = '';
+    bar.innerHTML = tabs.map(t => {
+      const n = count(t.id);
+      return `<button type="button" class="genre-tab${t.id === musicGenre ? ' active' : ''}" role="tab" aria-selected="${t.id === musicGenre}" data-genre="${esc(t.id)}">${esc(t.name)}${n ? ` <span class="n">${n}</span>` : ''}</button>`;
+    }).join('');
+    bar.hidden = false;
   }
 
   function card(e) {
@@ -435,6 +477,7 @@
         <span>${esc(e.date)}</span>
         ${currentView === 'all' ? `<span>${esc(LABELS[e.type].one)}</span>` : ''}
         ${e.model ? `<span>${e.type === 'music' ? '♪ ' : ''}${esc(e.model)}</span>` : ''}
+        ${e.genre ? `<span class="genre">${esc(genreName(e.genre))}</span>` : ''}
         ${e.rating ? `<span class="stars">${stars(e.rating)}</span>` : ''}
       </div>
       <div class="excerpt">${esc(excerpt)}</div>
@@ -459,6 +502,7 @@
       <div class="meta">
         <span>${esc(LABELS[e.type].one)}</span><span>${esc(e.date)}</span>
         ${e.model ? `<span>${e.type === 'music' ? '♪ ' : ''}${esc(e.model)}</span>` : ''}
+        ${e.genre ? `<span class="genre">${esc(genreName(e.genre))}</span>` : ''}
         ${e.rating ? `<span class="stars">${stars(e.rating)}</span>` : ''}
       </div>
       ${url ? `<p><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(e.url)}</a></p>` : ''}
@@ -485,7 +529,7 @@
     form.reset();
     editingId = id || null;
     const e = id ? entries.find(x => x.id === id) : null;
-    const data = e || { type: TYPES.includes(currentView) ? currentView : 'log', date: today(), ...preset };
+    const data = e || { type: TYPES.includes(currentView) ? currentView : 'log', date: today(), genre: currentView === 'music' && musicGenre !== 'other' ? musicGenre : '', ...preset };
     $('#editorTitle').textContent = e ? `Edit ${LABELS[e.type].one.toLowerCase()}` : `New ${LABELS[data.type].one.toLowerCase()}`;
     form.type.value = data.type;
     form.date.value = data.date || today();
@@ -493,6 +537,7 @@
     form.model.value = data.model || '';
     form.rating.value = String(data.rating || 0);
     form.url.value = data.url || '';
+    form.genre.value = GENRES.some(g => g.id === data.genre) ? data.genre : '';
     form.body.value = data.body || '';
     form.outcome.value = data.outcome || '';
     form.tags.value = (data.tags || []).join(', ');
@@ -523,6 +568,7 @@
     const fields = {
       type: f.type.value, date: f.date.value, title: f.title.value.trim(), model: f.model.value.trim(),
       rating: parseInt(f.rating.value, 10), url: f.url.value.trim(), body: f.body.value,
+      genre: f.type.value === 'music' ? f.genre.value : '',
       outcome: f.outcome.value, tags: splitTags(f.tags.value),
     };
     if (editingId) {
@@ -710,7 +756,7 @@
   }
 
   function exportCsv() {
-    const cols = ['type', 'title', 'date', 'model', 'rating', 'tags', 'url', 'body', 'outcome'];
+    const cols = ['type', 'title', 'date', 'model', 'genre', 'rating', 'tags', 'url', 'body', 'outcome'];
     const cell = v => {
       let s = String(v ?? '');
       if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // avoid spreadsheet formula injection
@@ -725,6 +771,8 @@
     $$('.tab').forEach(t => t.addEventListener('click', () => { $('#globalSearch').value = ''; show(t.dataset.view); }));
 
     document.addEventListener('click', ev => {
+      const gt = ev.target.closest('[data-genre]');
+      if (gt) { musicGenre = gt.dataset.genre; renderCollection(); return; }
       const copy = ev.target.closest('[data-copy]');
       if (copy) { ev.stopPropagation(); copyEntry(copy.dataset.copy); return; }
       const tag = ev.target.closest('[data-tag]');
