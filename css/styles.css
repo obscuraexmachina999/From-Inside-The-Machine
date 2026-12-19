@@ -702,3 +702,8 @@ li.check { list-style: none; margin-left: -1.1em; }
 .embed-frame { margin: .8rem 0; border: 1px solid var(--line); border-radius: 6px; padding: 6px; background: #020a04; box-shadow: inset 0 0 18px rgba(0, 0, 0, .8); }
 .embed-frame iframe { display: block; width: 100%; border: 0; border-radius: 3px; background: #fff; }
 .support-links { flex-wrap: wrap; gap: .5rem; }
+
+/* Field Log: career baseline and scout summary */
+.fl-career .num { color: var(--amber, #ffb000); }
+.fl-scout { margin-top: 1.25rem; }
+.fl-scout .muted { margin: .5rem 0 0; }
