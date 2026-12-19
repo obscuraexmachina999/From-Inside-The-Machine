@@ -730,3 +730,14 @@ li.check { list-style: none; margin-left: -1.1em; }
 .recipe-base { margin: 0; color: var(--amber, #ffb000); font-size: .9rem; }
 .cookbook-frame iframe { width: 100%; height: min(75vh, 900px); border: 0; display: block; background: #111; }
 #photoRecipes { max-width: 1100px; }
+
+/* Owner mode */
+.owner-panel { margin-bottom: 1rem; border-color: var(--amber, #ffb000); }
+.owner-row { flex-wrap: wrap; gap: .5rem; align-items: center; }
+.owner-row input, .owner-row select { flex: 1 1 220px; min-width: 0; }
+.owner-status { min-height: 1.2em; color: var(--amber, #ffb000); }
+.owner-status.bad { color: #ff6b6b; }
+.owner-details { margin: .6rem 0; }
+.owner-details summary { cursor: pointer; }
+#ownerJson { width: 100%; font-family: inherit; margin-top: .5rem; }
+.owner-publish[hidden] { display: none; }
