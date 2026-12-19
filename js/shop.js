@@ -129,7 +129,7 @@
       </div>
       <div class="listing-detail">
         <h2>${esc(p.name)}</h2>
-        <div class="meta"><span class="genre">${p.kind === 'digital' ? 'Digital' : 'Physical'}</span><span>Condition: ${p.condition === 'used' ? 'Used' : 'New'}</span></div>
+        <div class="meta"><span class="genre">${p.kind === 'digital' ? 'Digital' : 'Physical'}</span> · <span>Condition: ${p.condition === 'used' ? 'Used' : 'New'}</span></div>
         <p class="price big">${money(p.price)}${p.offers && !p.soldOut ? ' <span class="listing-offer">or best offer</span>' : ''}</p>
         <div class="row product-buy">${buyButtons(p)}${own ? `<button class="btn small" type="button" data-edit-product="${esc(p.id)}">Edit</button>` : ''}</div>
         <div class="md product-desc">${ctx ? ctx.markdown(p.description) : esc(p.description)}</div>
