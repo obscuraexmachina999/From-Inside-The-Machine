@@ -1,5 +1,356 @@
 {
-  "about": "Field Log published data. Packages delivered, steps, driving minutes per day; places are numbered and rounded to 0.1 degrees.",
-  "days": [],
-  "places": []
+ "about": "Field Log published data. Packages delivered, steps, driving minutes per day; places are numbered and rounded to 0.1 degrees (about 10 km). Each place is one 10 km square; visits = distinct spots logged in it.",
+ "career": {
+  "years": "4+",
+  "packagesBefore": 20000,
+  "asOf": "2026-12-19"
+ },
+ "scout": {
+  "asOf": "2026-12-19",
+  "note": "From the tracking app's summary screens; Sep, Nov and Dec month totals are read off the chart and approximate.",
+  "totalKm": 16243,
+  "daysRecorded": 83,
+  "avgKmPerDay": 196,
+  "longestDayKm": 867,
+  "farthestKm": 861,
+  "placesVisited": 542,
+  "stays": 1502,
+  "byMonth": [
+   [
+    "2026-09",
+    680
+   ],
+   [
+    "2026-10",
+    7270
+   ],
+   [
+    "2026-11",
+    4580
+   ],
+   [
+    "2026-12",
+    3600
+   ]
+  ],
+  "byMode": [
+   [
+    "Transit",
+    14028
+   ],
+   [
+    "Run",
+    260
+   ],
+   [
+    "Walk",
+    257
+   ],
+   [
+    "Bike",
+    24
+   ]
+  ],
+  "milestone": "Lifetime distance: about 6 times the length of Japan, 40.5% of one trip around the Earth."
+ },
+ "days": [],
+ "places": [
+  {
+   "id": "js1",
+   "n": 1,
+   "lat": 47.2,
+   "lon": -122.4,
+   "visits": 323,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js2",
+   "n": 2,
+   "lat": 47.2,
+   "lon": -122.5,
+   "visits": 33,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js3",
+   "n": 3,
+   "lat": 46.6,
+   "lon": -122.3,
+   "visits": 16,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js4",
+   "n": 4,
+   "lat": 47.3,
+   "lon": -122.4,
+   "visits": 9,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js5",
+   "n": 5,
+   "lat": 47.1,
+   "lon": -122.4,
+   "visits": 7,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js6",
+   "n": 6,
+   "lat": 47.1,
+   "lon": -122.3,
+   "visits": 7,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js7",
+   "n": 7,
+   "lat": 40.8,
+   "lon": -115.1,
+   "visits": 7,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js8",
+   "n": 8,
+   "lat": 43.6,
+   "lon": -116.2,
+   "visits": 6,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js9",
+   "n": 9,
+   "lat": 46.5,
+   "lon": -122.2,
+   "visits": 6,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js10",
+   "n": 10,
+   "lat": 46.1,
+   "lon": -122.9,
+   "visits": 5,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js11",
+   "n": 11,
+   "lat": 46.7,
+   "lon": -123.0,
+   "visits": 5,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js12",
+   "n": 12,
+   "lat": 41.1,
+   "lon": -115.0,
+   "visits": 3,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js13",
+   "n": 13,
+   "lat": 46.9,
+   "lon": -122.3,
+   "visits": 3,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js14",
+   "n": 14,
+   "lat": 47.2,
+   "lon": -122.3,
+   "visits": 3,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js15",
+   "n": 15,
+   "lat": 42.5,
+   "lon": -114.6,
+   "visits": 2,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js16",
+   "n": 16,
+   "lat": 46.5,
+   "lon": -121.9,
+   "visits": 2,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js17",
+   "n": 17,
+   "lat": 43.6,
+   "lon": -116.4,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js18",
+   "n": 18,
+   "lat": 46.8,
+   "lon": -122.3,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js19",
+   "n": 19,
+   "lat": 46.5,
+   "lon": -122.9,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js20",
+   "n": 20,
+   "lat": 42.0,
+   "lon": -114.7,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js21",
+   "n": 21,
+   "lat": 42.6,
+   "lon": -114.5,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js22",
+   "n": 22,
+   "lat": 46.6,
+   "lon": -122.7,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js23",
+   "n": 23,
+   "lat": 44.3,
+   "lon": -117.2,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js24",
+   "n": 24,
+   "lat": 44.5,
+   "lon": -117.4,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js25",
+   "n": 25,
+   "lat": 46.5,
+   "lon": -122.4,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js26",
+   "n": 26,
+   "lat": 43.2,
+   "lon": -115.7,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js27",
+   "n": 27,
+   "lat": 46.2,
+   "lon": -122.9,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js28",
+   "n": 28,
+   "lat": 45.8,
+   "lon": -119.4,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js29",
+   "n": 29,
+   "lat": 45.2,
+   "lon": -118.0,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js30",
+   "n": 30,
+   "lat": 46.6,
+   "lon": -122.9,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js31",
+   "n": 31,
+   "lat": 46.9,
+   "lon": -122.4,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js32",
+   "n": 32,
+   "lat": 46.4,
+   "lon": -122.9,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  },
+  {
+   "id": "js33",
+   "n": 33,
+   "lat": 45.7,
+   "lon": -118.8,
+   "visits": 1,
+   "first": "",
+   "source": "screenshot"
+  }
+ ]
 }
