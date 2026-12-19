@@ -1,4 +1,7 @@
-# From-Inside-The-Machine
+# A Millennial AI User's Room
+
+*(Repository: From-Inside-The-Machine)*
+
 Website design for my prompt engineering journey.
 
 A self-contained journal site for documenting prompt engineering progress, building a prompt

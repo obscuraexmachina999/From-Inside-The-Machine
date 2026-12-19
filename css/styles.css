@@ -95,10 +95,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 
 /* Panels & grid */
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem; margin-bottom: 1.2rem; }
-.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.2rem; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 1.2rem; }
 .grid-2 > .panel { margin-bottom: 0; }
 .grid-2 + .panel, .grid-2 { margin-bottom: 1.2rem; }
-.grid-2.wide { grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); }
+.grid-2.wide { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); }
 @media (max-width: 860px) { .grid-2.wide { grid-template-columns: 1fr; } }
 .grid-2.tight { gap: 0.8rem; margin-bottom: 0; grid-template-columns: 1fr 1fr; }
 
@@ -141,7 +141,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .toolbar h2 { margin: 0; font-size: 1.2rem; }
 .toolbar-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .toolbar-actions select { width: auto; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 1rem; }
 .card {
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem;
   display: flex; flex-direction: column; gap: 0.5rem; cursor: pointer; min-height: 160px;
@@ -191,7 +191,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); 
 
 @media (max-width: 600px) {
   main { padding: 1rem; }
-  .grid-2.wide { grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); }
+  .grid-2.wide { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); }
 @media (max-width: 860px) { .grid-2.wide { grid-template-columns: 1fr; } }
 .grid-2.tight { grid-template-columns: 1fr; }
 }
@@ -612,3 +612,21 @@ li.check { list-style: none; margin-left: -1.1em; }
 .hotspot[data-view="conversation"] .hs-label { bottom: auto; top: calc(100% + 8px); }
 .hotspot[data-view="import"] .hs-label, .hotspot[data-view="import"]:hover .hs-label, .hotspot[data-view="import"]:focus-visible .hs-label, .room.labels .hotspot[data-view="import"] .hs-label { left: auto; right: 6px; transform: none; }
 .hotspot[data-view="genealogy"] .hs-label { bottom: auto; top: 12%; }
+@media (max-width: 760px) {
+  .tv-screen .brand { min-width: 0; }
+  .tv-screen .brand > div { min-width: 0; }
+  .tv-screen .brand h1 { font-size: clamp(13px, 4.4vw, 17px); white-space: normal; }
+  .empty { overflow-wrap: anywhere; }
+}
+/* let grid/flex children shrink instead of pushing past the screen edge */
+.grid-2 > *, .chart-grid > *, .gloss-list > *, .cards > *, .stats > *, .panel, .card, .chart-card, .term { min-width: 0; }
+@media (max-width: 760px) {
+  .chart-card header { flex-wrap: wrap; }
+  .chart-card header > * { min-width: 0; }
+  .term .cat { white-space: normal; }
+  .recent li { min-width: 0; flex-wrap: wrap; }
+  .recent .title { min-width: 0; overflow-wrap: anywhere; }
+  select { max-width: 100%; }
+  code { overflow-wrap: anywhere; }
+}
+@media (max-width: 760px) { .row { flex-wrap: wrap; } .row > input, .row > select { min-width: 0; flex: 1 1 160px; } }

@@ -1,4 +1,4 @@
-/* From Inside The Machine — prompt engineering journal.
+/* A Millennial AI User's Room — prompt engineering journal.
  * All data is stored in this browser's localStorage. Nothing is sent anywhere
  * except when you explicitly fetch a URL on the Import page. */
 (function () {
@@ -253,7 +253,7 @@
     const x = window.Extras.counts();
     el.replaceChildren();
     const lines = [
-      'FITM-80 READY',
+      'ROOM-80 READY',
       `LOG ......${n('log')}`,
       `PROMPTS ..${n('prompt')}`,
       `REFS .....${n('reference')}`,
@@ -672,7 +672,7 @@
 
   function exportMarkdown() {
     const order = ['log', 'prompt', 'reference', 'conversation', 'music'];
-    const parts = ['# From Inside The Machine — Journal export', '', `Exported ${new Date().toLocaleString()}`, ''];
+    const parts = ['# A Millennial AI User\'s Room — Journal export', '', `Exported ${new Date().toLocaleString()}`, ''];
     for (const type of order) {
       const list = entries.filter(e => e.type === type).sort((a, b) => a.date.localeCompare(b.date));
       if (!list.length) continue;
