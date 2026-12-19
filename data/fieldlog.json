@@ -661,6 +661,56 @@
    "visits": 1,
    "first": "",
    "source": "memory"
+  },
+  {
+   "id": "tr4-1",
+   "n": 65,
+   "lat": 32.7,
+   "lon": -117.2,
+   "state": "CA",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr4-2",
+   "n": 66,
+   "lat": 31.7,
+   "lon": -106.4,
+   "state": "MX",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr4-3",
+   "n": 67,
+   "lat": 29.4,
+   "lon": -100.9,
+   "state": "TX",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr4-4",
+   "n": 68,
+   "lat": 33.5,
+   "lon": -86.8,
+   "state": "AL",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr4-5",
+   "n": 69,
+   "lat": 37.1,
+   "lon": -88.6,
+   "state": "KY",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
   }
  ]
 }
