@@ -11,7 +11,8 @@
   const MAX_ZOOM = 64;
 
   let ctx = null;
-  let db = load();
+  let meta = {};
+  let db = null;   // loaded below, once the helpers exist
   let range = '30';
   let addMode = false;
   let vb = { x: 0, y: 0, w: MAP.width, h: MAP.height };
@@ -26,6 +27,7 @@
   const round1 = v => Math.round(v * 10) / 10;
   const fmt = n => n == null ? '—' : Math.round(n).toLocaleString('en-US');
   const hours = m => m == null ? '—' : (m / 60).toFixed(1) + ' h';
+  db = load();
 
   /* ---------- storage ---------- */
   function normDay(d) {
@@ -61,6 +63,7 @@
     try {
       const d = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (!d) return empty;
+      if (d.meta && typeof d.meta === 'object') takeMeta(d.meta, true);
       return {
         days: (d.days || []).map(normDay).filter(Boolean),
         places: (d.places || []).map(normPlace).filter(Boolean),
@@ -69,7 +72,7 @@
     } catch (e) { console.error(e); return empty; }
   }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(db)); }
+    try { localStorage.setItem(KEY, JSON.stringify({ ...db, meta })); }
     catch (e) { ctx && ctx.toast('Could not save: browser storage is full.'); }
   }
 
@@ -103,20 +106,21 @@
     save();
     return { added: a.added + b.added, updated: a.updated + b.updated, kinds: [`field log days +${a.added}, places +${b.added}`] };
   }
-  /* Career baseline and scout summary: plain published numbers, not edited in the page. */
-  let meta = {};
-  function takeMeta(src) {
+  /* Career baseline and scout summary. Published numbers load on every visit, unless this browser
+   * has edited them more recently (editedAt). */
+  function takeMeta(src, fromLocal) {
     let got = false;
-    const num = v => (Number.isFinite(+v) ? +v : null);
-    if (src.career && typeof src.career === 'object') {
+    const newer = (cur, inc) => fromLocal || !cur || !cur.editedAt || (inc.editedAt && inc.editedAt >= cur.editedAt);
+    const num = v => (v == null || v === '' || !Number.isFinite(+v) ? null : +v);
+    if (src.career && typeof src.career === 'object' && newer(meta.career, src.career)) {
       const c = src.career;
-      meta.career = { years: String(c.years || '').slice(0, 12), packagesBefore: num(c.packagesBefore), asOf: isDate(c.asOf) ? c.asOf : '' };
+      meta.career = { editedAt: String(c.editedAt || ''), years: String(c.years || '').slice(0, 12), packagesBefore: num(c.packagesBefore), asOf: isDate(c.asOf) ? c.asOf : '' };
       got = true;
     }
-    if (src.scout && typeof src.scout === 'object') {
+    if (src.scout && typeof src.scout === 'object' && newer(meta.scout, src.scout)) {
       const c = src.scout, pairs = a => (Array.isArray(a) ? a : []).filter(r => Array.isArray(r) && r.length >= 2).map(r => [String(r[0]).slice(0, 20), num(r[1]) || 0]);
       meta.scout = {
-        asOf: isDate(c.asOf) ? c.asOf : '', note: String(c.note || '').slice(0, 200),
+        editedAt: String(c.editedAt || ''), asOf: isDate(c.asOf) ? c.asOf : '', note: String(c.note || '').slice(0, 200),
         totalKm: num(c.totalKm), daysRecorded: num(c.daysRecorded), avgKmPerDay: num(c.avgKmPerDay),
         longestDayKm: num(c.longestDayKm), farthestKm: num(c.farthestKm), placesVisited: num(c.placesVisited), stays: num(c.stays),
         byMonth: pairs(c.byMonth), byMode: pairs(c.byMode), milestone: String(c.milestone || '').slice(0, 160),
@@ -261,6 +265,32 @@
 
   const KM_MI = 0.621371;
   const tile = (n, l) => `<div class="stat"><div class="num">${esc(n)}</div><div class="label">${esc(l)}</div></div>`;
+  const pairText = rows => (rows || []).map(r => `${r[0]}, ${r[1]}`).join('\n');
+  const parsePairs = t => String(t || '').split(/\n+/).map(l => l.split(/[,\t]/).map(x => x.trim())).filter(r => r[0] && r[1] && Number.isFinite(+r[1].replace(/[, ]/g, ''))).map(r => [r[0], +r[1].replace(/[, ]/g, '')]);
+  function openSummary() {
+    const f = $('#sumForm'), c = meta.career || {}, s = meta.scout || {};
+    const v = x => (x == null ? '' : x);
+    f.packagesBefore.value = v(c.packagesBefore); f.careerAsOf.value = c.asOf || today(); f.years.value = c.years || '';
+    ['totalKm', 'daysRecorded', 'avgKmPerDay', 'longestDayKm', 'farthestKm', 'placesVisited', 'stays'].forEach(k => { f[k].value = v(s[k]); });
+    f.scoutAsOf.value = s.asOf || today(); f.milestone.value = s.milestone || ''; f.note.value = s.note || '';
+    f.byMonth.value = pairText(s.byMonth); f.byMode.value = pairText(s.byMode);
+    $('#sumEditor').showModal();
+  }
+  function saveSummary() {
+    const f = $('#sumForm'), now = new Date().toISOString();
+    const n = x => { const t = String(x).replace(/[, ]/g, ''); return t === '' ? null : t; };
+    takeMeta({
+      career: { editedAt: now, packagesBefore: n(f.packagesBefore.value), asOf: f.careerAsOf.value, years: f.years.value.trim() },
+      scout: { editedAt: now, asOf: f.scoutAsOf.value, totalKm: n(f.totalKm.value), daysRecorded: n(f.daysRecorded.value), avgKmPerDay: n(f.avgKmPerDay.value),
+        longestDayKm: n(f.longestDayKm.value), farthestKm: n(f.farthestKm.value), placesVisited: n(f.placesVisited.value), stays: n(f.stays.value),
+        milestone: f.milestone.value.trim(), note: f.note.value.trim(), byMonth: parsePairs(f.byMonth.value), byMode: parsePairs(f.byMode.value) },
+    }, true);
+    save();
+    $('#sumEditor').close();
+    ctx && ctx.toast('Summary saved in this browser. Publish to put it on the live site.');
+    render();
+  }
+
   function renderCareer() {
     const box = $('#flCareer'), c = meta.career;
     if (!box) return;
@@ -580,6 +610,9 @@
   function bind() {
     $('#flRange').addEventListener('change', e => { range = e.target.value; render(); });
     $('#flLogDay').addEventListener('click', () => openDay(null));
+    $('#flSummary').addEventListener('click', openSummary);
+    $('#sumForm').addEventListener('submit', e => { e.preventDefault(); saveSummary(); });
+    $('#sumCancel').addEventListener('click', () => $('#sumEditor').close());
     $('#flPaste').addEventListener('click', () => { $('#dayPasteText').value = ''; $('#dayPaste').showModal(); });
     $('#flExport').addEventListener('click', () => ctx.download(`fieldlog-${today()}.json`, JSON.stringify(exportData(), null, 2), 'application/json'));
     $('#flDays').addEventListener('click', e => { const b = e.target.closest('[data-fl-edit]'); if (b) openDay(b.dataset.flEdit); });

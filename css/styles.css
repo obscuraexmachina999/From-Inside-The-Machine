@@ -741,3 +741,10 @@ li.check { list-style: none; margin-left: -1.1em; }
 .owner-details summary { cursor: pointer; }
 #ownerJson { width: 100%; font-family: inherit; margin-top: .5rem; }
 .owner-publish[hidden] { display: none; }
+
+/* Link previews */
+.card-thumb { display: block; width: calc(100% + 2rem); max-width: none; margin: -1rem -1rem .7rem; aspect-ratio: 16 / 9; object-fit: cover; border-bottom: 1px solid var(--line); filter: saturate(.85); }
+.link-preview { display: flex; gap: .8rem; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: .5rem; margin: .6rem 0 1rem; text-decoration: none; }
+.link-preview-img { width: min(220px, 40%); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 3px; flex: none; }
+.lp-text { display: flex; flex-direction: column; gap: .2rem; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .link-preview { flex-direction: column; align-items: stretch; } .link-preview-img { width: 100%; } }

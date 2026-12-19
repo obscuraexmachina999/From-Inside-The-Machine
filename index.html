@@ -162,6 +162,7 @@
             </select>
             <button class="btn" type="button" id="flPaste">Paste days</button>
             <button class="btn" type="button" id="flExport" title="Download the field log as JSON">Export</button>
+            <button class="btn" type="button" id="flSummary" title="Edit lifetime and scout numbers">Edit totals</button>
             <button class="btn primary" type="button" id="flLogDay">+ Log a day</button>
           </div>
         </div>
@@ -439,6 +440,40 @@
     </form>
   </dialog>
 
+  <!-- Field Log: lifetime and scout totals -->
+  <dialog id="sumEditor">
+    <form id="sumForm">
+      <h2>Edit totals</h2>
+      <h3 class="sub-head">Career</h3>
+      <div class="grid-2 tight">
+        <label class="field">Lifetime packages up to the date below <input name="packagesBefore" inputmode="numeric" placeholder="20000"></label>
+        <label class="field">As of <input type="date" name="careerAsOf"></label>
+      </div>
+      <label class="field">Years on the route <input name="years" maxlength="12" placeholder="4+"></label>
+      <p class="hint">Days you log after the "as of" date add on top of the lifetime number.</p>
+      <h3 class="sub-head">Scout stats</h3>
+      <div class="grid-2 tight">
+        <label class="field">Distance tracked (km) <input name="totalKm" inputmode="decimal"></label>
+        <label class="field">Days recorded <input name="daysRecorded" inputmode="numeric"></label>
+        <label class="field">Avg per day (km) <input name="avgKmPerDay" inputmode="decimal"></label>
+        <label class="field">Longest day (km) <input name="longestDayKm" inputmode="decimal"></label>
+        <label class="field">Farthest from home (km) <input name="farthestKm" inputmode="decimal"></label>
+        <label class="field">Places visited <input name="placesVisited" inputmode="numeric"></label>
+        <label class="field">Stops <input name="stays" inputmode="numeric"></label>
+        <label class="field">As of <input type="date" name="scoutAsOf"></label>
+      </div>
+      <label class="field">Distance by month, one per line: <code>2026-12, 3600</code> <textarea name="byMonth" rows="4"></textarea></label>
+      <label class="field">Distance by mode, one per line: <code>Transit, 14028</code> <textarea name="byMode" rows="4"></textarea></label>
+      <label class="field">Milestone line <input name="milestone" maxlength="160"></label>
+      <label class="field">Note <input name="note" maxlength="200"></label>
+      <div class="row end">
+        <span class="spacer"></span>
+        <button class="btn" type="button" id="sumCancel">Cancel</button>
+        <button class="btn primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Field Log: paste many days -->
   <dialog id="dayPaste">
     <form id="dayPasteForm">
@@ -598,6 +633,7 @@
   <script src="js/photo.js"></script>
   <script src="js/owner.js"></script>
   <script src="js/extras.js"></script>
+  <script src="js/preview.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -90,6 +90,7 @@
       model: String(e.model || ''),
       rating: Math.max(0, Math.min(5, parseInt(e.rating, 10) || 0)),
       url: String(e.url || ''),
+      preview: (() => { const p = window.LinkPreview && window.LinkPreview.clean(e.preview, e.url); return p && p.for === String(e.url || '') ? p : undefined; })(),
       category: CATS[type] ? catId(type, e.category || e.genre || e.project) : '',
       source: String(e.source || ''),
       messages: Array.isArray(e.messages) ? e.messages.map(m => ({ role: String(m.role || ''), text: String(m.text || '') })) : undefined,
@@ -489,7 +490,8 @@
 
   function card(e) {
     const excerpt = (e.body || e.outcome || e.url).replace(/[#*`>]/g, '').slice(0, 400);
-    return `<div class="card" data-open="${esc(e.id)}" tabindex="0">
+    return `<div class="card${e.preview ? ' has-thumb' : ''}" data-open="${esc(e.id)}" tabindex="0">
+      ${previewHtml(e, false)}
       <h3>${esc(e.title)}</h3>
       <div class="meta">
         <span>${esc(e.date)}</span>
@@ -523,7 +525,7 @@
         ${e.category ? `<span class="genre">${esc(catName(e.type, e.category))}</span>` : ''}
         ${e.rating ? `<span class="stars">${stars(e.rating)}</span>` : ''}
       </div>
-      ${url ? `<p><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(e.url)}</a></p>` : ''}
+      ${e.preview ? previewHtml(e, true) : url ? `<p><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(e.url)}</a></p>` : ''}
       ${content}
       ${e.outcome ? `<div class="outcome"><strong>Outcome / lesson:</strong>${markdown(e.outcome)}</div>` : ''}
       ${e.tags.length ? `<p class="tags">${e.tags.map(t => `<span class="tag" data-tag="${esc(t)}">${esc(t)}</span>`).join(' ')}</p>` : ''}`;
@@ -617,6 +619,30 @@
     save();
     toast('Saved');
     refresh();
+    const saved = entries.find(x => x.id === (editingId || entries[entries.length - 1].id));
+    if (saved) loadPreview(saved.id);
+  }
+
+  /* Fetch a picture for an entry's link once, after saving. */
+  async function loadPreview(id) {
+    const e = entries.find(x => x.id === id);
+    const url = e && safeUrl(e.url);
+    if (!url || !/^https?:/.test(url) || (e.preview && e.preview.for === e.url) || !window.LinkPreview) return;
+    try {
+      const p = window.LinkPreview.clean(await window.LinkPreview.fetch(url), e.url);
+      const cur = entries.find(x => x.id === id);
+      if (!p || !cur || cur.url !== e.url) return;
+      cur.preview = p;
+      save();
+      refresh();
+    } catch (err) { console.warn('No preview for', url, err); }
+  }
+  function previewHtml(e, big) {
+    const p = e.preview, url = safeUrl(e.url);
+    if (!p || !url) return '';
+    const img = `<img class="${big ? 'link-preview-img' : 'card-thumb'}" src="${esc(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
+    if (!big) return img;
+    return `<a class="link-preview" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${img}<span class="lp-text">${p.title ? `<strong>${esc(p.title)}</strong>` : ''}<span class="muted">${esc(p.site || new URL(url).hostname)}</span></span></a>`;
   }
 
   /* ---------- Import ---------- */
