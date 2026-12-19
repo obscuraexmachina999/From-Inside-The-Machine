@@ -225,7 +225,7 @@
       [fmt(sum('deliveries')), 'Packages delivered'], [fmt(avg('deliveries')), 'Avg packages / day'],
       [fmt(sum('steps')), 'Steps'], [fmt(avg('steps')), 'Avg steps / day'],
       [hours(sum('driveMin')), 'Driving time'], [hours(avg('driveMin')), 'Avg driving / day'],
-      [String(days.length), 'Days logged'], [`${db.places.length}`, `Places · ${states.size} state${states.size === 1 ? '' : 's'}`],
+      [String(days.length), 'Days logged'], [`${db.places.length}`, `Map areas · ${states.size} state${states.size === 1 ? '' : 's'}`],
     ];
     renderCareer();
     $('#flTiles').innerHTML = tiles.map(([n, l]) => `<div class="stat"><div class="num">${esc(n)}</div><div class="label">${esc(l)}</div></div>`).join('');
