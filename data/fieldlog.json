@@ -501,6 +501,116 @@
    "visits": 1,
    "first": "",
    "source": "memory"
+  },
+  {
+   "id": "tr2-1",
+   "n": 49,
+   "lat": 29.8,
+   "lon": -95.4,
+   "state": "TX",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr2-2",
+   "n": 50,
+   "lat": 29.4,
+   "lon": -98.5,
+   "state": "TX",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr2-3",
+   "n": 51,
+   "lat": 31.9,
+   "lon": -102.4,
+   "state": "TX",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr2-4",
+   "n": 52,
+   "lat": 35.7,
+   "lon": -105.9,
+   "state": "NM",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr2-5",
+   "n": 53,
+   "lat": 35.1,
+   "lon": -106.7,
+   "state": "NM",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr2-6",
+   "n": 54,
+   "lat": 32.7,
+   "lon": -114.6,
+   "state": "AZ",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr2-7",
+   "n": 55,
+   "lat": 37.8,
+   "lon": -122.4,
+   "state": "CA",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr2-8",
+   "n": 56,
+   "lat": 40.0,
+   "lon": -75.2,
+   "state": "PA",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr2-9",
+   "n": 57,
+   "lat": 38.9,
+   "lon": -77.0,
+   "state": "DC",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr2-10",
+   "n": 58,
+   "lat": 39.3,
+   "lon": -76.6,
+   "state": "MD",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
+  },
+  {
+   "id": "tr2-11",
+   "n": 59,
+   "lat": 39.0,
+   "lon": -77.0,
+   "state": "MD",
+   "visits": 1,
+   "first": "",
+   "source": "memory"
   }
  ]
 }
