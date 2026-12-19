@@ -7,6 +7,7 @@
   const STORE_KEY = 'fitm.journal.v1';
   const PUBLISHED_URL = 'data/journal.json';
   const { parse, toDate, splitTags, TYPES } = window.Importers;
+  const EXTRA_VIEWS = ['stats', 'glossary', 'genealogy'];
 
   const LABELS = {
     log: { one: 'Progress log entry', many: 'Progress Log', hint: 'Sessions, experiments and milestones: what you tried, with which model, and what you learned.' },
@@ -182,30 +183,121 @@
   }
 
   /* ---------- Navigation ---------- */
+  /* ---------- The room ---------- */
+  const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'stats', 'glossary', 'genealogy', 'import'];
+  const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', import: 'IMPORT', all: 'SEARCH' };
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let osdTimer, lastHotspot = null;
+
+  function osd(view) {
+    const el = $('#osd');
+    const ch = CHANNELS.indexOf(view);
+    el.textContent = `${ch >= 0 ? 'CH ' + String(ch + 1).padStart(2, '0') + ' ' : ''}${CHANNEL_NAMES[view] || ''}`;
+    el.classList.add('show');
+    clearTimeout(osdTimer);
+    osdTimer = setTimeout(() => el.classList.remove('show'), 1400);
+  }
+
+  /** Zoom the room toward an object, then switch the monitor on. */
+  function openTerminal(view, fromEl) {
+    const term = $('#terminal');
+    const scene = $('#scene');
+    const spot = fromEl || document.querySelector(`.hotspot[data-view="${view}"]`);
+    if (spot) {
+      lastHotspot = spot;
+      const l = parseFloat(spot.style.left) + parseFloat(spot.style.width) / 2;
+      const t = parseFloat(spot.style.top) + parseFloat(spot.style.height) / 2;
+      scene.style.transformOrigin = `${l}% ${t}%`;
+    }
+    scene.classList.add('zoomed');
+    scene.style.setProperty('--zoom', reduceMotion ? 1 : 1.7);
+    $('#room').setAttribute('aria-hidden', 'true');
+    $('#room').inert = true;
+    if (term.hidden) {
+      term.hidden = false;
+      // restart the power-on animations
+      const tv = term.querySelector('.tv'), scr = $('#screen');
+      [tv, scr].forEach(e => { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; });
+    }
+  }
+
+  function closeTerminal() {
+    const scene = $('#scene');
+    $('#terminal').hidden = true;
+    scene.classList.remove('zoomed');
+    scene.style.setProperty('--zoom', 1);
+    $('#room').removeAttribute('aria-hidden');
+    $('#room').inert = false;
+    if (lastHotspot) lastHotspot.focus({ preventScroll: true });
+  }
+
+  function updateMonitor() {
+    const el = $('#monitorLive');
+    if (!el) return;
+    const n = t => String(entries.filter(e => e.type === t).length).padStart(3, '0');
+    const x = window.Extras.counts();
+    el.replaceChildren();
+    const lines = [
+      'FITM-80 READY',
+      `LOG ......${n('log')}`,
+      `PROMPTS ..${n('prompt')}`,
+      `REFS .....${n('reference')}`,
+      `CHATS ....${n('conversation')}`,
+      `TERMS ....${String(x.glossary).padStart(3, '0')}`,
+      '> ',
+    ];
+    el.textContent = lines.join('\n');
+    const cur = document.createElement('span');
+    cur.className = 'blink';
+    cur.textContent = '▮';
+    el.appendChild(cur);
+  }
+
   function show(view) {
+    if (view === 'room') {
+      currentView = 'room';
+      closeTerminal();
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      return;
+    }
+    const wasOpen = !$('#terminal').hidden;
+    openTerminal(view);
+    if (currentView !== view && (wasOpen || view !== 'all')) osd(view);
+    if (currentView !== view) $('#screen').scrollTop = 0;
     currentView = view;
     $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
     $$('.view').forEach(v => v.classList.remove('active'));
     if (view === 'dashboard') { $('#view-dashboard').classList.add('active'); renderDashboard(); }
     else if (view === 'import') { $('#view-import').classList.add('active'); }
+    else if (EXTRA_VIEWS.includes(view)) { $('#view-' + view).classList.add('active'); window.Extras.render(view); }
     else { $('#view-collection').classList.add('active'); renderCollection(); }
     if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
   }
 
   function updateTabCounts() {
+    const extra = window.Extras.counts();
     $$('.tab').forEach(t => {
       const type = t.dataset.view;
-      if (!TYPES.includes(type)) return;
-      const n = entries.filter(e => e.type === type).length;
+      if (!TYPES.includes(type) && !(type in extra)) return;
+      const n = type in extra ? extra[type] : entries.filter(e => e.type === type).length;
       let span = t.querySelector('.count');
       if (!span) { span = document.createElement('span'); span.className = 'count'; t.appendChild(span); }
       span.textContent = n ? n : '';
     });
+    $$('.hotspot[data-view]').forEach(h => {
+      const type = h.dataset.view;
+      const n = type in extra ? extra[type] : TYPES.includes(type) ? entries.filter(e => e.type === type).length : 0;
+      const c = h.querySelector('.hs-count');
+      if (c) c.textContent = n ? n : '';
+    });
+    updateMonitor();
   }
 
   function refresh() {
     updateTabCounts();
+    if (currentView === 'room') return;
     if (currentView === 'dashboard') renderDashboard();
+    else if (EXTRA_VIEWS.includes(currentView)) window.Extras.render(currentView);
     else if (currentView !== 'import') renderCollection();
   }
 
@@ -435,8 +527,20 @@
   }
 
   function importText(text, opts) {
+    // Stats datasets, glossary terms and genealogy techniques travel in JSON too.
+    let extra = null;
+    const kind = opts.format || window.Importers.detect(text, opts.name);
+    if (kind === 'json') {
+      let obj = null;
+      try { obj = JSON.parse(text); } catch (_) { /* reported by parse() below */ }
+      if (obj && !Array.isArray(obj)) {
+        extra = window.Extras.importData(obj, opts.origin);
+        if (extra && !Array.isArray(obj.entries)) { refresh(); return { added: extra.added, skipped: 0, updated: extra.updated }; }
+      }
+    }
     const parsed = parse(text, opts);
     const r = addEntries(parsed);
+    if (extra) { r.added += extra.added; r.updated = extra.updated; }
     refresh();
     return r;
   }
@@ -527,7 +631,7 @@
     try {
       const res = await fetch(PUBLISHED_URL, { cache: 'no-cache' });
       if (!res.ok) throw new Error(res.status === 404 ? 'no data/journal.json published yet' : `HTTP ${res.status}`);
-      const r = importText(await res.text(), { name: 'journal.json' });
+      const r = importText(await res.text(), { name: 'journal.json', origin: 'published' });
       if (!silent || r.added) logImport(`Published data: ${r.added} added, ${r.skipped} already present`);
       if (!silent) toast(`${r.added} added from published data`);
     } catch (err) {
@@ -539,7 +643,7 @@
   const stamp = () => today();
 
   function exportJson() {
-    download(`journal-${stamp()}.json`, JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), entries }, null, 2), 'application/json');
+    download(`journal-${stamp()}.json`, JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), entries, ...window.Extras.exportData() }, null, 2), 'application/json');
   }
 
   function exportMarkdown() {
@@ -556,6 +660,27 @@
         if (e.body) parts.push(e.body, '');
         if (e.outcome) parts.push(`**Outcome / lesson:** ${e.outcome}`, '');
       }
+    }
+    const extra = window.Extras.exportData();
+    if (extra.glossary.length) {
+      parts.push('## Glossary', '');
+      extra.glossary.slice().sort((a, b) => a.term.localeCompare(b.term)).forEach(t => {
+        parts.push(`**${t.term}**${t.category ? ` _(${t.category})_` : ''}: ${t.definition}`, '');
+      });
+    }
+    if (extra.lineage.length) {
+      parts.push('## Prompt engineering genealogy', '');
+      const byId = Object.fromEntries(extra.lineage.map(n => [n.id, n.name]));
+      extra.lineage.slice().sort((a, b) => a.year - b.year).forEach(n => {
+        parts.push(`- **${n.year} · ${n.name}** (${n.family})${n.paper ? `: ${n.authors ? n.authors + ', ' : ''}"${n.paper}"` : ''}${n.parents.length ? `. Builds on: ${n.parents.map(p => byId[p] || p).join(', ')}` : ''}`);
+      });
+      parts.push('');
+    }
+    if (extra.datasets.length) {
+      parts.push('## Stats datasets', '');
+      extra.datasets.forEach(d => {
+        parts.push(`### ${d.title}`, '', `| ${d.columns.join(' | ')} |`, `| ${d.columns.map(() => '---').join(' | ')} |`, ...d.rows.map(r => `| ${r.join(' | ')} |`), '');
+      });
     }
     download(`journal-${stamp()}.md`, parts.join('\n'), 'text/markdown');
   }
@@ -597,10 +722,62 @@
     });
     document.addEventListener('keydown', ev => {
       if (ev.key === 'Enter' && ev.target.matches('.card[data-open]')) openViewer(ev.target.dataset.open);
-      if (ev.key === '/' && !ev.target.matches('input, textarea, select') && !document.querySelector('dialog[open]')) {
-        ev.preventDefault(); $('#globalSearch').focus();
+      const typing = ev.target.matches('input, textarea, select') || document.querySelector('dialog[open]');
+      if (ev.key === '/' && !typing) {
+        ev.preventDefault();
+        if (currentView === 'room') show('dashboard');
+        $('#globalSearch').focus();
       }
+      if (ev.key === 'Escape' && currentView !== 'room' && !document.querySelector('dialog[open]')) {
+        if (ev.target.matches('input, textarea, select')) ev.target.blur();
+        else show('room');
+      }
+      if ((ev.key === 'l' || ev.key === 'L') && currentView === 'room' && !typing) toggleLabels();
     });
+
+    // Room objects
+    $$('.hotspot').forEach(h => h.addEventListener('click', () => {
+      if (h.dataset.view) { lastHotspot = h; $('#globalSearch').value = ''; show(h.dataset.view); return; }
+      if (h.dataset.action === 'search') { lastHotspot = h; show('dashboard'); setTimeout(() => $('#globalSearch').focus(), 60); }
+      if (h.dataset.action === 'lamp') {
+        const room = $('#room');
+        const off = room.dataset.lamp !== 'off';
+        room.dataset.lamp = off ? 'off' : 'on';
+        localStorage.setItem('fitm.lamp', room.dataset.lamp);
+      }
+    }));
+    function toggleLabels() {
+      const on = $('#room').classList.toggle('labels');
+      $('#labelsBtn').setAttribute('aria-pressed', String(on));
+      $('#labelsBtn').textContent = on ? 'Hide labels (L)' : 'Show labels (L)';
+    }
+    $('#labelsBtn').addEventListener('click', toggleLabels);
+    $('#backBtn').addEventListener('click', () => show('room'));
+    $('#powerBtn').addEventListener('click', () => show('room'));
+
+    // Knobs: channel steps through the sections; picture cycles the CRT effects.
+    let chRot = 0, fxRot = 0;
+    $('#knobChannel').addEventListener('click', ev => {
+      const i = CHANNELS.indexOf(currentView);
+      const next = CHANNELS[(i + 1) % CHANNELS.length];
+      chRot += 40;
+      ev.currentTarget.style.setProperty('--rot', chRot + 'deg');
+      $('#globalSearch').value = '';
+      show(next);
+    });
+    const FX_NAMES = ['effects off', 'light effects', 'full CRT effects'];
+    const setFx = (lvl, announce) => {
+      document.body.dataset.fx = String(lvl);
+      fxRot = (2 - lvl) * -60;
+      $('#knobFx').style.setProperty('--rot', fxRot + 'deg');
+      $('#knobFx').setAttribute('aria-label', `Picture effects: ${FX_NAMES[lvl]}. Click to change.`);
+      localStorage.setItem('fitm.fx', String(lvl));
+      if (announce) toast(`Picture: ${FX_NAMES[lvl]}`);
+    };
+    $('#knobFx').addEventListener('click', () => setFx((parseInt(document.body.dataset.fx, 10) + 2) % 3, true));
+    const savedFx = parseInt(localStorage.getItem('fitm.fx'), 10);
+    setFx(isFinite(savedFx) ? savedFx : 2, false);
+    if (localStorage.getItem('fitm.lamp') === 'off') $('#room').dataset.lamp = 'off';
 
     $('#globalSearch').addEventListener('input', () => {
       const q = $('#globalSearch').value.trim();
@@ -650,8 +827,9 @@
     $('#exportCsvBtn').addEventListener('click', exportCsv);
     $('#loadPublishedBtn').addEventListener('click', () => loadPublished(false));
     $('#clearAllBtn').addEventListener('click', () => {
-      if (!confirm(`Erase all ${entries.length} entries from this browser? Download a backup first if you want to keep them.`)) return;
+      if (!confirm(`Erase all ${entries.length} entries, plus your datasets, glossary and genealogy, from this browser? Download a backup first if you want to keep them. Published data will load again on the next visit.`)) return;
       entries = [];
+      window.Extras.clearAll();
       save();
       refresh();
       toast('All local data erased');
@@ -659,16 +837,27 @@
 
     window.addEventListener('hashchange', () => {
       const v = location.hash.slice(1);
-      if (v && v !== currentView && (TYPES.includes(v) || ['dashboard', 'import'].includes(v))) show(v);
+      if (v && v !== currentView && (TYPES.includes(v) || EXTRA_VIEWS.includes(v) || ['dashboard', 'import'].includes(v))) show(v);
+      else if (!v && currentView !== 'room') show('room');
     });
     window.addEventListener('storage', ev => { if (ev.key === STORE_KEY) { entries = load(); refresh(); } });
   }
 
   /* ---------- Start ---------- */
   bind();
+  window.Extras.init({
+    getEntries: () => entries, toast, safeUrl, markdown, download, logImport, show,
+  }).then(updateTabCounts);
   updateTabCounts();
   const startView = location.hash.slice(1);
-  show(TYPES.includes(startView) || startView === 'import' ? startView : 'dashboard');
+  currentView = 'room';
+  updateMonitor();
+  // On narrow screens the room pans sideways: start centred on the computer.
+  requestAnimationFrame(() => {
+    const room = $('#room'), scene = $('#scene');
+    if (scene.offsetWidth > room.clientWidth) room.scrollLeft = scene.offsetWidth * 0.365 - room.clientWidth / 2;
+  });
+  if (TYPES.includes(startView) || EXTRA_VIEWS.includes(startView) || ['import', 'dashboard'].includes(startView)) show(startView);
   // First visit with an empty journal: pull in published data if the site has any.
   if (!entries.length && location.protocol !== 'file:') loadPublished(true);
 })();

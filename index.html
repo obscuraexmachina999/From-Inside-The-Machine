@@ -4,17 +4,47 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>From Inside The Machine — Prompt Engineering Journal</title>
+  <link rel="preload" href="fonts/vt323.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body data-fx="2">
+<div class="room" id="room">
+  <div class="scene" id="scene">
+   <img class="scene-img" src="assets/room.jpg" alt="A cluttered late-night radio room: a green-screen computer on a desk, a reel-to-reel tape recorder, shelves of cassettes and books, a wall of maps joined with red string, radio equipment, and a satellite dish outside a rainy window.">
+   <div class="lamp-light" aria-hidden="true"></div>
+   <div class="monitor-live" id="monitorLive" aria-hidden="true"></div>
+   <button class="hotspot" type="button" data-view="dashboard" style="left:30%;top:40%;width:13%;height:19%" aria-label="Dashboard: Main terminal"><span class="hs-label"><span class="hs-obj">Main terminal</span> <span class="hs-name">Dashboard</span> <span class="hs-count"></span></span></button>
+   <button class="hotspot" type="button" data-view="log" style="left:37.5%;top:63.8%;width:10%;height:5.6%" aria-label="Progress Log: Lab notebook"><span class="hs-label"><span class="hs-obj">Lab notebook</span> <span class="hs-name">Progress Log</span> <span class="hs-count"></span></span></button>
+   <button class="hotspot" type="button" data-view="prompt" style="left:59%;top:36.5%;width:8.5%;height:11%" aria-label="Prompt Library: Microphone"><span class="hs-label"><span class="hs-obj">Microphone</span> <span class="hs-name">Prompt Library</span> <span class="hs-count"></span></span></button>
+   <button class="hotspot" type="button" data-view="reference" style="left:0%;top:9%;width:10%;height:50%" aria-label="References: Archive shelf"><span class="hs-label"><span class="hs-obj">Archive shelf</span> <span class="hs-name">References</span> <span class="hs-count"></span></span></button>
+   <button class="hotspot" type="button" data-view="conversation" style="left:16%;top:36.5%;width:12.5%;height:12%" aria-label="Conversations: Tape recorder"><span class="hs-label"><span class="hs-obj">Tape recorder</span> <span class="hs-name">Conversations</span> <span class="hs-count"></span></span></button>
+   <button class="hotspot" type="button" data-view="stats" style="left:50.5%;top:46.5%;width:11.5%;height:13.5%" aria-label="Stats: Signal meters"><span class="hs-label"><span class="hs-obj">Signal meters</span> <span class="hs-name">Stats</span> <span class="hs-count"></span></span></button>
+   <button class="hotspot" type="button" data-view="glossary" style="left:70%;top:66%;width:10%;height:6.5%" aria-label="Glossary: Dictionary"><span class="hs-label"><span class="hs-obj">Dictionary</span> <span class="hs-name">Glossary</span> <span class="hs-count"></span></span></button>
+   <button class="hotspot" type="button" data-view="genealogy" style="left:38%;top:3%;width:18%;height:35%" aria-label="Genealogy: Lineage wall"><span class="hs-label"><span class="hs-obj">Lineage wall</span> <span class="hs-name">Genealogy</span> <span class="hs-count"></span></span></button>
+   <button class="hotspot" type="button" data-view="import" style="left:67%;top:9%;width:25%;height:36%" aria-label="Import / Export: Satellite uplink"><span class="hs-label"><span class="hs-obj">Satellite uplink</span> <span class="hs-name">Import / Export</span> <span class="hs-count"></span></span></button>
+   <button class="hotspot small" type="button" data-action="search" style="left:36%;top:59.5%;width:14%;height:4.3%" aria-label="Search: keyboard"><span class="hs-label"><span class="hs-obj">Keyboard</span> <span class="hs-name">Search</span></span></button>
+   <button class="hotspot small" type="button" data-action="lamp" style="left:44.5%;top:36%;width:7.5%;height:7.5%" aria-label="Desk lamp: toggle the lighting"><span class="hs-label"><span class="hs-obj">Desk lamp</span> <span class="hs-name">Lights</span></span></button>
+  </div>
+  <div class="room-hud">
+   <h1>From Inside The Machine<span class="cursor" aria-hidden="true"></span></h1>
+   <p>A prompt engineer's room. Click an object to open it.<span class="pan-hint">Swipe sideways to look around.</span></p>
+   <button class="btn small" type="button" id="labelsBtn" aria-pressed="false">Show labels (L)</button>
+  </div>
+</div>
+
+<div class="terminal" id="terminal" hidden>
+ <div class="tv">
+  <div class="tv-bezel">
+   <div class="tv-screen" id="screen">
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark">◈</span>
       <div>
-        <h1>From Inside The Machine</h1>
+        <h1>From Inside The Machine<span class="cursor" aria-hidden="true"></span></h1>
         <p class="tagline">A working journal of prompt engineering &amp; AI experience</p>
       </div>
     </div>
+    <button class="btn small back" type="button" id="backBtn" title="Back to the room (Esc)">◄ Room</button>
     <div class="search">
       <input id="globalSearch" type="search" placeholder="Search everything…  ( / )" aria-label="Search all entries">
     </div>
@@ -26,6 +56,9 @@
     <button class="tab" data-view="prompt" role="tab">Prompt Library</button>
     <button class="tab" data-view="reference" role="tab">References</button>
     <button class="tab" data-view="conversation" role="tab">Conversations</button>
+    <button class="tab" data-view="stats" role="tab">Stats</button>
+    <button class="tab" data-view="glossary" role="tab">Glossary</button>
+    <button class="tab" data-view="genealogy" role="tab">Genealogy</button>
     <button class="tab" data-view="import" role="tab">Import / Export</button>
   </nav>
 
@@ -70,12 +103,90 @@
       <div class="cards" id="cards"></div>
     </section>
 
+    <!-- Stats -->
+    <section class="view" id="view-stats">
+      <div class="section-head">
+        <h2>Stats</h2>
+        <div class="actions">
+          <label class="small muted"><input type="checkbox" id="showBuiltin" checked style="width:auto"> Journal stats</label>
+          <button class="btn" id="importDatasetBtn">Import CSV / JSON</button>
+          <input type="file" id="datasetFile" accept=".csv,.tsv,.json,.txt" multiple hidden>
+          <button class="btn primary" id="newDatasetBtn">+ New dataset</button>
+        </div>
+      </div>
+      <details class="help">
+        <summary>How to get data in, including sending it through Claude</summary>
+        <p class="hint">Each dataset is a small table. The <strong>first column</strong> holds labels (dates, categories, or x values for scatter)
+          and <strong>every other column</strong> is a numeric series. Switch the chart type on any card at any time.</p>
+        <ul class="hint">
+          <li><strong>Type it in:</strong> “+ New dataset”, then type or paste rows (from a spreadsheet works too). Use the quick-add row under a chart to log a new data point.</li>
+          <li><strong>Import:</strong> CSV, TSV or JSON files, here or on the Import / Export tab.</li>
+          <li><strong>Through Claude:</strong> give Claude your numbers in a coding session and ask it to add them to <code>data/stats.json</code> in this repository.
+            Published datasets refresh automatically every time the page loads. You can also ask Claude for dataset JSON and paste it on the Import / Export tab.</li>
+        </ul>
+        <p class="hint">Dataset JSON format (<code>chart</code> is one of: bar, hbar, stacked, line, area, pie, donut, scatter, radar, histogram, heatmap, table):</p>
+<pre id="datasetSchema">{
+  "datasets": [
+    {
+      "id": "weekly-practice",
+      "title": "Weekly practice hours",
+      "description": "Optional note",
+      "chart": "line",
+      "unit": "h",
+      "columns": ["Week", "Hours"],
+      "rows": [["2026-W01", 3], ["2026-W02", 5.5]]
+    }
+  ]
+}</pre>
+        <button class="btn small" id="copySchemaBtn">Copy format</button>
+      </details>
+      <h3 class="sub-head" id="myStatsHead">Your datasets</h3>
+      <div class="chart-grid" id="datasetGrid"></div>
+      <h3 class="sub-head" id="builtinHead">From your journal</h3>
+      <div class="chart-grid" id="builtinGrid"></div>
+    </section>
+
+    <!-- Glossary -->
+    <section class="view" id="view-glossary">
+      <div class="section-head">
+        <h2>Glossary of terms</h2>
+        <div class="actions">
+          <input type="search" id="glossSearch" placeholder="Filter terms…" aria-label="Filter glossary">
+          <select id="glossCategory" aria-label="Category"><option value="">All categories</option></select>
+          <button class="btn primary" id="newTermBtn">+ New term</button>
+        </div>
+      </div>
+      <nav class="az" id="glossAZ" aria-label="Jump to letter"></nav>
+      <div id="glossBody"></div>
+    </section>
+
+    <!-- Genealogy -->
+    <section class="view" id="view-genealogy">
+      <div class="section-head">
+        <h2>Prompt engineering genealogy</h2>
+        <div class="actions">
+          <select id="lineageMode" aria-label="View">
+            <option value="tree">Family tree</option>
+            <option value="table">Table</option>
+          </select>
+          <button class="btn primary" id="newNodeBtn">+ Add technique</button>
+        </div>
+      </div>
+      <p class="hint">How prompting techniques descend from one another. Each row is a family and each column a year (when the paper first appeared, or when the practice spread).
+        Lines mean “builds on or was influenced by”. Click a technique to trace its ancestors and descendants; click a family below to hide or show it.</p>
+      <ul class="lineage-legend" id="lineageLegend"></ul>
+      <div class="lineage-wrap">
+        <div class="lineage-root" id="lineageCanvas"></div>
+        <aside class="lineage-detail" id="lineageDetail"><p class="muted">Select a technique to see its story, paper and lineage.</p></aside>
+      </div>
+    </section>
+
     <!-- Import / Export -->
     <section class="view" id="view-import">
       <div class="grid-2 wide">
         <div class="panel">
           <h2>Import files</h2>
-          <p class="hint">Drop files here or choose them. Supported: this site's JSON backup, Claude or ChatGPT
+          <p class="hint">Drop files here or choose them. Supported: this site's JSON backup (including stats, glossary and genealogy), Claude or ChatGPT
             <code>conversations.json</code> exports, CSV, Markdown (<code>.md</code>) and plain text (<code>.txt</code>).</p>
           <label class="dropzone" id="dropzone">
             <input type="file" id="fileInput" multiple accept=".json,.csv,.md,.markdown,.txt,.text">
@@ -150,6 +261,20 @@
       </div>
     </section>
   </main>
+   </div>
+   <div class="tv-glass" aria-hidden="true"></div>
+   <div class="tv-osd" id="osd" aria-hidden="true"></div>
+  </div>
+  <div class="tv-panel">
+   <button class="knob" id="knobChannel" type="button" title="Channel: next section" aria-label="Channel: go to the next section"><span class="knob-dial"></span></button>
+   <span class="knob-label">CHANNEL</span>
+   <button class="knob" id="knobFx" type="button" title="Picture: scanlines and glow" aria-label="Picture effects"><span class="knob-dial"></span></button>
+   <span class="knob-label">PICTURE</span>
+   <div class="grille" aria-hidden="true"></div>
+   <button class="power" type="button" id="powerBtn" title="Back to the room (Esc)"><span class="led" aria-hidden="true"></span><span class="knob-label">ROOM</span></button>
+  </div>
+ </div>
+</div>
 
   <!-- Entry editor -->
   <dialog id="editor">
@@ -203,9 +328,87 @@
     </div>
   </dialog>
 
+  <!-- Dataset editor -->
+  <dialog id="datasetEditor" class="wide">
+    <form method="dialog" id="datasetForm">
+      <h2 id="datasetEditorTitle">New dataset</h2>
+      <div class="grid-2 tight">
+        <label class="field">Title <input type="text" name="title" required placeholder="e.g. Prompt success rate by week"></label>
+        <div class="grid-2 tight">
+          <label class="field">Chart type <select name="chart" id="datasetChartType"></select></label>
+          <label class="field">Unit <input type="text" name="unit" placeholder="%, h, tokens…"></label>
+        </div>
+      </div>
+      <label class="field">Description <input type="text" name="description" placeholder="Optional"></label>
+      <label class="field">Data <span class="muted small">(first row = column names; first column = labels; separate with commas or tabs, or paste from a spreadsheet)</span>
+        <textarea name="data" rows="9" spellcheck="false" placeholder="Week,Attempts,Successes&#10;W1,12,7&#10;W2,15,11"></textarea>
+      </label>
+      <div id="datasetPreview" class="viz-root"></div>
+      <div class="row end">
+        <button class="btn danger" type="button" id="deleteDatasetBtn">Delete</button>
+        <span class="spacer"></span>
+        <button class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn primary" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Glossary term editor -->
+  <dialog id="termEditor">
+    <form method="dialog" id="termForm">
+      <h2 id="termEditorTitle">New term</h2>
+      <div class="grid-2 tight">
+        <label class="field">Term <input type="text" name="term" required></label>
+        <label class="field">Category <input type="text" name="category" list="categoryList" placeholder="e.g. Techniques"></label>
+      </div>
+      <datalist id="categoryList"></datalist>
+      <label class="field">Also known as <input type="text" name="aliases" placeholder="comma, separated"></label>
+      <label class="field">Definition <textarea name="definition" rows="4" required></textarea></label>
+      <label class="field">Example <textarea name="example" rows="3" placeholder="Optional: an example prompt or usage"></textarea></label>
+      <label class="field">Related terms <input type="text" name="related" placeholder="comma, separated term names"></label>
+      <label class="field">Source URL <input type="url" name="url" placeholder="https://…"></label>
+      <div class="row end">
+        <button class="btn danger" type="button" id="deleteTermBtn">Delete</button>
+        <span class="spacer"></span>
+        <button class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn primary" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Genealogy node editor -->
+  <dialog id="nodeEditor">
+    <form method="dialog" id="nodeForm">
+      <h2 id="nodeEditorTitle">Add technique</h2>
+      <div class="grid-2 tight">
+        <label class="field">Name <input type="text" name="name" required></label>
+        <label class="field">Year <input type="number" name="year" min="1950" max="2100" required></label>
+      </div>
+      <div class="grid-2 tight">
+        <label class="field">Family <input type="text" name="family" list="familyList" required></label>
+        <label class="field">Authors / origin <input type="text" name="authors" placeholder="e.g. Wei et al., or community practice"></label>
+      </div>
+      <datalist id="familyList"></datalist>
+      <label class="field">Paper or source title <input type="text" name="paper"></label>
+      <label class="field">Link <input type="url" name="url" placeholder="https://…"></label>
+      <label class="field">Summary <textarea name="summary" rows="4"></textarea></label>
+      <label class="field">Builds on <span class="muted small">(Ctrl/Cmd-click to choose several)</span>
+        <select name="parents" multiple></select>
+      </label>
+      <div class="row end">
+        <button class="btn danger" type="button" id="deleteNodeBtn">Delete</button>
+        <span class="spacer"></span>
+        <button class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn primary" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/importers.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/extras.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
