@@ -265,6 +265,7 @@
   /* ---------- The room ---------- */
   const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'writing', 'stats', 'glossary', 'genealogy', 'photo', 'shop', 'forum', 'youtube', 'support', 'import'];
   const HIDDEN_VIEWS = ['static', 'conspiracy'];
+  const ROUTABLE = CHANNELS;   // sections a #link can open; hidden rooms are never reachable by address
   const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', music: 'MUSIC', writing: 'WRITING', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', support: 'SUPPORT', photo: 'PHOTO', shop: 'BAZAAR', forum: 'FORUM', youtube: 'ON AIR', static: 'NO SIGNAL', conspiracy: '', import: 'IMPORT', all: 'SEARCH' };
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let osdTimer, lastHotspot = null;
@@ -335,11 +336,29 @@
     el.appendChild(cur);
   }
 
+  /* History: opening the screen from the room adds one history entry, so the browser's Back button returns to the
+     room. Moving between channels replaces that entry instead of piling up history. */
+  function setHash(hash, push) {
+    const url = location.pathname + location.search + hash;
+    if (push) history.pushState({ fitmRoom: true }, '', url);
+    else history.replaceState(history.state, '', url);
+  }
+  /** Leave the screen the way the visitor would expect: step back through history if we added an entry. */
+  function goRoom() {
+    if (history.state && history.state.fitmRoom && location.hash) history.back();
+    else show('room');
+  }
+  function setMenu(open) {
+    $('#channelMenu').classList.toggle('open', open);
+    $('#menuBtn').setAttribute('aria-expanded', String(open));
+  }
+
   function show(view) {
     if (view === 'room') {
       currentView = 'room';
+      setMenu(false);
       closeTerminal();
-      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      if (location.hash) setHash('', false);
       return;
     }
     const wasOpen = !$('#terminal').hidden;
@@ -347,7 +366,11 @@
     if (currentView !== view && (wasOpen || view !== 'all')) osd(view);
     if (currentView !== view) $('#screen').scrollTop = 0;
     currentView = view;
-    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+    $$('.tab').forEach(t => {
+      const on = t.dataset.view === view;
+      t.classList.toggle('active', on);
+      if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+    });
     $$('.view').forEach(v => v.classList.remove('active'));
     if (view === 'dashboard') { $('#view-dashboard').classList.add('active'); renderDashboard(); }
     else if (view === 'import') { $('#view-import').classList.add('active'); }
@@ -359,8 +382,8 @@
     else if (HIDDEN_VIEWS.includes(view)) { $('#view-' + view).classList.add('active'); window.Secret.render(view); }
     else if (EXTRA_VIEWS.includes(view)) { $('#view-' + view).classList.add('active'); window.Extras.render(view); }
     else { $('#view-collection').classList.add('active'); renderCollection(); }
-    if (HIDDEN_VIEWS.includes(view)) { if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
-    else if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
+    if (HIDDEN_VIEWS.includes(view)) { if (location.hash) setHash('', false); }
+    else if (location.hash.slice(1) !== view) setHash('#' + view, !wasOpen && !location.hash);
   }
 
   function updateTabCounts() {
@@ -952,7 +975,9 @@
 
   /* ---------- Events ---------- */
   function bind() {
-    $$('.tab').forEach(t => t.addEventListener('click', () => { $('#globalSearch').value = ''; show(t.dataset.view); }));
+    $$('.tab').forEach(t => t.addEventListener('click', () => { $('#globalSearch').value = ''; setMenu(false); show(t.dataset.view); }));
+    $('#menuBtn').addEventListener('click', () => setMenu(!$('#channelMenu').classList.contains('open')));
+    $('#allSectionsBtn').addEventListener('click', () => { show('dashboard'); setMenu(true); $('#channelMenu .tab').focus(); });
 
     document.addEventListener('click', ev => {
       const ct = ev.target.closest('[data-cat]');
@@ -986,7 +1011,8 @@
       }
       if (ev.key === 'Escape' && currentView !== 'room' && !document.querySelector('dialog[open]')) {
         if (ev.target.matches('input, textarea, select')) ev.target.blur();
-        else show('room');
+        else if ($('#channelMenu').classList.contains('open')) { setMenu(false); $('#menuBtn').focus(); }
+        else goRoom();
       }
       if ((ev.key === 'l' || ev.key === 'L') && currentView === 'room' && !typing) toggleLabels();
     });
@@ -1008,8 +1034,8 @@
       $('#labelsBtn').textContent = on ? 'Hide labels (L)' : 'Show labels (L)';
     }
     $('#labelsBtn').addEventListener('click', toggleLabels);
-    $('#backBtn').addEventListener('click', () => show('room'));
-    $('#powerBtn').addEventListener('click', () => show('room'));
+    $('#backBtn').addEventListener('click', goRoom);
+    $('#powerBtn').addEventListener('click', goRoom);
 
     // Knobs: channel steps through the sections; picture cycles the CRT effects.
     let chRot = 0, fxRot = 0;
@@ -1095,15 +1121,20 @@
       toast('All local data erased');
     });
 
-    window.addEventListener('hashchange', () => {
+    // Typed or linked #addresses fire hashchange; Back/Forward through entries this page added fire popstate.
+    const route = () => {
       const v = location.hash.slice(1);
-      if (v && v !== currentView && (TYPES.includes(v) || EXTRA_VIEWS.includes(v) || ['dashboard', 'import', 'support', 'photo', 'shop', 'forum', 'youtube'].includes(v))) show(v);
+      if (v && v !== currentView && ROUTABLE.includes(v)) show(v);
       else if (!v && currentView !== 'room') show('room');
-    });
+    };
+    window.addEventListener('hashchange', route);
+    window.addEventListener('popstate', route);
     window.addEventListener('storage', ev => { if (ev.key === STORE_KEY) { entries = load(); refresh(); } });
   }
 
   /* ---------- Start ---------- */
+  // Links whose address comes from data files: they open in a new tab once the address is filled in.
+  $$('a[data-external]').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
   // Link-preview pictures that fail to load are removed (no inline onerror: the Content Security Policy forbids it).
   document.addEventListener('error', ev => { if (ev.target instanceof HTMLImageElement && ev.target.matches('.card-thumb, .link-preview-img')) ev.target.remove(); }, true);
   bind();
@@ -1127,7 +1158,7 @@
     const room = $('#room'), scene = $('#scene');
     if (scene.offsetWidth > room.clientWidth) room.scrollLeft = scene.offsetWidth * 0.365 - room.clientWidth / 2;
   });
-  if (TYPES.includes(startView) || EXTRA_VIEWS.includes(startView) || ['import', 'dashboard', 'support', 'photo', 'shop', 'forum', 'youtube'].includes(startView)) show(startView);
+  if (ROUTABLE.includes(startView)) show(startView);
   // Every visit: bring the published journal up to date without touching this browser's own entries.
   if (location.protocol !== 'file:') loadPublished(true);
 })();

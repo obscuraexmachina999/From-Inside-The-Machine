@@ -231,12 +231,14 @@
   }
   function renderStatic() {
     const run = ++staticRun, cv = $('#staticCanvas'), g = cv.getContext('2d'), dot = $('#staticDot');
+    // Reduced motion: one still frame of snow instead of flicker.
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const noise = () => {
       if (run !== staticRun || !$('#view-static').classList.contains('active')) { tone(false); return; }
       const w = cv.width = 160, h = cv.height = 100, img = g.createImageData(w, h);
       for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
       g.putImageData(img, 0, 0);
-      setTimeout(noise, 70);
+      if (!still) setTimeout(noise, 70);
     };
     noise();
     const sig = (todaySet() || {}).signal;

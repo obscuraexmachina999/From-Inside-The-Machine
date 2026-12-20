@@ -12,6 +12,7 @@
   let published = { products: [], updatedAt: '' };
   let settings = { cashapp: '', paypal: '', contact: '' };
   let local = null;            // this browser's edited copy (owner only)
+  let failed = false;          // the published shop could not be loaded
   let editing = null, draftImages = [];
 
   const owner = () => !!(window.Owner && window.Owner.isOn());
@@ -71,9 +72,11 @@
     if (location.protocol !== 'file:') {
       try {
         const [s, l] = await Promise.all([fetch('data/shop.json', { cache: 'no-cache' }), fetch('data/links.json', { cache: 'no-cache' })]);
+        if (!s.ok) throw new Error(`HTTP ${s.status}`);
+        failed = false;
         if (s.ok) { const d = await s.json(); published = { products: (d.products || []).map(norm).filter(Boolean), updatedAt: String(d.updatedAt || '') }; settings.paypal = d.paypal || ''; settings.contact = d.contact || ''; }
         if (l.ok) { const d = await l.json(); settings.cashapp = d.cashapp || ''; }
-      } catch (e) { console.warn('Could not load the shop', e); }
+      } catch (e) { failed = true; console.warn('Could not load the shop', e); }
     }
     // A newer published shop replaces an older local copy (e.g. after this browser published).
     if (local && published.updatedAt && published.updatedAt >= local.updatedAt) { local = null; localStorage.removeItem(KEY); }
@@ -130,6 +133,7 @@
     $('#shopOwnerBar').hidden = !own;
     $('#shopLocalNote').hidden = !(own && local);
     $('#shopEmpty').hidden = list.length > 0;
+    $('#shopEmpty').textContent = failed ? 'The Bazaar could not load. Check your connection, then reload the page.' : 'The shelves are empty for now. Check back soon.';
     $('#shopGrid').innerHTML = list.map(p => `
       <button type="button" class="listing${p.soldOut ? ' sold-out' : ''}" data-listing="${esc(p.id)}">
         <span class="listing-photo">${p.images.length ? `<img src="${esc(p.images[0])}" alt="" loading="lazy">` : '<span class="no-photo">No photo yet</span>'}${p.soldOut ? '<span class="badge sold">Sold</span>' : ''}</span>

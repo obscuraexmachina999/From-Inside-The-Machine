@@ -943,3 +943,14 @@ body.unsaved::before {
   position: fixed; inset: 0 0 auto 0; z-index: 1000; padding: .4rem .8rem; text-align: center;
   background: #5a0000; color: #fff; font: 600 .9rem/1.3 system-ui, sans-serif;
 }
+
+/* ---------- Navigation and focus ---------- */
+/* Optional conventional navigation: the Channels button opens a list of every section. */
+.tabs.open { display: flex; flex-wrap: wrap; padding: .4rem 1rem; }
+.tabs.open .tab { padding: .5rem .7rem; }
+.tab.active, .tab[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+/* Every control shows where keyboard focus is. */
+a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible, .card:focus-visible {
+  outline: 2px solid var(--accent-2, #ffb000); outline-offset: 2px;
+}
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

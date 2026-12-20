@@ -571,7 +571,7 @@
     let el = document.getElementById(`term-${id}`);
     if (!el) { $('#glossSearch').value = ''; $('#glossCategory').value = ''; renderGlossary(); el = document.getElementById(`term-${id}`); }
     if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
     el.classList.add('flash');
     setTimeout(() => el.classList.remove('flash'), 1600);
   }
@@ -755,7 +755,7 @@
     renderDetail();
     if (selectedNode && pos[selectedNode]) {
       const p = pos[selectedNode];
-      canvas.scrollTo({ left: Math.max(0, p.x - canvas.clientWidth / 2 + NW / 2), top: Math.max(0, p.y - canvas.clientHeight / 2), behavior: 'smooth' });
+      canvas.scrollTo({ left: Math.max(0, p.x - canvas.clientWidth / 2 + NW / 2), top: Math.max(0, p.y - canvas.clientHeight / 2), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
   }
 

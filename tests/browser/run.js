@@ -20,7 +20,7 @@ const harness = require('./harness');
       await t.fn({ browser, base, ...harness });
       pass++; console.log(`ok    ${t.name} (${Date.now() - started} ms)`);
     } catch (e) {
-      fail++; console.log(`FAIL  ${t.name}\n      ${String(e && e.stack || e).split('\n').slice(0, 4).join('\n      ')}`);
+      fail++; console.log(`FAIL  ${t.name}\n      ${String(e && e.stack || e).split("\n").slice(0, 8).join('\n      ')}`);
     }
   }
   await browser.close();

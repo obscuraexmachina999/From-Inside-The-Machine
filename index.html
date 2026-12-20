@@ -41,6 +41,7 @@
    <h1>A Millennial AI User's Room<span class="cursor" aria-hidden="true"></span></h1>
    <p><span class="intro">A prompt engineer's room. Click an object to open it.</span><span class="pan-hint">Tap an object to open it. Swipe sideways to look around.</span></p>
    <div class="hud-row"><button class="btn small" type="button" id="labelsBtn" aria-pressed="false">Show labels (L)</button>
+   <button class="btn small" type="button" id="allSectionsBtn">☰ All sections</button>
    <nav class="socials hud" aria-label="The operator elsewhere">
      <a class="social social-gh" href="https://github.com/obscuraexmachina999" target="_blank" rel="noopener noreferrer me" aria-label="GitHub: obscuraexmachina999" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
      <a class="social social-ss" href="https://open.substack.com/pub/40mmtooclose" target="_blank" rel="noopener noreferrer me" aria-label="Substack" title="Substack"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF6719" d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z"/></svg></a>
@@ -63,25 +64,30 @@
       </div>
     </div>
     <button class="btn small back" type="button" id="backBtn" title="Back to the room (Esc)">◄ Room</button>
+    <button class="btn small" type="button" id="menuBtn" aria-expanded="false" aria-controls="channelMenu">☰ Channels</button>
     <button class="btn small primary owner-publish" type="button" id="ownerPublish" title="Publish this browser's changes to the live site" hidden>⇪ Publish</button>
     <div class="search">
       <input id="globalSearch" type="search" placeholder="Search everything…  ( / )" aria-label="Search all entries">
     </div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button class="tab active" data-view="dashboard" role="tab">Dashboard</button>
-    <button class="tab" data-view="log" role="tab">Progress Log</button>
-    <button class="tab" data-view="prompt" role="tab">Prompt Library</button>
-    <button class="tab" data-view="reference" role="tab">References</button>
-    <button class="tab" data-view="conversation" role="tab">Conversations</button>
-    <button class="tab" data-view="music" role="tab">Music</button>
-    <button class="tab" data-view="writing" role="tab">Writing</button>
-    <button class="tab" data-view="support" role="tab">Support</button>
-    <button class="tab" data-view="stats" role="tab">Stats</button>
-    <button class="tab" data-view="glossary" role="tab">Glossary</button>
-    <button class="tab" data-view="genealogy" role="tab">Genealogy</button>
-    <button class="tab" data-view="import" role="tab">Import / Export</button>
+  <nav class="tabs" id="channelMenu" aria-label="All sections">
+    <button class="tab active" type="button" data-view="dashboard" aria-current="page">Dashboard</button>
+    <button class="tab" type="button" data-view="log">Progress Log</button>
+    <button class="tab" type="button" data-view="prompt">Prompt Library</button>
+    <button class="tab" type="button" data-view="reference">References</button>
+    <button class="tab" type="button" data-view="conversation">Conversations</button>
+    <button class="tab" type="button" data-view="music">Music</button>
+    <button class="tab" type="button" data-view="writing">Writing</button>
+    <button class="tab" type="button" data-view="photo">Photography</button>
+    <button class="tab" type="button" data-view="youtube">On Air</button>
+    <button class="tab" type="button" data-view="forum">Forum</button>
+    <button class="tab" type="button" data-view="shop">Bazaar</button>
+    <button class="tab" type="button" data-view="support">Support</button>
+    <button class="tab" type="button" data-view="stats">Stats</button>
+    <button class="tab" type="button" data-view="glossary">Glossary</button>
+    <button class="tab" type="button" data-view="genealogy">Genealogy</button>
+    <button class="tab" type="button" data-view="import">Import / Export</button>
   </nav>
 
   <main id="app">
@@ -118,7 +124,7 @@
             <option value="rating-desc">Highest rated</option>
             <option value="title-asc">Title A–Z</option>
           </select>
-          <button class="btn primary" id="newEntryBtn">+ New</button>
+          <button type="button" class="btn primary" id="newEntryBtn">+ New</button>
         </div>
       </div>
       <p class="hint" id="collectionHint"></p>
@@ -132,9 +138,9 @@
         <h2>Stats</h2>
         <div class="actions">
           <label class="small muted"><input type="checkbox" id="showBuiltin" checked style="width:auto"> Journal stats</label>
-          <button class="btn" id="importDatasetBtn">Import CSV / JSON</button>
+          <button type="button" class="btn" id="importDatasetBtn">Import CSV / JSON</button>
           <input type="file" id="datasetFile" accept=".csv,.tsv,.json,.txt" multiple hidden>
-          <button class="btn primary" id="newDatasetBtn">+ New dataset</button>
+          <button type="button" class="btn primary" id="newDatasetBtn">+ New dataset</button>
         </div>
       </div>
       <details class="help">
@@ -163,7 +169,7 @@
     }
   ]
 }</pre>
-        <button class="btn small" id="copySchemaBtn">Copy format</button>
+        <button type="button" class="btn small" id="copySchemaBtn">Copy format</button>
       </details>
       <section class="fl" id="fieldLog" aria-labelledby="flHead">
         <div class="section-head">
@@ -226,7 +232,7 @@
         <div class="actions">
           <input type="search" id="glossSearch" placeholder="Filter terms…" aria-label="Filter glossary">
           <select id="glossCategory" aria-label="Category"><option value="">All categories</option></select>
-          <button class="btn primary" id="newTermBtn">+ New term</button>
+          <button type="button" class="btn primary" id="newTermBtn">+ New term</button>
         </div>
       </div>
       <nav class="az" id="glossAZ" aria-label="Jump to letter"></nav>
@@ -242,7 +248,7 @@
             <option value="tree">Family tree</option>
             <option value="table">Table</option>
           </select>
-          <button class="btn primary" id="newNodeBtn">+ Add technique</button>
+          <button type="button" class="btn primary" id="newNodeBtn">+ Add technique</button>
         </div>
       </div>
       <p class="hint">How prompting techniques descend from one another. Each row is a family and each column a year (when the paper first appeared, or when the practice spread).
@@ -266,7 +272,7 @@
         <h3>Subscribe on Substack</h3>
         <p class="muted">New issues of The Singularity Farm and other writing, by email.</p>
         <div class="embed-frame light" id="subscribeEmbed"></div>
-        <p><a class="btn primary" id="subscribeLink" target="_blank" rel="noopener noreferrer" hidden>Open Substack ↗</a></p>
+        <p><a class="btn primary" id="subscribeLink" data-external hidden>Open Substack ↗</a></p>
         <p class="empty" id="subscribeMissing" hidden>The Substack link hasn't been added yet.</p>
       </div>
       <div class="panel support-panel" id="supportDonate" hidden>
@@ -274,16 +280,16 @@
         <p class="muted">One-off or monthly support, any amount. Ko-fi handles the payment.</p>
         <div class="embed-frame light" id="donateEmbed"></div>
         <p class="row support-links">
-          <a class="btn primary" id="donateLink" target="_blank" rel="noopener noreferrer" hidden>Open Ko-fi ↗</a>
-          <a class="btn" id="goalLink" target="_blank" rel="noopener noreferrer" hidden>See the current goal ↗</a>
-          <a class="btn" id="cashLink" target="_blank" rel="noopener noreferrer" hidden>Cash App ↗</a>
+          <a class="btn primary" id="donateLink" data-external hidden>Open Ko-fi ↗</a>
+          <a class="btn" id="goalLink" data-external hidden>See the current goal ↗</a>
+          <a class="btn" id="cashLink" data-external hidden>Cash App ↗</a>
         </p>
         <p class="empty" id="donateMissing" hidden>Donation links haven't been added yet.</p>
       </div>
       <div class="panel support-panel support-elsewhere">
         <h3>Find the operator elsewhere</h3>
         <p class="muted">Code on GitHub, long-form writing on Substack, the room's scrapbook on Tumblr.</p>
-        <nav class="socials big" aria-label="The operator elsewhere">
+        <nav class="socials big" aria-label="The operator elsewhere (links)">
      <a class="social social-gh" href="https://github.com/obscuraexmachina999" target="_blank" rel="noopener noreferrer me" aria-label="GitHub: obscuraexmachina999" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
      <a class="social social-ss" href="https://open.substack.com/pub/40mmtooclose" target="_blank" rel="noopener noreferrer me" aria-label="Substack" title="Substack"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF6719" d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z"/></svg></a>
      <a class="social social-tb" href="https://www.tumblr.com/the-users-room" target="_blank" rel="noopener noreferrer me" aria-label="Tumblr: the-users-room" title="Tumblr"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="tbNeonbig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00f0ff"/><stop offset="1" stop-color="#ff2bd6"/></linearGradient></defs><path fill="url(#tbNeonbig)" d="M14.563 24c-5.093 0-7.031-3.756-7.031-6.411V9.747H5.116V6.648c3.63-1.313 4.512-4.596 4.71-6.469C9.84.051 9.941 0 9.999 0h3.517v6.114h4.801v3.633h-4.82v7.47c.016 1.001.375 2.371 2.207 2.371h.09c.631-.02 1.486-.205 1.936-.419l1.156 3.425c-.436.636-2.4 1.374-4.156 1.404h-.178l.011.002z"/></svg></a>
@@ -315,9 +321,9 @@
         <div class="receiver-face">
           <div class="tube-dial" id="tubeDial" aria-hidden="true"><span class="dial-scale">88 · 92 · 96 · 100 · 104 · 108</span><span class="dial-needle"></span></div>
           <div class="tube-station"><span class="vu" aria-hidden="true"><i></i><i></i></span><strong id="tubeHandle">The channel</strong></div>
-          <div class="tube-presets" id="tubePresets" aria-label="Featured videos"></div>
+          <div class="tube-presets" id="tubePresets" role="group" aria-label="Featured videos"></div>
           <button type="button" class="tube-preset tube-shuffle" id="tubeShuffle" aria-pressed="true" hidden>⤮ Shuffle: ON</button>
-          <div class="row"><a class="btn primary" id="tubeSub" target="_blank" rel="noopener noreferrer" hidden>Subscribe ↗</a><a class="btn" id="tubeChannel" target="_blank" rel="noopener noreferrer" hidden>Open the channel ↗</a></div>
+          <div class="row"><a class="btn primary" id="tubeSub" data-external hidden>Subscribe ↗</a><a class="btn" id="tubeChannel" data-external hidden>Open the channel ↗</a></div>
         </div>
       </div>
       <p class="muted small-print">Videos load from YouTube (privacy-enhanced mode) only when you press play.</p>
@@ -425,8 +431,8 @@
             Or save the page itself as a reference bookmark.</p>
           <label class="field">URL <input type="url" id="urlInput" placeholder="https://raw.githubusercontent.com/…"></label>
           <div class="row">
-            <button class="btn primary" id="fetchUrlBtn">Fetch &amp; import</button>
-            <button class="btn" id="bookmarkUrlBtn">Save as reference link</button>
+            <button type="button" class="btn primary" id="fetchUrlBtn">Fetch &amp; import</button>
+            <button type="button" class="btn" id="bookmarkUrlBtn">Save as reference link</button>
           </div>
         </div>
 
@@ -445,7 +451,7 @@
               <option value="music">Music review</option>
               <option value="writing">Writing</option>
             </select>
-            <button class="btn primary" id="pasteImportBtn">Import</button>
+            <button type="button" class="btn primary" id="pasteImportBtn">Import</button>
           </div>
         </div>
 
@@ -454,15 +460,15 @@
           <p class="hint">Your data lives in this browser only. Export a backup regularly, and commit
             it as <code>data/journal.json</code> to publish it with the site.</p>
           <div class="row wrap">
-            <button class="btn primary" id="exportJsonBtn">Download JSON backup</button>
-            <button class="btn" id="exportMdBtn">Download as Markdown</button>
-            <button class="btn" id="exportCsvBtn">Download as CSV</button>
+            <button type="button" class="btn primary" id="exportJsonBtn">Download JSON backup</button>
+            <button type="button" class="btn" id="exportMdBtn">Download as Markdown</button>
+            <button type="button" class="btn" id="exportCsvBtn">Download as CSV</button>
           </div>
           <h3 class="mt">Published data</h3>
           <p class="hint">Load <code>data/journal.json</code> from this site (merges, no duplicates).</p>
           <div class="row wrap">
-            <button class="btn" id="loadPublishedBtn">Load published data</button>
-            <button class="btn danger" id="clearAllBtn">Erase all local data</button>
+            <button type="button" class="btn" id="loadPublishedBtn">Load published data</button>
+            <button type="button" class="btn danger" id="clearAllBtn">Erase all local data</button>
           </div>
         </div>
       </div>
@@ -533,7 +539,7 @@
   <dialog id="productDialog">
     <form id="productForm">
       <h2 id="productTitle">Add an item</h2>
-      <label class="field">Name <input name="name" required maxlength="120" placeholder="What is it?"></label>
+      <label class="field">Name <input type="text" name="name" required maxlength="120" placeholder="What is it?"></label>
       <div class="grid-2 tight">
         <label class="field">Type
           <select name="kind"><option value="physical">Physical</option><option value="digital">Digital</option></select>
@@ -587,26 +593,26 @@
       <h2>Edit totals</h2>
       <h3 class="sub-head">Career</h3>
       <div class="grid-2 tight">
-        <label class="field">Lifetime packages up to the date below <input name="packagesBefore" inputmode="numeric" placeholder="20000"></label>
+        <label class="field">Lifetime packages up to the date below <input type="text" name="packagesBefore" inputmode="numeric" placeholder="20000"></label>
         <label class="field">As of <input type="date" name="careerAsOf"></label>
       </div>
-      <label class="field">Years on the route <input name="years" maxlength="12" placeholder="4+"></label>
+      <label class="field">Years on the route <input type="text" name="years" maxlength="12" placeholder="4+"></label>
       <p class="hint">Days you log after the "as of" date add on top of the lifetime number.</p>
       <h3 class="sub-head">Scout stats</h3>
       <div class="grid-2 tight">
-        <label class="field">Distance tracked (km) <input name="totalKm" inputmode="decimal"></label>
-        <label class="field">Days recorded <input name="daysRecorded" inputmode="numeric"></label>
-        <label class="field">Avg per day (km) <input name="avgKmPerDay" inputmode="decimal"></label>
-        <label class="field">Longest day (km) <input name="longestDayKm" inputmode="decimal"></label>
-        <label class="field">Farthest from home (km) <input name="farthestKm" inputmode="decimal"></label>
-        <label class="field">Places visited <input name="placesVisited" inputmode="numeric"></label>
-        <label class="field">Stops <input name="stays" inputmode="numeric"></label>
+        <label class="field">Distance tracked (km) <input type="text" name="totalKm" inputmode="decimal"></label>
+        <label class="field">Days recorded <input type="text" name="daysRecorded" inputmode="numeric"></label>
+        <label class="field">Avg per day (km) <input type="text" name="avgKmPerDay" inputmode="decimal"></label>
+        <label class="field">Longest day (km) <input type="text" name="longestDayKm" inputmode="decimal"></label>
+        <label class="field">Farthest from home (km) <input type="text" name="farthestKm" inputmode="decimal"></label>
+        <label class="field">Places visited <input type="text" name="placesVisited" inputmode="numeric"></label>
+        <label class="field">Stops <input type="text" name="stays" inputmode="numeric"></label>
         <label class="field">As of <input type="date" name="scoutAsOf"></label>
       </div>
       <label class="field">Distance by month, one per line: <code>2026-12, 3600</code> <textarea name="byMonth" rows="4"></textarea></label>
       <label class="field">Distance by mode, one per line: <code>Transit, 14028</code> <textarea name="byMode" rows="4"></textarea></label>
-      <label class="field">Milestone line <input name="milestone" maxlength="160"></label>
-      <label class="field">Note <input name="note" maxlength="200"></label>
+      <label class="field">Milestone line <input type="text" name="milestone" maxlength="160"></label>
+      <label class="field">Note <input type="text" name="note" maxlength="200"></label>
       <div class="row end">
         <span class="spacer"></span>
         <button class="btn" type="button" id="sumCancel">Cancel</button>
@@ -685,8 +691,8 @@
       <div class="row end">
         <button class="btn danger" type="button" id="deleteEntryBtn">Delete</button>
         <span class="spacer"></span>
-        <button class="btn" value="cancel" formnovalidate>Cancel</button>
-        <button class="btn primary" value="save" id="saveEntryBtn">Save</button>
+        <button type="submit" class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button type="submit" class="btn primary" value="save" id="saveEntryBtn">Save</button>
       </div>
     </form>
   </dialog>
@@ -695,9 +701,9 @@
   <dialog id="viewer">
     <article id="viewerBody"></article>
     <div class="row end">
-      <button class="btn" id="viewerCopy">Copy content</button>
-      <button class="btn" id="viewerEdit">Edit</button>
-      <button class="btn primary" id="viewerClose">Close</button>
+      <button type="button" class="btn" id="viewerCopy">Copy content</button>
+      <button type="button" class="btn" id="viewerEdit">Edit</button>
+      <button type="button" class="btn primary" id="viewerClose">Close</button>
     </div>
   </dialog>
 
@@ -720,8 +726,8 @@
       <div class="row end">
         <button class="btn danger" type="button" id="deleteDatasetBtn">Delete</button>
         <span class="spacer"></span>
-        <button class="btn" value="cancel" formnovalidate>Cancel</button>
-        <button class="btn primary" value="save">Save</button>
+        <button type="submit" class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button type="submit" class="btn primary" value="save">Save</button>
       </div>
     </form>
   </dialog>
@@ -743,8 +749,8 @@
       <div class="row end">
         <button class="btn danger" type="button" id="deleteTermBtn">Delete</button>
         <span class="spacer"></span>
-        <button class="btn" value="cancel" formnovalidate>Cancel</button>
-        <button class="btn primary" value="save">Save</button>
+        <button type="submit" class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button type="submit" class="btn primary" value="save">Save</button>
       </div>
     </form>
   </dialog>
@@ -771,8 +777,8 @@
       <div class="row end">
         <button class="btn danger" type="button" id="deleteNodeBtn">Delete</button>
         <span class="spacer"></span>
-        <button class="btn" value="cancel" formnovalidate>Cancel</button>
-        <button class="btn primary" value="save">Save</button>
+        <button type="submit" class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button type="submit" class="btn primary" value="save">Save</button>
       </div>
     </form>
   </dialog>
@@ -793,7 +799,7 @@
 
   <dialog class="term-dialog" id="termDialog" aria-label="Terminal">
     <div class="term-out" id="termOut" aria-live="polite"></div>
-    <form class="term-form" id="shellForm" autocomplete="off"><span class="t-prompt">$</span><input id="termIn" aria-label="Command" autocapitalize="off" autocorrect="off" spellcheck="false"></form>
+    <form class="term-form" id="shellForm" autocomplete="off"><span class="t-prompt">$</span><input type="text" id="termIn" aria-label="Command" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="submit" class="sr-only">Run</button></form>
   </dialog>
   <dialog class="thanks-dialog" id="thanksDialog" aria-label="Transmission">
     <div class="thanks-static">INCOMING TRANSMISSION</div>
