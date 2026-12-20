@@ -306,13 +306,14 @@
     <!-- On Air (YouTube) -->
     <section class="view" id="view-youtube">
       <div class="section-head"><h2>On Air</h2></div>
-      <p class="hint">The receiver picks up one station: the operator's YouTube channel. Pick a preset, press play.</p>
+      <p class="hint">The receiver picks up one station: the operator's YouTube channel. Press play once and it keeps broadcasting: every video plays to the end, then the next one comes on.</p>
       <div class="receiver">
         <div class="tube-screen" id="tubeScreen"></div>
         <div class="receiver-face">
           <div class="tube-dial" id="tubeDial" aria-hidden="true"><span class="dial-scale">88 · 92 · 96 · 100 · 104 · 108</span><span class="dial-needle"></span></div>
           <div class="tube-station"><span class="vu" aria-hidden="true"><i></i><i></i></span><strong id="tubeHandle">The channel</strong></div>
           <div class="tube-presets" id="tubePresets" aria-label="Featured videos"></div>
+          <button type="button" class="tube-preset tube-shuffle" id="tubeShuffle" aria-pressed="true" hidden>⤮ Shuffle: ON</button>
           <div class="row"><a class="btn primary" id="tubeSub" target="_blank" rel="noopener noreferrer" hidden>Subscribe ↗</a><a class="btn" id="tubeChannel" target="_blank" rel="noopener noreferrer" hidden>Open the channel ↗</a></div>
         </div>
       </div>
