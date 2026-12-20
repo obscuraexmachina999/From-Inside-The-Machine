@@ -41,10 +41,35 @@ Every journal entry is one of:
 
 ## Conflicts
 
-If the repository changed after step 1 (another device published, or a file was edited on
-GitHub), Publish compares each file it is about to write with the version it read. If any of them
-changed, it stops with a conflict message and writes nothing. Load the published data again,
-check it, and publish again. It never overwrites someone else's commit.
+Two checks keep an older copy in this browser from replacing newer work on the live site.
+
+**Before the review: is this browser's copy older than the live site?**
+
+- *Journal:* every entry copied from the live site remembers which live version it came from.
+  - If the live entry has changed since then and this browser never edited it, it is not offered
+    at all. If this browser did edit it, it is offered as a **conflict**: unticked, with a
+    warning, and with the live version available to read.
+  - Entries taken off the live site are not brought back, unless this browser edited them (then
+    they are a conflict too).
+- *Other pages:* this browser remembers the version of each file it last published or matched.
+  Each item (a dataset, a term, a product, a day …) is compared three ways:
+  - changed only here: your version goes out;
+  - changed only on the live site: the live version stays;
+  - changed in both places: the live version stays unless you tick **Replace the live version**.
+  - A browser with no record yet treats every difference as a conflict.
+- Publishing anything that replaces a newer live version asks for confirmation first.
+
+**During the review: did the live site change since the review opened?** Publish compares each
+file it is about to write with the version it read. If any of them changed, it stops and writes
+nothing. Press Publish again to review against the newer version. It never overwrites someone
+else's commit.
+
+## Inspecting everything
+
+Nothing in the review is shortened. Each entry shows its whole text, and **Every field, exactly as
+published** shows the complete JSON, chat transcripts included. Each changed page can be opened
+as **The whole file, exactly as published**, next to **The file on the live site now**. New shop
+photos are shown as pictures. What the review shows is exactly what is sent.
 
 ## What visitors receive
 

@@ -4,7 +4,7 @@
 | --- | --- |
 | Scope | The whole site as of `main` 66acbc0 (merge of PR #28) |
 | Branch | `claude/remediation-preprod` (not merged; awaiting independent review) |
-| Date | 2026-12-20 |
+| Date | 2026-12-20 (round 2 after the independent review's conditional approval) |
 | Rules followed | Feature freeze; no new dependencies at runtime; no content deleted; no DNS, domain or paid services; no real payments; no credentials printed or sent; nothing merged into `main` |
 
 ## Summary
@@ -23,6 +23,28 @@ What remains comes in two kinds:
 
 - **Platform limits of GitHub Pages:** no response headers, and a shared `github.io` origin.
 - **Owner decisions:** licence, payment set-up, forum back end, storage, domain.
+
+## Round 2: independent review findings
+
+The independent review gave conditional approval with two findings. Both are fixed, and each has
+regression tests. The new tests were also run against the code as it was reviewed: all of them
+fail there and pass now.
+
+| # | Finding | Sev. | Status | Change |
+| --- | --- | --- | --- | --- |
+| R1 | **Stale local copies could overwrite newer live edits made *before* the review began.** The conflict check from D3 only covered changes made after the review opened | High | RESOLVED | **Journal:** each entry's recorded base (`pubUpdatedAt`) is compared with the live entry. An untouched older copy is no longer offered, and an entry removed from the live site is not brought back. An edited copy of a newer live entry is shown as a conflict: unticked, with a warning and the live version to read. **Other pages** (stats, glossary, genealogy, Field Log, shop, conspiracy wall): a three-way comparison per item between this browser's base (the version it last published or matched, kept in `fitm.owner.base`), the live file and the local copy. Changes made only here go out; changes made only on the live site stay; items changed on both sides keep the live version unless the owner ticks "Replace". Replacing anything newer always asks for confirmation. With no recorded base, every difference counts as a conflict |
+| R2 | **The review cut entry text at 4,000 characters** (and file item lists at 200) | Medium | RESOLVED | The whole body is shown. Every field of every entry (including chat transcripts) can be opened as exact JSON; every changed file can be opened whole, exactly as it will be published, next to the live version. New shop photos are shown as pictures. A test checks that what is shown is byte-for-byte what is sent |
+
+Tests: `tests/browser/stale.test.js` (7 tests):
+
+- stale journal copies, edited and untouched;
+- entries removed from the live site;
+- confirmed overwrites;
+- item-by-item merging of other pages;
+- conflicts with no base;
+- entries with no timestamps, and files not on the live site yet;
+- complete inspection of a 64,000-character entry, a 6,000-character transcript message, the
+  whole shop file and a photo.
 
 **Production-readiness:** see [the final section](#production-readiness). In short, the site is
 ready for continued public use at its current address once this branch is reviewed and merged.
@@ -59,12 +81,14 @@ Status: **RESOLVED**, **PARTIALLY RESOLVED**, **UNRESOLVED**, **REQUIRES OWNER A
 | --- | --- | --- | --- | --- |
 | D1 | Every entry was publishable; imported chat logs could go public by accident | Critical | RESOLVED | Private / draft / public classes; imports arrive private; only public entries are sent; the journal schema rejects any other class in the published file |
 | D2 | No review before publishing | High | RESOLVED | Review dialog lists every entry and file change, each with a checkbox |
-| D3 | A publish could silently overwrite a newer commit (stale base) | High | RESOLVED | Per-file conflict check against the version read; `force:false`; lost races reported. Tested with a fake GitHub API |
+| D3 | A publish could silently overwrite a newer commit (stale base) | High | RESOLVED | Per-file conflict check against the version read; `force:false`; lost races reported. Tested with a fake GitHub API. Extended in round 2 to changes made before the review began (R1) |
 | D4 | Returning visitors never received edits or removals (published data loaded only into an empty journal) | High | RESOLVED | Published data is merged on every visit. Untouched entries follow the site, local edits are kept, and deletions stay deleted |
 | D5 | Save failures (storage full) were silent; partial imports possible | High | RESOLVED | Saves report failure, imports roll back, an "unsaved" banner shows |
 | D6 | No schemas for data files | Medium | RESOLVED | `schemas/` for all 11 files, validated on every push |
 | D7 | A journal written by a newer page version could be misread | Low | RESOLVED | Version check; left alone with a message |
 | D8 | Field Log location precision | Info | RESOLVED | All 69 places confirmed rounded to 0.1°; enforced by the privacy check |
+| D9 | Stale local copies vs newer live edits made before review (review finding) | High | RESOLVED | See R1 |
+| D10 | Review preview truncated at 4,000 characters (review finding) | Medium | RESOLVED | See R2 |
 
 ### 03 Import and export
 
@@ -144,7 +168,7 @@ Details in [COMMUNITY-AND-STORE.md](COMMUNITY-AND-STORE.md).
 
 | # | Finding | Sev. | Status | Change |
 | --- | --- | --- | --- | --- |
-| T1 | No tests | High | RESOLVED | 11 static checks, html-validate, 27 browser tests |
+| T1 | No tests | High | RESOLVED | 11 static checks, html-validate, 34 browser tests |
 | T2 | No CI | Medium | RESOLVED | `.github/workflows/validate.yml`; passing on this branch |
 | T3 | Tests must not need production credentials or make payments | | RESOLVED | All outside requests blocked; fake GitHub API with a fake token |
 | T4 | Only Chromium is tested | Low | UNRESOLVED | Firefox/WebKit runs are a cheap follow-up |
@@ -179,7 +203,9 @@ On `claude/remediation-preprod`, in order:
 7. `c4e4783` Discoverability: description, Open Graph, canonical, robots.txt, sitemap, 404 page
 8. `d37073c` CI: GitHub Actions validation on every push and pull request
 9. `031d372` Store: say when a payment covers the item only; storefront tests
-10. Documentation and this report
+10. `13a0306` Docs: architecture, data schemas, publishing, backups, maintenance, domain move, community and store review, remediation report
+11. Publishing: stale local copies cannot overwrite newer live edits; the review shows everything in full (round 2, R1 and R2)
+12. Docs: round 2 in this report, the changelog and the publishing guide
 
 ## Files
 
@@ -190,7 +216,7 @@ On `claude/remediation-preprod`, in order:
 - `.github/workflows/validate.yml`
 - `schemas/*.schema.json` (11 files)
 - `tests/static-checks.js`, `tests/lib/schema.js`, `tests/serve.js`, `tests/perf.js`
-- `tests/browser/`: harness, runner and 7 test files
+- `tests/browser/`: harness, runner and 8 test files
 - `tests/fixtures/` (14 files)
 - `tools/set-site-url.js`
 - `docs/`: 8 files
@@ -212,8 +238,8 @@ On this branch, run locally and in a clean `npm ci` copy:
 | --- | --- |
 | Static checks | 11 / 11 pass |
 | html-validate (`index.html`, `404.html`) | pass |
-| Browser (Chromium, Playwright 1.63) | 27 / 27 pass |
-| GitHub Actions "Validate" | pass on `d37073c`; later commits run the same workflow |
+| Browser (Chromium, Playwright 1.63) | 34 / 34 pass |
+| GitHub Actions "Validate" | pass on every pushed commit through `13a0306`. A file cannot record the CI result of the commit that contains it, so the result for the round-2 commits is given with the review hand-off |
 
 ## Before and after
 
@@ -226,7 +252,7 @@ The front page was measured with `tests/perf.js`, Chromium, cold cache.
 | Slow connection: full load | 17.2 s | 14.9 s |
 | Slow connection: DOMContentLoaded | 11.8 s | 14.9 s |
 | Console errors | 0 | 0 |
-| Tests | none | 11 static + 27 browser |
+| Tests | none | 11 static + 34 browser |
 | Inline event handlers | 1 (image `onerror`) | 0 |
 
 DOMContentLoaded got later on the slow profile, and that is a real regression:
@@ -238,6 +264,15 @@ DOMContentLoaded got later on the slow profile, and that is a real regression:
 - It is listed under remaining issues.
 
 ## Remaining issues
+
+- **First publish from an existing browser (R1).** A browser that has never published since this
+  change has no recorded base. Every difference on the other pages then shows as a conflict,
+  including genuinely new local items, until the owner chooses "Replace" once or the browser's
+  copy matches the live file. This is deliberate: without a base there is no safe way to tell
+  which side is newer.
+- **Journal conflicts are settled by choosing.** A conflicting entry stays flagged until the
+  owner replaces the live version or edits the local copy to match. There is no automatic merge
+  inside a single entry.
 
 1. Response headers (S7) need a CDN or a different host.
 2. Shop drafts and the local conspiracy wall are missing from backups (I6).

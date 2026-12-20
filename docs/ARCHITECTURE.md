@@ -71,6 +71,7 @@ All under `localStorage` unless noted.
 | `fitm.forum.panicAck` | Panic Room notice accepted | no |
 | `fitm.lamp`, `fitm.fx`, `fitm.cx.seat`, `fitm.tube.shuffle` | Display preferences | no |
 | `fitm.owner.on`, `fitm.owner.deleted`, `fitm.owner.remember` | Owner mode state | no |
+| `fitm.owner.base` | The version of each published page this browser last published or matched, for the stale-copy check | no |
 | `fitm.owner.token` | Owner token (**sessionStorage**; in localStorage only if "remember" is ticked) | never |
 
 ## Security model

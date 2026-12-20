@@ -3,6 +3,18 @@
 Semantic versioning; see [docs/MAINTENANCE.md](docs/MAINTENANCE.md#versioning). The site stays
 `0.x` until the owner declares it production-ready.
 
+## 0.9.1: independent review fixes (same branch, not yet on main)
+
+### Publishing
+- Stale local copies can no longer overwrite newer live edits made before the review began.
+  Journal entries are checked against the live version they came from. Other pages are merged
+  item by item against the version this browser last published. Conflicts start unticked, and
+  replacing a newer live version asks for confirmation.
+- The review shows everything in full: whole entry text (the 4,000-character cut is gone), every
+  field as exact JSON, each whole file as it will be published next to the live one, and new shop
+  photos as pictures.
+- Regression tests in `tests/browser/stale.test.js`.
+
 ## 0.9.0: pre-production remediation (branch `claude/remediation-preprod`, not yet on main)
 
 No new features. Full findings are in [docs/REMEDIATION-REPORT.md](docs/REMEDIATION-REPORT.md).
