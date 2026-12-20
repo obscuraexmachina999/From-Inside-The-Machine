@@ -114,7 +114,7 @@
     const ct = cashtag(settings.cashapp);
     $('#shopHow').innerHTML = `<strong>How buying works:</strong> tap Pay to open ${ct ? 'Cash App' : ''}${ct && paypalMe(settings.paypal) ? ' or ' : ''}${paypalMe(settings.paypal) ? 'PayPal' : ''} with the price filled in, and put the item's name in the payment note.
       Physical items: send your shipping address after paying. Digital items are sent to you after the payment comes through.
-      Used items take offers: tap “Make an offer”.${contactUrl(settings.contact) ? ` Questions: <a href="${esc(contactUrl(settings.contact))}" target="_blank" rel="noopener noreferrer">get in touch</a>.` : ''}`;
+      Used items take offers: tap “Make an offer”. By buying you agree to the <a href="#forum" data-fineprint>shipping, returns, payment and terms policies</a>.${contactUrl(settings.contact) ? ` Questions: <a href="${esc(contactUrl(settings.contact))}" target="_blank" rel="noopener noreferrer">get in touch</a>.` : ''}`;
   }
 
   /* ---------- one listing ---------- */
