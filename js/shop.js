@@ -98,8 +98,10 @@
     const bl = buyLink(p.buy);
     if (bl) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(bl[0])}">Buy on ${esc(bl[1])} ↗</a>`);
     if (p.stripe) out.push(`<a class="btn${bl ? '' : ' primary'}" target="_blank" rel="noopener noreferrer" href="${esc(p.stripe)}">Pay by card / Apple Pay</a>`);
-    if (ct) out.push(`<a class="btn${p.stripe || bl ? '' : ' primary'}" target="_blank" rel="noopener noreferrer" href="https://cash.app/$${ct}/${total(p)}">Pay ${money(total(p))} · Cash App</a>`);
-    if (pp) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://paypal.me/${pp}/${total(p)}USD">Pay ${money(total(p))} · PayPal</a>`);
+    // Physical items without a shipping price: the button says the amount covers the item only.
+    const itemOnly = p.kind !== 'digital' && p.shipping == null ? ' (item only, shipping quoted by email)' : '';
+    if (ct) out.push(`<a class="btn${p.stripe || bl ? '' : ' primary'}" target="_blank" rel="noopener noreferrer" href="https://cash.app/$${ct}/${total(p)}">Pay ${money(total(p))} · Cash App${itemOnly}</a>`);
+    if (pp) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://paypal.me/${pp}/${total(p)}USD">Pay ${money(total(p))} · PayPal${itemOnly}</a>`);
     if (p.offers) out.push(`<button class="btn" type="button" data-offer="${esc(p.id)}">Make an offer</button>`);
     return out.join('');
   }
