@@ -18,6 +18,17 @@
   const cashtag = v => (String(v || '').match(/^https:\/\/cash\.app\/\$([A-Za-z][A-Za-z0-9_]{0,19})\/?$/) || [])[1] || '';
   const paypalMe = v => (String(v || '').match(/^https:\/\/(?:www\.)?paypal\.me\/([A-Za-z0-9]{1,20})\/?$/) || [])[1] || '';
   const stripeLink = v => { try { const u = new URL(String(v || '').trim()); return u.protocol === 'https:' && (u.hostname === 'buy.stripe.com' || u.hostname === 'checkout.stripe.com') ? u.href : ''; } catch (e) { return ''; } };
+  const STORES = { 'ko-fi.com': 'Ko-fi', 'gumroad.com': 'Gumroad', 'payhip.com': 'Payhip', 'itch.io': 'itch.io' };
+  /** A store page on Ko-fi, Gumroad, Payhip or itch.io (subdomains included), https only. Returns [url, store name]. */
+  const buyLink = v => {
+    try {
+      const u = new URL(String(v || '').trim());
+      if (u.protocol !== 'https:' || u.username || u.password) return null;
+      const host = u.hostname.replace(/^www\./, '');
+      const store = Object.keys(STORES).find(k => host === k || host.endsWith('.' + k));
+      return store ? [u.href, STORES[store]] : null;
+    } catch (e) { return null; }
+  };
   const safeImg = v => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) || /^assets\/shop\/[\w.-]+\.jpg$/.test(v) ? v : '');
   function contactUrl(v) {
     const s = String(v || '').trim();
@@ -38,6 +49,7 @@
       images: (Array.isArray(p.images) ? p.images : []).map(safeImg).filter(Boolean).slice(0, 8),
       soldOut: !!p.soldOut,
       stripe: stripeLink(p.stripe),
+      buy: buyLink(p.buy) ? buyLink(p.buy)[0] : '',
       shipping: p.kind === 'digital' || p.shipping === '' || p.shipping == null || !Number.isFinite(parseFloat(p.shipping)) ? null : Math.max(0, Math.round(parseFloat(p.shipping) * 100) / 100),
       pickup: p.kind !== 'digital' && !!p.pickup,
     };
@@ -80,8 +92,10 @@
   function buyButtons(p) {
     if (p.soldOut) return '<span class="badge sold">Sold</span>';
     const out = [], ct = cashtag(settings.cashapp), pp = paypalMe(settings.paypal);
-    if (p.stripe) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(p.stripe)}">Pay by card / Apple Pay</a>`);
-    if (ct) out.push(`<a class="btn${p.stripe ? '' : ' primary'}" target="_blank" rel="noopener noreferrer" href="https://cash.app/$${ct}/${total(p)}">Pay ${money(total(p))} · Cash App</a>`);
+    const bl = buyLink(p.buy);
+    if (bl) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(bl[0])}">Buy on ${esc(bl[1])} ↗</a>`);
+    if (p.stripe) out.push(`<a class="btn${bl ? '' : ' primary'}" target="_blank" rel="noopener noreferrer" href="${esc(p.stripe)}">Pay by card / Apple Pay</a>`);
+    if (ct) out.push(`<a class="btn${p.stripe || bl ? '' : ' primary'}" target="_blank" rel="noopener noreferrer" href="https://cash.app/$${ct}/${total(p)}">Pay ${money(total(p))} · Cash App</a>`);
     if (pp) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://paypal.me/${pp}/${total(p)}USD">Pay ${money(total(p))} · PayPal</a>`);
     if (p.offers) out.push(`<button class="btn" type="button" data-offer="${esc(p.id)}">Make an offer</button>`);
     return out.join('');
@@ -165,7 +179,7 @@
     const f = $('#productForm');
     f.reset();
     f.name.value = p ? p.name : ''; f.kind.value = p ? p.kind : 'physical'; f.condition.value = p ? p.condition : 'new';
-    f.price.value = p ? p.price : ''; f.description.value = p ? p.description : ''; f.soldOut.checked = p ? p.soldOut : false; f.stripe.value = p ? p.stripe : ''; f.shipping.value = p && p.shipping != null ? p.shipping : ''; f.pickup.checked = p ? p.pickup : false;
+    f.price.value = p ? p.price : ''; f.description.value = p ? p.description : ''; f.soldOut.checked = p ? p.soldOut : false; f.stripe.value = p ? p.stripe : ''; f.buy.value = p ? p.buy : ''; f.shipping.value = p && p.shipping != null ? p.shipping : ''; f.pickup.checked = p ? p.pickup : false;
     f.offers.checked = p ? p.offers : false;
     draftImages = p ? [...p.images] : [];
     $('#productDelete').hidden = !p;
@@ -200,7 +214,8 @@
   }
   function saveProduct() {
     const f = $('#productForm');
-    const p = norm({ id: editing || undefined, name: f.name.value.trim(), kind: f.kind.value, condition: f.condition.value, offers: f.offers.checked, price: f.price.value, description: f.description.value, soldOut: f.soldOut.checked, stripe: f.stripe.value, shipping: f.shipping.value, pickup: f.pickup.checked, images: draftImages });
+    const p = norm({ id: editing || undefined, name: f.name.value.trim(), kind: f.kind.value, condition: f.condition.value, offers: f.offers.checked, price: f.price.value, description: f.description.value, soldOut: f.soldOut.checked, stripe: f.stripe.value, buy: f.buy.value, shipping: f.shipping.value, pickup: f.pickup.checked, images: draftImages });
+    if (f.buy.value.trim() && !p.buy) { ctx.toast('The buy link has to be a Ko-fi, Gumroad, Payhip or itch.io page (https)'); return; }
     if (f.stripe.value.trim() && !p.stripe) { ctx.toast('That card link should start with https://buy.stripe.com/'); return; }
     if (!p) return;
     if (!local) local = { products: published.products.map(x => ({ ...x })), updatedAt: '' };
