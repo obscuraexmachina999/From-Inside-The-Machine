@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "links.schema.json",
+  "title": "Support and social links (data/links.json)",
+  "description": "Schema version 1. Every link must be https.",
+  "type": "object",
+  "properties": {
+    "substack": { "$ref": "#/$defs/https" },
+    "substackPage": { "$ref": "#/$defs/https" },
+    "kofi": { "type": "string", "pattern": "^(|https://(www\\.)?ko-fi\\.com/[A-Za-z0-9_]{2,40}/?)$" },
+    "kofiGoal": { "type": "string", "pattern": "^(|https://(www\\.)?ko-fi\\.com/[A-Za-z0-9_]{2,40}/goal(\\?g=\\d{1,9})?)$" },
+    "cashapp": { "type": "string", "pattern": "^(|https://cash\\.app/\\$[A-Za-z][A-Za-z0-9_]{0,19}/?)$" },
+    "github": { "$ref": "#/$defs/https" },
+    "tumblr": { "$ref": "#/$defs/https" },
+    "youtube": { "$ref": "#/$defs/https" },
+    "youtubeVideos": { "type": "array", "maxItems": 12, "items": { "anyOf": [
+      { "$ref": "#/$defs/https" },
+      { "type": "object", "required": ["url"], "properties": { "url": { "$ref": "#/$defs/https" }, "title": { "type": "string", "maxLength": 100 } } }
+    ] } }
+  },
+  "$defs": { "https": { "type": "string", "pattern": "^(|https://[^\\s\"'<>]+)$" } }
+}

@@ -1,0 +1,9 @@
+# Everything published on this site is public. This file only guides search engines;
+# it is not access control. Private and draft journal entries never leave the owner's browser.
+User-agent: *
+Allow: /
+Disallow: /the_users_room/tests/
+Disallow: /the_users_room/schemas/
+
+# SITE-URL
+Sitemap: https://obscuraexmachina999.github.io/the_users_room/sitemap.xml

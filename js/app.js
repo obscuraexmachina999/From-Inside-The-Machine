@@ -8,6 +8,8 @@
   const PUBLISHED_URL = 'data/journal.json';
   const { parse, toDate, splitTags, TYPES } = window.Importers;
   const EXTRA_VIEWS = ['stats', 'glossary', 'genealogy'];
+  const VISIBILITY = ['private', 'draft', 'public'];
+  const VIS_LABEL = { private: 'Private', draft: 'Draft', public: 'Public' };
 
   /* Category tabs for music (genres) and writing (projects), in display order.
      Anything not listed lands under "Other". */
@@ -69,15 +71,22 @@
     }
   }
 
+  /** Returns true when the journal reached storage. On failure the page warns until the next successful save. */
   function save() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({ version: 1, savedAt: new Date().toISOString(), entries }));
+      document.body.classList.remove('unsaved');
+      return true;
     } catch (e) {
-      toast('Could not save: browser storage is full. Export a backup and remove large entries.');
+      document.body.classList.add('unsaved');
+      toast('Could not save: browser storage is full. Download a backup now, then remove large entries.');
       console.error(e);
+      return false;
     }
   }
 
+  const visOf = e => e.visibility || (e.origin === 'published' ? 'public' : 'draft');
+  const ownerMode = () => !!(window.Owner && window.Owner.isOn());
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const today = () => new Date().toISOString().slice(0, 10);
 
@@ -98,30 +107,47 @@
       category: CATS[type] ? catId(type, e.category || e.genre || e.project) : '',
       source: String(e.source || ''),
       messages: Array.isArray(e.messages) ? e.messages.map(m => ({ role: String(m.role || ''), text: String(m.text || '') })) : undefined,
+      // Publication class: private (never published), draft (not yet), public (published on the next owner publish).
+      // Left unset on entries saved before classes existed; owner.js treats those as public only if already on the site.
+      visibility: VISIBILITY.includes(e.visibility) ? e.visibility : undefined,
+      origin: e.origin === 'published' ? 'published' : undefined,
+      pubUpdatedAt: e.origin === 'published' && e.pubUpdatedAt ? String(e.pubUpdatedAt) : undefined,
       createdAt: e.createdAt || new Date().toISOString(),
       updatedAt: e.updatedAt || e.createdAt || new Date().toISOString(),
     };
   }
 
+  /* Two entries are the same if they come from the same export, or if type, title, date and the start of the
+     text match once case, spacing and punctuation are ignored. */
+  const squash = s => String(s || '').toLowerCase().normalize('NFKC').replace(/[\s\p{P}]+/gu, ' ').trim();
   function fingerprint(e) {
     if (e.source) return 'src:' + e.source;
-    return [e.type, e.title.trim().toLowerCase(), e.date, e.body.trim().slice(0, 200)].join('|');
+    const text = e.body || (e.messages || []).map(m => m.text).join(' ') || e.url;
+    return [e.type, squash(e.title), e.date, squash(text).slice(0, 300)].join('|');
   }
 
-  /** Merge entries in, skipping duplicates. Returns {added, skipped}. */
-  function addEntries(list) {
+  /** Merge entries in, skipping duplicates. `defaults` fills fields the incoming entries leave out
+      (imports arrive as private). Returns {added, skipped}; throws if the browser has no room left. */
+  function addEntries(list, defaults = {}) {
     const ids = new Set(entries.map(e => e.id));
     const prints = new Set(entries.map(fingerprint));
+    const before = entries.length;
     let added = 0, skipped = 0;
     for (const raw of list) {
-      const e = normalise(raw);
+      if (!raw || typeof raw !== 'object') { skipped++; continue; }
+      const merged = { ...raw };
+      for (const [k, v] of Object.entries(defaults)) if (merged[k] == null || merged[k] === '') merged[k] = v;
+      const e = normalise(merged);
       const fp = fingerprint(e);
       if (ids.has(e.id) || prints.has(fp)) { skipped++; continue; }
       entries.push(e);
       ids.add(e.id); prints.add(fp);
       added++;
     }
-    if (added) save();
+    if (added && !save()) {
+      entries.length = before;   // keep memory and storage in step: nothing half-imported
+      throw new Error('this browser has no room left for these entries. Nothing was imported. Download a backup and remove large entries first');
+    }
     return { added, skipped };
   }
 
@@ -239,6 +265,7 @@
   /* ---------- The room ---------- */
   const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'writing', 'stats', 'glossary', 'genealogy', 'photo', 'shop', 'forum', 'youtube', 'support', 'import'];
   const HIDDEN_VIEWS = ['static', 'conspiracy'];
+  const ROUTABLE = CHANNELS;   // sections a #link can open; hidden rooms are never reachable by address
   const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', music: 'MUSIC', writing: 'WRITING', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', support: 'SUPPORT', photo: 'PHOTO', shop: 'BAZAAR', forum: 'FORUM', youtube: 'ON AIR', static: 'NO SIGNAL', conspiracy: '', import: 'IMPORT', all: 'SEARCH' };
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let osdTimer, lastHotspot = null;
@@ -309,11 +336,29 @@
     el.appendChild(cur);
   }
 
+  /* History: opening the screen from the room adds one history entry, so the browser's Back button returns to the
+     room. Moving between channels replaces that entry instead of piling up history. */
+  function setHash(hash, push) {
+    const url = location.pathname + location.search + hash;
+    if (push) history.pushState({ fitmRoom: true }, '', url);
+    else history.replaceState(history.state, '', url);
+  }
+  /** Leave the screen the way the visitor would expect: step back through history if we added an entry. */
+  function goRoom() {
+    if (history.state && history.state.fitmRoom && location.hash) history.back();
+    else show('room');
+  }
+  function setMenu(open) {
+    $('#channelMenu').classList.toggle('open', open);
+    $('#menuBtn').setAttribute('aria-expanded', String(open));
+  }
+
   function show(view) {
     if (view === 'room') {
       currentView = 'room';
+      setMenu(false);
       closeTerminal();
-      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      if (location.hash) setHash('', false);
       return;
     }
     const wasOpen = !$('#terminal').hidden;
@@ -321,7 +366,11 @@
     if (currentView !== view && (wasOpen || view !== 'all')) osd(view);
     if (currentView !== view) $('#screen').scrollTop = 0;
     currentView = view;
-    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+    $$('.tab').forEach(t => {
+      const on = t.dataset.view === view;
+      t.classList.toggle('active', on);
+      if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+    });
     $$('.view').forEach(v => v.classList.remove('active'));
     if (view === 'dashboard') { $('#view-dashboard').classList.add('active'); renderDashboard(); }
     else if (view === 'import') { $('#view-import').classList.add('active'); }
@@ -333,8 +382,8 @@
     else if (HIDDEN_VIEWS.includes(view)) { $('#view-' + view).classList.add('active'); window.Secret.render(view); }
     else if (EXTRA_VIEWS.includes(view)) { $('#view-' + view).classList.add('active'); window.Extras.render(view); }
     else { $('#view-collection').classList.add('active'); renderCollection(); }
-    if (HIDDEN_VIEWS.includes(view)) { if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
-    else if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
+    if (HIDDEN_VIEWS.includes(view)) { if (location.hash) setHash('', false); }
+    else if (location.hash.slice(1) !== view) setHash('#' + view, !wasOpen && !location.hash);
   }
 
   function updateTabCounts() {
@@ -512,6 +561,7 @@
         ${e.model ? `<span>${e.type === 'music' ? '♪ ' : e.type === 'writing' ? '✎ ' : ''}${esc(e.model)}</span>` : ''}
         ${e.category ? `<span class="genre">${esc(catName(e.type, e.category))}</span>` : ''}
         ${e.rating ? `<span class="stars">${stars(e.rating)}</span>` : ''}
+        ${visBadge(e)}
       </div>
       <div class="excerpt">${esc(excerpt)}</div>
       <div class="foot">
@@ -519,6 +569,12 @@
         ${e.type === 'prompt' ? `<button class="btn small" data-copy="${esc(e.id)}">Copy</button>` : ''}
       </div>
     </div>`;
+  }
+
+  function visBadge(e) {
+    if (!ownerMode()) return '';
+    const v = visOf(e);
+    return `<span class="vis vis-${v}" title="${v === 'public' ? 'On the live site after you publish' : v === 'draft' ? 'Not published yet' : 'Never published'}">${VIS_LABEL[v]}</span>`;
   }
 
   /* ---------- Viewer ---------- */
@@ -537,6 +593,7 @@
         ${e.model ? `<span>${e.type === 'music' ? '♪ ' : e.type === 'writing' ? '✎ ' : ''}${esc(e.model)}</span>` : ''}
         ${e.category ? `<span class="genre">${esc(catName(e.type, e.category))}</span>` : ''}
         ${e.rating ? `<span class="stars">${stars(e.rating)}</span>` : ''}
+        ${visBadge(e)}
       </div>
       ${e.preview ? previewHtml(e, true) : url ? `<p><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(e.url)}</a></p>` : ''}
       ${content}
@@ -575,6 +632,7 @@
     form.body.value = data.body || '';
     form.outcome.value = data.outcome || '';
     form.tags.value = (data.tags || []).join(', ');
+    form.visibility.value = e ? visOf(e) : (VISIBILITY.includes(data.visibility) ? data.visibility : 'draft');
     $('#deleteEntryBtn').style.display = e ? '' : 'none';
     $('#modelList').innerHTML = [...new Set(entries.filter(x => x.type === data.type || (isAiEntry(x) && isAiEntry(data))).map(x => x.model).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join('');
     toggleEditorFields();
@@ -620,6 +678,7 @@
       rating: parseInt(f.rating.value, 10), url: f.url.value.trim(), body: f.body.value,
       category: CATS[f.type.value] ? f.category.value : '',
       outcome: f.outcome.value, tags: splitTags(f.tags.value),
+      visibility: VISIBILITY.includes(f.visibility.value) ? f.visibility.value : 'draft',
     };
     if (editingId) {
       const i = entries.findIndex(x => x.id === editingId);
@@ -630,8 +689,7 @@
     } else {
       entries.push(normalise({ ...fields, createdAt: now, updatedAt: now }));
     }
-    save();
-    toast('Saved');
+    toast(save() ? 'Saved' : 'Not saved: browser storage is full. Download a backup.');
     refresh();
     const saved = entries.find(x => x.id === (editingId || entries[entries.length - 1].id));
     if (saved) loadPreview(saved.id);
@@ -654,7 +712,7 @@
   function previewHtml(e, big) {
     const p = e.preview, url = safeUrl(e.url);
     if (!p || !url) return '';
-    const img = `<img class="${big ? 'link-preview-img' : 'card-thumb'}" src="${esc(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
+    const img = `<img class="${big ? 'link-preview-img' : 'card-thumb'}" src="${esc(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
     if (!big) return img;
     return `<a class="link-preview" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${img}<span class="lp-text">${p.title ? `<strong>${esc(p.title)}</strong>` : ''}<span class="muted">${esc(p.site || new URL(url).hostname)}</span></span></a>`;
   }
@@ -672,10 +730,9 @@
 
   function importText(text, opts) {
     // Stats datasets, glossary terms and genealogy techniques travel in JSON too.
-    let extra = null;
+    let extra = null, obj = null;
     const kind = opts.format || window.Importers.detect(text, opts.name);
     if (kind === 'json') {
-      let obj = null;
       try { obj = JSON.parse(text); } catch (_) { /* reported by parse() below */ }
       if (obj && !Array.isArray(obj)) {
         extra = window.Extras.importData(obj, opts.origin);
@@ -683,7 +740,9 @@
       }
     }
     const parsed = parse(text, opts);
-    const r = addEntries(parsed);
+    // Outside data (chat exports, CSV, notes) arrives private. This site's own backups keep the classes they were saved with.
+    const isBackup = !!(obj && Array.isArray(obj.entries));
+    const r = addEntries(parsed, isBackup ? {} : { visibility: 'private' });
     if (extra) { r.added += extra.added; r.updated = extra.updated; }
     refresh();
     return r;
@@ -693,8 +752,7 @@
     const defaultType = $('#textImportType').value;
     for (const file of files) {
       try {
-        if (file.size > 50 * 1024 * 1024) throw new Error('file is larger than 50 MB');
-        const text = await file.text();
+        const text = await window.Importers.readText(file);
         const r = importText(text, { name: file.name, defaultType });
         logImport(`${file.name}: ${r.added} added, ${r.skipped} duplicate${r.skipped === 1 ? '' : 's'} skipped`);
         toast(`${file.name}: ${r.added} added`);
@@ -714,7 +772,12 @@
       const res = await fetch(url, { credentials: 'omit' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const ctype = res.headers.get('content-type') || '';
-      const text = await res.text();
+      const len = +res.headers.get('content-length');
+      if (len > window.Importers.MAX_IMPORT_BYTES) throw new Error('that file is too big to keep in this browser (over 5 MB)');
+      const name0 = new URL(url).pathname.split('/').pop() || 'remote';
+      const blob = await res.blob();
+      const ext = (name0.match(/\.(json|csv|md|markdown|txt|text)$/i) || [])[1] || (/json/.test(ctype) ? 'json' : /csv/.test(ctype) ? 'csv' : 'txt');
+      const text = await window.Importers.readText({ name: `remote.${ext}`, size: blob.size, arrayBuffer: () => blob.arrayBuffer() });
       if (/text\/html/.test(ctype) && !/\.(json|csv|md|txt)(\?|$)/i.test(url)) {
         throw new Error('that URL returned a web page, not data. Use "Save as reference link" for web pages.');
       }
@@ -722,7 +785,7 @@
       const format = /json/.test(ctype) ? 'json' : /csv/.test(ctype) ? 'csv' : undefined;
       const parsed = parse(text, { name, defaultType: $('#textImportType').value, format });
       parsed.forEach(p => { if (!p.url && parsed.length === 1) p.url = url; });
-      const r = addEntries(parsed);
+      const r = addEntries(parsed, { visibility: 'private' });
       refresh();
       logImport(`${url}: ${r.added} added, ${r.skipped} skipped`);
       toast(`${r.added} added from URL`);
@@ -750,6 +813,7 @@
     const type = $('#pasteType').value;
     if (!body.trim()) { toast('Nothing to import'); return; }
     try {
+      window.Importers.checkText(body);
       let r;
       if (type === 'auto') {
         const kind = window.Importers.detect(body, '');
@@ -759,7 +823,7 @@
         }
         r = importText(body, { defaultType: 'reference', format: kind });
       } else {
-        r = addEntries([{ type, title: title || body.trim().split('\n')[0].slice(0, 80), body, date: today() }]);
+        r = addEntries([{ type, title: title || body.trim().split('\n')[0].slice(0, 80), body, date: today() }], { visibility: 'private' });
         refresh();
       }
       logImport(`Pasted text: ${r.added} added, ${r.skipped} skipped`);
@@ -771,16 +835,85 @@
     }
   }
 
+  /* ---------- Published journal sync ----------
+     Runs on every visit. Entries that came from data/journal.json follow the live file: changed ones are
+     updated and removed ones disappear, unless this browser edited them, in which case the local copy wins
+     and is kept as a draft. Entries made in this browser are never touched. */
+  const HIDDEN_KEY = 'fitm.journal.hidden';   // published entries this browser deleted: not brought back
+  const hiddenIds = () => { try { const h = JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]'); return new Set(Array.isArray(h) ? h : []); } catch (_) { return new Set(); } };
+  function hideId(id) { const h = hiddenIds(); h.add(id); try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...h])); } catch (_) { /* full: it may come back */ } }
+  const SUPPORTED_JOURNAL_VERSION = 1;
+  const sig = e => JSON.stringify([e.type, e.title, e.date, e.body, e.outcome, e.tags, e.model, e.rating, e.url, e.category, e.source, e.messages || null]);
+  const untouched = e => e.origin === 'published' && (!e.pubUpdatedAt || e.updatedAt === e.pubUpdatedAt);
+
+  /** Merge a published journal into this browser. Pure apart from `entries`; returns counts. */
+  function syncJournal(data) {
+    if (!data || !Array.isArray(data.entries)) throw new Error('data/journal.json has no entries list');
+    if ((data.version || 1) > SUPPORTED_JOURNAL_VERSION) throw new Error(`data/journal.json is version ${data.version}; this page understands version ${SUPPORTED_JOURNAL_VERSION}. Reload to get the newer page`);
+    const hidden = hiddenIds();
+    const pub = new Map();
+    for (const raw of data.entries) {
+      if (!raw || typeof raw !== 'object' || !raw.id) continue;
+      const e = normalise({ ...raw, origin: 'published', visibility: 'public' });
+      e.pubUpdatedAt = e.updatedAt;
+      pub.set(e.id, e);
+    }
+    const c = { added: 0, updated: 0, removed: 0, kept: 0 };
+    const next = [];
+    for (const e of entries) {
+      const p = pub.get(e.id);
+      if (e.origin === 'published') {
+        if (!p) { if (untouched(e)) { c.removed++; continue; } next.push({ ...e, origin: undefined, pubUpdatedAt: undefined, visibility: 'draft' }); c.kept++; continue; }
+        if (untouched(e)) { if (sig(e) !== sig(p) || e.pubUpdatedAt !== p.pubUpdatedAt) { next.push(p); c.updated++; } else next.push(e); }
+        else { next.push(e); c.kept++; }
+        continue;
+      }
+      if (p) {
+        // Saved before sync tracking existed, or the owner's own copy of a published entry.
+        if (sig(e) === sig(p)) next.push({ ...e, origin: 'published', pubUpdatedAt: e.updatedAt, visibility: e.visibility || 'public' });
+        else if (!e.visibility && (e.updatedAt || '') < (p.updatedAt || '')) { next.push(p); c.updated++; }   // an old published copy: the site is newer
+        else next.push(e.visibility ? e : { ...e, visibility: 'public' });
+        continue;
+      }
+      next.push(e);
+    }
+    const have = new Set(next.map(e => e.id)), prints = new Set(next.map(fingerprint));
+    for (const p of pub.values()) {
+      if (have.has(p.id) || hidden.has(p.id) || prints.has(fingerprint(p))) continue;
+      next.push(p); c.added++;
+    }
+    const changed = c.added || c.updated || c.removed || next.some((e, i) => e !== entries[i]) || next.length !== entries.length;
+    return { next, counts: c, changed };
+  }
+
   async function loadPublished(silent) {
     try {
       const res = await fetch(PUBLISHED_URL, { cache: 'no-cache' });
       if (!res.ok) throw new Error(res.status === 404 ? 'no data/journal.json published yet' : `HTTP ${res.status}`);
-      const r = importText(await res.text(), { name: 'journal.json', origin: 'published' });
-      if (!silent || r.added) logImport(`Published data: ${r.added} added, ${r.skipped} already present`);
-      if (!silent) toast(`${r.added} added from published data`);
+      let data;
+      try { data = await res.json(); } catch (_) { throw new Error('data/journal.json is not valid JSON'); }
+      const before = entries;
+      const { next, counts: c, changed } = syncJournal(data);
+      if (changed) {
+        entries = next;
+        if (!save()) { entries = before; throw new Error('browser storage is full, so the published entries could not be saved'); }
+        refresh();
+      }
+      const msg = `Published data: ${c.added} added, ${c.updated} updated, ${c.removed} removed${c.kept ? `, ${c.kept} kept because you edited them here` : ''}`;
+      if (!silent || c.added || c.updated || c.removed) logImport(msg);
+      if (!silent) toast(msg.replace('Published data: ', ''));
     } catch (err) {
+      console.warn('Published journal not loaded:', err.message);
       if (!silent) { logImport(`Published data: ${err.message}`, false); toast('Could not load published data'); }
     }
+  }
+
+  /** After the owner publishes: these entries now match the live file, so later syncs treat them as published. */
+  function markPublished(ids) {
+    const set = new Set(ids);
+    entries.forEach(e => { if (set.has(e.id)) { e.visibility = 'public'; e.origin = 'published'; e.pubUpdatedAt = e.updatedAt; } });
+    save();
+    refresh();
   }
 
   /* ---------- Export ---------- */
@@ -842,7 +975,9 @@
 
   /* ---------- Events ---------- */
   function bind() {
-    $$('.tab').forEach(t => t.addEventListener('click', () => { $('#globalSearch').value = ''; show(t.dataset.view); }));
+    $$('.tab').forEach(t => t.addEventListener('click', () => { $('#globalSearch').value = ''; setMenu(false); show(t.dataset.view); }));
+    $('#menuBtn').addEventListener('click', () => setMenu(!$('#channelMenu').classList.contains('open')));
+    $('#allSectionsBtn').addEventListener('click', () => { show('dashboard'); setMenu(true); $('#channelMenu .tab').focus(); });
 
     document.addEventListener('click', ev => {
       const ct = ev.target.closest('[data-cat]');
@@ -876,7 +1011,8 @@
       }
       if (ev.key === 'Escape' && currentView !== 'room' && !document.querySelector('dialog[open]')) {
         if (ev.target.matches('input, textarea, select')) ev.target.blur();
-        else show('room');
+        else if ($('#channelMenu').classList.contains('open')) { setMenu(false); $('#menuBtn').focus(); }
+        else goRoom();
       }
       if ((ev.key === 'l' || ev.key === 'L') && currentView === 'room' && !typing) toggleLabels();
     });
@@ -898,8 +1034,8 @@
       $('#labelsBtn').textContent = on ? 'Hide labels (L)' : 'Show labels (L)';
     }
     $('#labelsBtn').addEventListener('click', toggleLabels);
-    $('#backBtn').addEventListener('click', () => show('room'));
-    $('#powerBtn').addEventListener('click', () => show('room'));
+    $('#backBtn').addEventListener('click', goRoom);
+    $('#powerBtn').addEventListener('click', goRoom);
 
     // Knobs: channel steps through the sections; picture cycles the CRT effects.
     let chRot = 0, fxRot = 0;
@@ -942,7 +1078,9 @@
     });
     $('#deleteEntryBtn').addEventListener('click', () => {
       if (!editingId || !confirm('Delete this entry? This cannot be undone (unless you have a backup).')) return;
-      if (window.Owner) window.Owner.noteDeleted(editingId);
+      const gone = entries.find(e => e.id === editingId);
+      if (window.Owner) window.Owner.noteDeleted(editingId, gone);   // with the live version it came from, for the publish check
+      if (gone) hideId(gone.id);   // a published copy must not come back on the next sync
       entries = entries.filter(e => e.id !== editingId);
       save();
       $('#editor').close();
@@ -983,19 +1121,26 @@
       toast('All local data erased');
     });
 
-    window.addEventListener('hashchange', () => {
+    // Typed or linked #addresses fire hashchange; Back/Forward through entries this page added fire popstate.
+    const route = () => {
       const v = location.hash.slice(1);
-      if (v && v !== currentView && (TYPES.includes(v) || EXTRA_VIEWS.includes(v) || ['dashboard', 'import', 'support', 'photo', 'shop', 'forum', 'youtube'].includes(v))) show(v);
+      if (v && v !== currentView && ROUTABLE.includes(v)) show(v);
       else if (!v && currentView !== 'room') show('room');
-    });
+    };
+    window.addEventListener('hashchange', route);
+    window.addEventListener('popstate', route);
     window.addEventListener('storage', ev => { if (ev.key === STORE_KEY) { entries = load(); refresh(); } });
   }
 
   /* ---------- Start ---------- */
+  // Links whose address comes from data files: they open in a new tab once the address is filled in.
+  $$('a[data-external]').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+  // Link-preview pictures that fail to load are removed (no inline onerror: the Content Security Policy forbids it).
+  document.addEventListener('error', ev => { if (ev.target instanceof HTMLImageElement && ev.target.matches('.card-thumb, .link-preview-img')) ev.target.remove(); }, true);
   bind();
   window.Support.init();
   window.Photo.init();
-  window.Owner.init({ getEntries: () => entries, toast, show });
+  window.Owner.init({ getEntries: () => entries, toast, show, markPublished });
   window.Shop.init({ toast, markdown });
   window.Forum.init({ markdown });
   window.QuickFill.init({ toast, change: toggleEditorFields });
@@ -1013,7 +1158,7 @@
     const room = $('#room'), scene = $('#scene');
     if (scene.offsetWidth > room.clientWidth) room.scrollLeft = scene.offsetWidth * 0.365 - room.clientWidth / 2;
   });
-  if (TYPES.includes(startView) || EXTRA_VIEWS.includes(startView) || ['import', 'dashboard', 'support', 'photo', 'shop', 'forum', 'youtube'].includes(startView)) show(startView);
-  // First visit with an empty journal: pull in published data if the site has any.
-  if (!entries.length && location.protocol !== 'file:') loadPublished(true);
+  if (ROUTABLE.includes(startView)) show(startView);
+  // Every visit: bring the published journal up to date without touching this browser's own entries.
+  if (location.protocol !== 'file:') loadPublished(true);
 })();

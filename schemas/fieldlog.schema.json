@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fieldlog.schema.json",
+  "title": "Field Log (data/fieldlog.json)",
+  "description": "Schema version 1. Privacy rule: place coordinates are rounded to 0.1 degree (about 10 km) and places carry numbers, never names or addresses.",
+  "type": "object",
+  "properties": {
+    "about": { "type": "string" },
+    "career": { "type": "object" },
+    "scout": { "type": "object" },
+    "days": { "type": "array", "items": { "type": "object", "required": ["date"], "properties": {
+      "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+      "deliveries": { "type": ["integer", "null"], "minimum": 0 },
+      "steps": { "type": ["integer", "null"], "minimum": 0 },
+      "driveMin": { "type": ["integer", "null"], "minimum": 0 },
+      "source": { "type": "string" } } } },
+    "places": { "type": "array", "items": { "type": "object", "required": ["id", "n", "lat", "lon"], "additionalProperties": false, "properties": {
+      "id": { "type": "string" },
+      "n": { "type": "integer", "minimum": 1 },
+      "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+      "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+      "state": { "type": "string", "maxLength": 40 },
+      "visits": { "type": "integer", "minimum": 0 },
+      "first": { "type": "string" },
+      "source": { "type": "string" } } } }
+  }
+}

@@ -30,9 +30,8 @@
   async function load() {
     if (location.protocol === 'file:') return;
     try {
-      const res = await fetch('data/links.json', { cache: 'no-cache' });
-      if (res.ok) {
-        const d = await res.json();
+      {
+        const d = await window.SiteData.fetchJson('data/links.json');
         channel = channelUrl(d.youtube);
         handle = (channel.match(/@[\w.-]+/) || [''])[0];
         videos = (Array.isArray(d.youtubeVideos) ? d.youtubeVideos : []).map(x => (typeof x === 'string' ? { url: x } : x || {}))
@@ -64,6 +63,7 @@
     f.src = `https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0&loop=1&playlist=${list}`;
     f.title = v.title || 'YouTube video'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     f.setAttribute('allowfullscreen', ''); f.referrerPolicy = 'strict-origin-when-cross-origin';
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox');
     $('#tubeScreen').innerHTML = ''; $('#tubeScreen').appendChild(f);
   }
   function presets() {

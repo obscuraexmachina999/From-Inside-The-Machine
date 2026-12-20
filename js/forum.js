@@ -7,6 +7,7 @@
   let md = s => `<p>${esc(s)}</p>`;
   let data = { engine: {}, boards: [], posts: [], events: [] };
   let board = null;
+  let failed = false;
 
   const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
   const dateLabel = v => (isDate(v) ? new Date(v + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
@@ -16,7 +17,7 @@
     if (location.protocol === 'file:') return;
     try {
       const res = await fetch('data/forum.json', { cache: 'no-cache' });
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const d = await res.json();
       data = {
         engine: d.engine && typeof d.engine === 'object' ? d.engine : {},
@@ -32,7 +33,8 @@
           date: e.date, title: String(e.title).slice(0, 140), where: String(e.where || '').slice(0, 140), note: String(e.note || '').slice(0, 2000),
         })).sort((a, b) => a.date.localeCompare(b.date)),
       };
-    } catch (e) { console.warn('Could not load data/forum.json', e); }
+      failed = false;
+    } catch (e) { failed = true; console.warn('Could not load data/forum.json', e); }
     if ($('#view-forum').classList.contains('active')) render();
   }
 
@@ -88,6 +90,7 @@
   }
 
   function render() {
+    if (failed && !data.boards.length) { $('#forumBody').innerHTML = '<p class="empty" role="status">The forum could not load. Check your connection, then reload the page.</p>'; return; }
     const b = board && data.boards.find(x => x.id === board);
     if (b) renderBoard(b); else renderBoards();
   }

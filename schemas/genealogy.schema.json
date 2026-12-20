@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "genealogy.schema.json",
+  "title": "Prompt engineering genealogy (data/genealogy.json)",
+  "description": "Schema version 1.",
+  "type": "object",
+  "required": ["lineage"],
+  "properties": {
+    "lineage": { "type": "array", "items": {
+      "type": "object",
+      "required": ["id", "name", "year", "family"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "year": { "type": "integer", "minimum": 1900, "maximum": 2100 },
+        "family": { "type": "string" },
+        "parents": { "type": "array", "items": { "type": "string" } },
+        "authors": { "type": "string" },
+        "paper": { "type": "string" },
+        "summary": { "type": "string" },
+        "url": { "type": "string" },
+        "practice": { "type": "boolean" },
+        "updatedAt": { "type": "string" }
+      }
+    } }
+  }
+}

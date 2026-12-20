@@ -6,12 +6,13 @@
   const fmt = n => (Number.isFinite(n) ? n.toLocaleString('en-US') : '—');
   let data = { cookbook: '', since: '', images: null, recipesMade: null, gear: [], recipes: [] };
   let tab = 'gear';
+  let failed = false;
 
   async function load() {
     if (location.protocol === 'file:') return;
     try {
       const res = await fetch('data/photo.json', { cache: 'no-cache' });
-      if (!res.ok) return;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const d = await res.json();
       data = {
         cookbook: (() => { try { const u = new URL(String(d.cookbook || '')); return u.protocol === 'https:' ? u.href : ''; } catch (e) { return ''; } })(),
@@ -21,7 +22,8 @@
         gear: (Array.isArray(d.gear) ? d.gear : []).filter(g => g && g.body).map(g => ({ brand: String(g.brand || ''), body: String(g.body), status: g.status === 'current' ? 'current' : 'sold', note: String(g.note || '') })),
         recipes: (Array.isArray(d.recipes) ? d.recipes : []).filter(r => r && r.name).map(r => ({ name: String(r.name), base: String(r.base || ''), note: String(r.note || ''), settings: r.settings && typeof r.settings === 'object' ? Object.entries(r.settings).map(([k, v]) => [String(k), String(v)]) : [] })),
       };
-    } catch (e) { console.warn('Could not load data/photo.json', e); }
+      failed = false;
+    } catch (e) { failed = true; console.warn('Could not load data/photo.json', e); }
     if ($('#view-photo').classList.contains('active')) render();
   }
 
@@ -34,7 +36,7 @@
 
   function renderGear() {
     const box = $('#photoGear');
-    if (!data.gear.length) { box.innerHTML = '<p class="empty">No gear listed yet.</p>'; return; }
+    if (!data.gear.length) { box.innerHTML = failed ? '<p class="empty" role="status">This section could not load. Check your connection, then reload the page.</p>' : '<p class="empty">No gear listed yet.</p>'; return; }
     box.innerHTML = `<ol class="gear-line">${data.gear.map((g, i) => `
       <li class="gear-item ${g.status}">
         <span class="gear-n">${i + 1}</span>
@@ -75,6 +77,9 @@
       const f = document.createElement('iframe');
       f.src = data.cookbook; f.title = 'The JPEG Alchemist Cookbook'; f.loading = 'lazy';
       f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      // The cookbook lives on the same github.io origin as this site. Without allow-same-origin it runs as an
+      // opaque origin, so it cannot read this site's storage (where owner mode keeps its token).
+      f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads');
       box.querySelector('.cookbook-frame').appendChild(f);
       box.dataset.src = data.cookbook;
       return;

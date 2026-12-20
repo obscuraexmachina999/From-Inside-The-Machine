@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "conspiracy.schema.json",
+  "title": "Encrypted conspiracy wall (data/conspiracy.json)",
+  "description": "Schema version 1. Each set is AES-GCM ciphertext; the signal word is public by design (it is the puzzle answer).",
+  "type": "object",
+  "required": ["sets"],
+  "properties": {
+    "about": { "type": "string" },
+    "updatedAt": { "type": "string" },
+    "sets": { "type": "array", "items": { "type": "object", "required": ["salt", "iv", "ct"], "properties": {
+      "salt": { "type": "string", "pattern": "^[A-Za-z0-9+/=]+$" },
+      "iv": { "type": "string", "pattern": "^[A-Za-z0-9+/=]+$" },
+      "ct": { "type": "string", "pattern": "^[A-Za-z0-9+/=]+$" },
+      "signal": { "type": "string" } } } }
+  }
+}

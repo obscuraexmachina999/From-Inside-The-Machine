@@ -1,0 +1,77 @@
+# Changelog
+
+Semantic versioning; see [docs/MAINTENANCE.md](docs/MAINTENANCE.md#versioning). The site stays
+`0.x` until the owner declares it production-ready.
+
+## 0.9.2: review edge cases (same branch, not yet on main)
+
+### Publishing
+- Unresolved conflicts stay protected across later publishes. After a publish, this browser's
+  record of the live version moves on only for items it actually holds as published, so stale
+  copies are never mistaken for deliberate edits.
+- Deleting a journal entry records the live version it came from. Removing a live entry that
+  changed since then is an unticked conflict and asks for confirmation. Older deletion records
+  without a version are treated the same way.
+- Regression tests for both, in `tests/browser/stale.test.js`.
+
+## 0.9.1: independent review fixes (same branch, not yet on main)
+
+### Publishing
+- Stale local copies can no longer overwrite newer live edits made before the review began.
+  Journal entries are checked against the live version they came from. Other pages are merged
+  item by item against the version this browser last published. Conflicts start unticked, and
+  replacing a newer live version asks for confirmation.
+- The review shows everything in full: whole entry text (the 4,000-character cut is gone), every
+  field as exact JSON, each whole file as it will be published next to the live one, and new shop
+  photos as pictures.
+- Regression tests in `tests/browser/stale.test.js`.
+
+## 0.9.0: pre-production remediation (branch `claude/remediation-preprod`, not yet on main)
+
+No new features. Full findings are in [docs/REMEDIATION-REPORT.md](docs/REMEDIATION-REPORT.md).
+
+### Security
+- Content Security Policy on every page; no inline scripts or event handlers left.
+- Embeds sandboxed; the cookbook frame no longer gets same-origin rights.
+- Owner token kept for the tab only by default, fine-grained tokens only, sent only to
+  `api.github.com`. Old remembered tokens are moved to the tab session.
+- `SECURITY.md` with reporting, controls, limitations and a leak procedure.
+
+### Publishing and data
+- Private / draft / public classes for journal entries. Imports arrive private; only public
+  entries are ever published, and the published schema enforces it.
+- A review dialog lists every change before a publish; one commit per publish; conflict check
+  instead of overwriting newer commits.
+- Visitors now follow edits and removals of published entries, while keeping their own edits.
+- Saves that fail (storage full) are reported and rolled back instead of silently lost.
+
+### Imports
+- Files are checked for type, signature (magic bytes), encoding and size before parsing. An image
+  renamed `.log` or `.txt`, base64 or data-URI blobs, binary and badly encoded files are refused
+  with a clear message. JSON and CSV syntax errors say where.
+
+### Navigation and accessibility
+- Browser Back returns to the room; a Back button and a Channels menu on the TV.
+- Focus moves into each section and back; visible focus everywhere; reduced motion respected;
+  "could not load" messages instead of blank sections.
+
+### Performance
+- Map outlines load only when the Field Log map is opened; one shared `links.json` request; the
+  room photo re-encoded (362 kB → 267 kB). Front page 1.05 MB → 0.86 MB.
+
+### Discoverability
+- Description, Open Graph tags, canonical link, `robots.txt`, `sitemap.xml`, a 404 page.
+
+### Store
+- Pay buttons for items without a shipping price say the amount is the item only.
+
+### Tests, CI and docs
+- Static checks, JSON Schemas for every data file, html-validate, and a Playwright browser suite
+  (no network, fake GitHub API, no payments). GitHub Actions runs them on every push.
+- Documentation in `docs/`, this changelog, `CONTRIBUTING.md`, `tools/set-site-url.js`.
+
+## Before 0.9.0
+
+Built feature by feature on `main` (pull requests #1 to #28): the room, journal, imports, stats,
+glossary, genealogy, Field Log, photography, music, YouTube, support, owner mode, the Bazaar, the
+forum and the hidden channels.

@@ -37,9 +37,8 @@
   async function load() {
     if (location.protocol === 'file:') { loaded = true; return; }
     try {
-      const res = await fetch('data/links.json', { cache: 'no-cache' });
-      if (res.ok) {
-        const d = await res.json();
+      {
+        const d = await window.SiteData.fetchJson('data/links.json');
         links = { substack: substackUrl(d.substack), kofi: kofiName(d.kofi) ? d.kofi.trim().replace(/\/$/, '') : '', kofiGoal: kofiGoal(d.kofiGoal), cashapp: cashApp(d.cashapp) };
       }
     } catch (e) { console.warn('Could not load data/links.json', e); }
@@ -56,6 +55,8 @@
     f.loading = 'lazy';
     f.height = String(height);
     f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    // Substack and Ko-fi need scripts, their own cookies and forms; payment windows open as pop-ups.
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');
     box.appendChild(f);
     box.dataset.src = src;
   }
