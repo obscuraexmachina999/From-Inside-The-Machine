@@ -77,3 +77,24 @@ test('performance: map outlines load only when the Field Log map is shown', asyn
   assert.deepStrictEqual(errors, [], errors.join(' | '));
   await ctx.close();
 });
+
+test('seo: metadata, robots, sitemap and the 404 page', async ({ browser, base }) => {
+  const ctx = await browser.newContext();
+  await isolate(ctx);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(base);
+  for (const sel of ['meta[name="description"]', 'link[rel="canonical"]', 'meta[property="og:image"]', 'meta[property="og:title"]', 'meta[name="twitter:card"]']) assert.ok(await page.$(sel), `${sel} missing`);
+  const canonical = await page.getAttribute('link[rel="canonical"]', 'href');
+  assert.strictEqual(await page.getAttribute('meta[property="og:url"]', 'content'), canonical);
+  const robots = await (await page.request.get(`${base}robots.txt`)).text();
+  assert.match(robots, /Sitemap: .*sitemap\.xml/);
+  const sitemap = await (await page.request.get(`${base}sitemap.xml`)).text();
+  assert.ok(sitemap.includes(`<loc>${canonical}</loc>`));
+  const res = await page.goto(`${base}the_users_room/no/such/page`);
+  assert.strictEqual(res.status(), 404);
+  assert.match(await page.textContent('h1'), /No signal/);
+  assert.ok(await page.evaluate(() => getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)'), '404 page has no styles');
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});

@@ -84,7 +84,10 @@ for (const f of htmlFiles) {
 }
 const css = read('css/styles.css');
 for (const m of css.matchAll(/url\(["']?([^"')]+)["']?\)/g)) if (!/^(data:|https?:|#)/.test(m[1])) assetRefs.push(['css/styles.css', path.join('css', m[1]).replace(/\\/g, '/')]);
-check('Every local file referenced by HTML and CSS exists', assetRefs.filter(([, p]) => !exists(path.normalize(p))).map(([f, p]) => `${f} → ${p}`));
+// Absolute paths (used by 404.html, which can be served at any depth) start with the site's path on its host.
+const sitePath = new URL((html.match(/<link rel="canonical" href="([^"]+)">/) || [, 'https://x/'])[1]).pathname;
+const local = p => (p.startsWith(sitePath) ? p.slice(sitePath.length) : p) || 'index.html';
+check('Every local file referenced by HTML and CSS exists', assetRefs.filter(([, p]) => !exists(path.normalize(local(p)))).map(([f, p]) => `${f} → ${p}`));
 
 const views = new Set([...html.matchAll(/id="view-([\w-]+)"/g)].map(m => m[1]).concat(['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'writing', 'all']));
 const hashLinks = [...html.matchAll(/href="#([\w-]*)"/g), ...jsText.matchAll(/href="#([\w-]+)"/g), ...jsText.matchAll(/href = '#([\w-]+)'/g)].map(m => m[1]).filter(Boolean);

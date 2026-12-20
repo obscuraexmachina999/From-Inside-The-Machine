@@ -10,6 +10,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 function start(port = 0) {
   const server = http.createServer((req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p.startsWith('/the_users_room/')) p = p.slice('/the_users_room'.length);   // the GitHub Pages project path
     if (p.endsWith('/')) p += 'index.html';
     const file = path.join(ROOT, path.normalize(p));
     if (!file.startsWith(ROOT) || /[\\/]\.(git|github)/.test(file)) { res.writeHead(403); res.end(); return; }
