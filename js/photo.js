@@ -75,6 +75,9 @@
       const f = document.createElement('iframe');
       f.src = data.cookbook; f.title = 'The JPEG Alchemist Cookbook'; f.loading = 'lazy';
       f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      // The cookbook lives on the same github.io origin as this site. Without allow-same-origin it runs as an
+      // opaque origin, so it cannot read this site's storage (where owner mode keeps its token).
+      f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads');
       box.querySelector('.cookbook-frame').appendChild(f);
       box.dataset.src = data.cookbook;
       return;

@@ -56,6 +56,8 @@
     f.loading = 'lazy';
     f.height = String(height);
     f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    // Substack and Ko-fi need scripts, their own cookies and forms; payment windows open as pop-ups.
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');
     box.appendChild(f);
     box.dataset.src = src;
   }

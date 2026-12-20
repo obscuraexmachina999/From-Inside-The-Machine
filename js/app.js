@@ -689,7 +689,7 @@
   function previewHtml(e, big) {
     const p = e.preview, url = safeUrl(e.url);
     if (!p || !url) return '';
-    const img = `<img class="${big ? 'link-preview-img' : 'card-thumb'}" src="${esc(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
+    const img = `<img class="${big ? 'link-preview-img' : 'card-thumb'}" src="${esc(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`;
     if (!big) return img;
     return `<a class="link-preview" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${img}<span class="lp-text">${p.title ? `<strong>${esc(p.title)}</strong>` : ''}<span class="muted">${esc(p.site || new URL(url).hostname)}</span></span></a>`;
   }
@@ -1099,6 +1099,8 @@
   }
 
   /* ---------- Start ---------- */
+  // Link-preview pictures that fail to load are removed (no inline onerror: the Content Security Policy forbids it).
+  document.addEventListener('error', ev => { if (ev.target instanceof HTMLImageElement && ev.target.matches('.card-thumb, .link-preview-img')) ev.target.remove(); }, true);
   bind();
   window.Support.init();
   window.Photo.init();

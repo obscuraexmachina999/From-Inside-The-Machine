@@ -64,6 +64,7 @@
     f.src = `https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0&loop=1&playlist=${list}`;
     f.title = v.title || 'YouTube video'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     f.setAttribute('allowfullscreen', ''); f.referrerPolicy = 'strict-origin-when-cross-origin';
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox');
     $('#tubeScreen').innerHTML = ''; $('#tubeScreen').appendChild(f);
   }
   function presets() {
