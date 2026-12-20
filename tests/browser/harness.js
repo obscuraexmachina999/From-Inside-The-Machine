@@ -22,3 +22,46 @@ function watchErrors(page) {
 }
 
 module.exports = { test, tests, assert, isolate, watchErrors };
+
+/* A fake GitHub API for owner-mode tests: no real credentials, no network. */
+function mockGitHub(initialFiles) {
+  const state = { head: 'c0', commits: { c0: { ...initialFiles } }, trees: {}, patches: [], failPatch: 0, log: [] };
+  let n = 0;
+  const json = (status, body) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  state.handler = route => {
+    const req = route.request(), url = new URL(req.url()), p = url.pathname, m = req.method();
+    state.log.push(`${m} ${p}`);
+    const auth = req.headers().authorization || '';
+    if (!/^Bearer github_pat_TEST/.test(auth)) return route.fulfill(json(401, { message: 'Bad credentials' }));
+    if (m === 'GET' && /\/repos\/[^/]+\/[^/]+$/.test(p)) return route.fulfill(json(200, { permissions: { push: true } }));
+    if (m === 'GET' && p.endsWith('/git/ref/heads/main')) return route.fulfill(json(200, { object: { sha: state.head } }));
+    const cm = p.match(/\/contents\/(.+)$/);
+    if (m === 'GET' && cm) {
+      const files = state.commits[url.searchParams.get('ref')] || state.commits[state.head];
+      const t = files[cm[1]];
+      return t == null ? route.fulfill(json(404, {})) : route.fulfill(json(200, { content: Buffer.from(t).toString('base64') }));
+    }
+    const gc = p.match(/\/git\/commits\/(\w+)$/);
+    if (m === 'GET' && gc) return route.fulfill(json(200, { sha: gc[1], tree: { sha: `t-${gc[1]}` } }));
+    if (m === 'POST' && p.endsWith('/git/blobs')) return route.fulfill(json(201, { sha: `b${++n}` }));
+    if (m === 'POST' && p.endsWith('/git/trees')) { const body = JSON.parse(req.postData()); const sha = `t${++n}`; state.trees[sha] = body; return route.fulfill(json(201, { sha })); }
+    if (m === 'POST' && p.endsWith('/git/commits')) {
+      const body = JSON.parse(req.postData()); const sha = `c${++n}`;
+      const files = { ...state.commits[body.parents[0]] };
+      for (const e of state.trees[body.tree].tree) if (e.content != null) files[e.path] = e.content;
+      state.commits[sha] = files; state.lastCommit = { sha, ...body, files };
+      return route.fulfill(json(201, { sha }));
+    }
+    if (m === 'PATCH' && p.endsWith('/git/refs/heads/main')) {
+      const body = JSON.parse(req.postData());
+      state.patches.push(body);
+      if (state.failPatch) { state.failPatch--; return route.fulfill(json(422, { message: 'Update is not a fast forward' })); }
+      state.head = body.sha; return route.fulfill(json(200, {}));
+    }
+    return route.fulfill(json(500, { message: `unmocked ${m} ${p}` }));
+  };
+  /** Someone else pushes a commit that changes these files. */
+  state.push = files => { const sha = `c${++n}`; state.commits[sha] = { ...state.commits[state.head], ...files }; state.head = sha; };
+  return state;
+}
+module.exports.mockGitHub = mockGitHub;

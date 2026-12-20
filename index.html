@@ -369,7 +369,7 @@
           <button class="btn primary" type="button" id="ownerPublishBtn">⇪ Publish to the live site</button>
           <button class="btn" type="button" id="ownerCheck">Check token</button>
         </div>
-        <details class="owner-details">
+        <details class="owner-details" id="ownerTokenBox">
           <summary>GitHub token</summary>
           <p class="muted" id="ownerTokenState"></p>
           <div class="row owner-row">
@@ -377,7 +377,8 @@
             <button class="btn" type="button" id="ownerSave">Save token</button>
             <button class="btn" type="button" id="ownerForget">Forget token</button>
           </div>
-          <p class="muted">Make one at github.com → Settings → Developer settings → Fine-grained tokens: repository access “Only select repositories” → the_users_room; permission “Contents: Read and write”. It is stored only in this browser.</p>
+          <label class="gate-check"><input type="checkbox" id="ownerRemember"> Remember on this device (otherwise it is forgotten when this tab closes; only tick this on a device nobody else uses)</label>
+          <p class="muted">Make one at github.com → Settings → Developer settings → Fine-grained tokens: repository access “Only select repositories” → the_users_room; permissions “Contents: Read and write” (Metadata: read-only is added automatically) and nothing else; expiry 90 days or less. Classic tokens are refused. The token is sent only to api.github.com.</p>
         </details>
         <details class="owner-details">
           <summary>Edit page settings (photography, support links)</summary>
@@ -670,6 +671,13 @@
       </label>
       <label class="field" data-for="log prompt">Outcome / lesson learned <textarea name="outcome" rows="3" placeholder="What worked, what didn't, what you'd change"></textarea></label>
       <label class="field">Tags <input type="text" name="tags" placeholder="comma, separated, tags"></label>
+      <label class="field owner-only">Visibility
+        <select name="visibility">
+          <option value="private">Private: stays in this browser, never published</option>
+          <option value="draft">Draft: not published yet</option>
+          <option value="public">Public: goes live the next time you publish</option>
+        </select>
+      </label>
       <datalist id="modelList"></datalist>
       <div class="row end">
         <button class="btn danger" type="button" id="deleteEntryBtn">Delete</button>
@@ -767,6 +775,18 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <dialog class="wide publish-review" id="publishReview" aria-labelledby="prTitle">
+    <form method="dialog">
+      <h2 id="prTitle">Review before publishing</h2>
+      <p class="hint">Everything ticked here becomes public on the live site about a minute after you publish. Untick anything you are not sure about: it stays in this browser.</p>
+      <div id="prBody"></div>
+      <div class="row end">
+        <button class="btn" type="submit" value="cancel">Cancel</button>
+        <button class="btn primary" type="button" id="prGo">Publish</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog class="term-dialog" id="termDialog" aria-label="Terminal">
     <div class="term-out" id="termOut" aria-live="polite"></div>

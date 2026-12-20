@@ -19,7 +19,7 @@ for (const [label, opts] of [['desktop', { viewport: { width: 1280, height: 800 
       await page.keyboard.press('Escape');
       await page.waitForSelector('#terminal', { state: 'hidden', timeout: 3000 });
     }
-    assert.deepStrictEqual(errors, []);
+    assert.deepStrictEqual(errors, [], 'page errors: ' + errors.join(' | '));
     await ctx.close();
   });
 
@@ -39,8 +39,8 @@ for (const [label, opts] of [['desktop', { viewport: { width: 1280, height: 800 
       const docOver = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (docOver > 2) wide.push(`${v} (page): ${docOver}px`);
     }
-    assert.deepStrictEqual(wide, []);
-    assert.deepStrictEqual(errors, []);
+    assert.deepStrictEqual(wide, [], 'overflow: ' + wide.join(', '));
+    assert.deepStrictEqual(errors, [], 'page errors: ' + errors.join(' | '));
     await ctx.close();
   });
 }
@@ -55,6 +55,6 @@ test('direct links open the right section', async ({ browser, base }) => {
     await page.reload();
     await page.waitForSelector(`#view-${view}.active`, { timeout: 3000 });
   }
-  assert.deepStrictEqual(errors, []);
+  assert.deepStrictEqual(errors, [], 'page errors: ' + errors.join(' | '));
   await ctx.close();
 });
