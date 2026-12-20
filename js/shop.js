@@ -17,6 +17,7 @@
   const owner = () => !!(window.Owner && window.Owner.isOn());
   const cashtag = v => (String(v || '').match(/^https:\/\/cash\.app\/\$([A-Za-z][A-Za-z0-9_]{0,19})\/?$/) || [])[1] || '';
   const paypalMe = v => (String(v || '').match(/^https:\/\/(?:www\.)?paypal\.me\/([A-Za-z0-9]{1,20})\/?$/) || [])[1] || '';
+  const stripeLink = v => { try { const u = new URL(String(v || '').trim()); return u.protocol === 'https:' && (u.hostname === 'buy.stripe.com' || u.hostname === 'checkout.stripe.com') ? u.href : ''; } catch (e) { return ''; } };
   const safeImg = v => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) || /^assets\/shop\/[\w.-]+\.jpg$/.test(v) ? v : '');
   function contactUrl(v) {
     const s = String(v || '').trim();
@@ -36,6 +37,7 @@
       description: String(p.description || '').slice(0, 4000),
       images: (Array.isArray(p.images) ? p.images : []).map(safeImg).filter(Boolean).slice(0, 8),
       soldOut: !!p.soldOut,
+      stripe: stripeLink(p.stripe),
     };
   }
   const products = () => (local ? local.products : published.products);
@@ -68,7 +70,8 @@
   function buyButtons(p) {
     if (p.soldOut) return '<span class="badge sold">Sold</span>';
     const out = [], ct = cashtag(settings.cashapp), pp = paypalMe(settings.paypal);
-    if (ct) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://cash.app/$${ct}/${p.price}">Pay ${money(p.price)} · Cash App</a>`);
+    if (p.stripe) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(p.stripe)}">Pay ${money(p.price)} · Card / Apple Pay</a>`);
+    if (ct) out.push(`<a class="btn${p.stripe ? '' : ' primary'}" target="_blank" rel="noopener noreferrer" href="https://cash.app/$${ct}/${p.price}">Pay ${money(p.price)} · Cash App</a>`);
     if (pp) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://paypal.me/${pp}/${p.price}USD">Pay ${money(p.price)} · PayPal</a>`);
     if (p.offers) out.push(`<button class="btn" type="button" data-offer="${esc(p.id)}">Make an offer</button>`);
     return out.join('');
@@ -112,7 +115,7 @@
         ${p.offers && !p.soldOut ? '<span class="listing-offer">or best offer</span>' : ''}
       </button>`).join('');
     const ct = cashtag(settings.cashapp);
-    $('#shopHow').innerHTML = `<strong>How buying works:</strong> tap Pay to open ${ct ? 'Cash App' : ''}${ct && paypalMe(settings.paypal) ? ' or ' : ''}${paypalMe(settings.paypal) ? 'PayPal' : ''} with the price filled in, and put the item's name in the payment note.
+    $('#shopHow').innerHTML = `<strong>How buying works:</strong> tap Pay by card for Stripe's secure checkout (card, Apple Pay, Google Pay) where an item offers it, or tap Pay to open ${ct ? 'Cash App' : ''}${ct && paypalMe(settings.paypal) ? ' or ' : ''}${paypalMe(settings.paypal) ? 'PayPal' : ''} with the price filled in and put the item's name in the payment note.
       Physical items: send your shipping address after paying. Digital items are sent to you after the payment comes through.
       Used items take offers: tap “Make an offer”. By buying you agree to the <a href="#forum" data-fineprint>shipping, returns, payment and terms policies</a>.${contactUrl(settings.contact) ? ` Questions: <a href="${esc(contactUrl(settings.contact))}" target="_blank" rel="noopener noreferrer">get in touch</a>.` : ''}`;
   }
@@ -150,7 +153,7 @@
     const f = $('#productForm');
     f.reset();
     f.name.value = p ? p.name : ''; f.kind.value = p ? p.kind : 'physical'; f.condition.value = p ? p.condition : 'new';
-    f.price.value = p ? p.price : ''; f.description.value = p ? p.description : ''; f.soldOut.checked = p ? p.soldOut : false;
+    f.price.value = p ? p.price : ''; f.description.value = p ? p.description : ''; f.soldOut.checked = p ? p.soldOut : false; f.stripe.value = p ? p.stripe : '';
     f.offers.checked = p ? p.offers : false;
     draftImages = p ? [...p.images] : [];
     $('#productDelete').hidden = !p;
@@ -185,7 +188,8 @@
   }
   function saveProduct() {
     const f = $('#productForm');
-    const p = norm({ id: editing || undefined, name: f.name.value.trim(), kind: f.kind.value, condition: f.condition.value, offers: f.offers.checked, price: f.price.value, description: f.description.value, soldOut: f.soldOut.checked, images: draftImages });
+    const p = norm({ id: editing || undefined, name: f.name.value.trim(), kind: f.kind.value, condition: f.condition.value, offers: f.offers.checked, price: f.price.value, description: f.description.value, soldOut: f.soldOut.checked, stripe: f.stripe.value, images: draftImages });
+    if (f.stripe.value.trim() && !p.stripe) { ctx.toast('That card link should start with https://buy.stripe.com/'); return; }
     if (!p) return;
     if (!local) local = { products: published.products.map(x => ({ ...x })), updatedAt: '' };
     const i = local.products.findIndex(x => x.id === p.id);
