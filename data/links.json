@@ -7,5 +7,10 @@
   "substackPage": "https://open.substack.com/pub/40mmtooclose",
   "tumblr": "https://www.tumblr.com/the-users-room",
   "youtube": "https://www.youtube.com/@thecompanyman85",
-  "youtubeVideos": []
+  "youtubeVideos": [
+    {
+      "url": "https://www.youtube.com/live/mBsE7Adyyms",
+      "title": "Live broadcast"
+    }
+  ]
 }
