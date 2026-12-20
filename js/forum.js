@@ -107,5 +107,9 @@
     load();
   }
 
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest('[data-fineprint]');
+    if (a) { board = 'fine-print'; if (location.hash === '#forum') { ev.preventDefault(); render(); } }
+  });
   window.Forum = { init, render, open };
 })();

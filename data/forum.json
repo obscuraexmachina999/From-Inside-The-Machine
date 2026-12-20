@@ -12,6 +12,13 @@
       "access": "owner"
     },
     {
+      "id": "fine-print",
+      "name": "The Fine Print",
+      "tag": "Legal",
+      "blurb": "Terms, privacy, shipping, returns, digital licences, disclaimers, copyright and accessibility. The boring stuff that keeps everyone honest.",
+      "access": "owner"
+    },
+    {
       "id": "panic-room",
       "name": "The Panic Room",
       "tag": "Recovery & self-help",
@@ -75,39 +82,7 @@
       "pinned": true,
       "date": "2026-12-19",
       "title": "Welcome to the forum",
-      "body": "The forum is being wired up. The boards are here and the house policies below are live. Threads open as soon as the discussion system is connected; this post will say when.\n\n**Coming soon:** open threads on every board, event listings, and the first items in YogiSix's Bizarre Bazaar."
-    },
-    {
-      "id": "data-policy",
-      "board": "announcements",
-      "pinned": true,
-      "date": "2026-12-19",
-      "title": "Data use policy",
-      "body": "**Short version: this site does not collect, sell or mine your data.**\n\n**What this site itself does**\n- No accounts, no cookies, no analytics, no ad trackers.\n- A few settings (lights, picture effect, whether you've read the Panic Room notice) are saved in *your own browser's* storage. They never leave your device.\n\n**Where someone else may see something**\n- **Hosting:** the site is served by GitHub Pages. GitHub may log visitor IP addresses for security, under GitHub's privacy statement.\n- **Embedded content:** the Substack sign-up box, Ko-fi, YouTube thumbnails, link preview images and the JPEG Alchemist Cookbook load from their own servers. Those services can see that you loaded them, under their own policies.\n- **Payments:** Cash App and PayPal handle payments. This site never sees your card or bank details.\n- **Offers and orders by email:** your email address, message and (for physical items) shipping address go to the shop inbox. They're used only to answer you and ship your order. Never sold, shared or added to a mailing list.\n- **Forum posts:** once threads open, posts are stored by the discussion provider under its policy, and anything you post is public.\n- **Newsletter:** signing up for the Substack is handled by Substack.\n\n**Your choices:** email the shop address any time to have your messages or order details deleted."
-    },
-    {
-      "id": "returns-physical",
-      "board": "announcements",
-      "pinned": true,
-      "date": "2026-12-19",
-      "title": "Return policy: physical goods",
-      "body": "- **Not as described or damaged in shipping?** Email within **14 days of delivery** with photos. You'll get a refund once the item comes back, and the shop covers return shipping.\n- **Changed your mind?** Returns are accepted within 14 days if the item comes back in the same condition. You cover return shipping.\n- **Used items** are sold as described in the listing, flaws included. Accepted offers on used items are final unless the item isn't as described.\n- Refunds go back through the same payment app you used."
-    },
-    {
-      "id": "no-returns-digital",
-      "board": "announcements",
-      "pinned": true,
-      "date": "2026-12-19",
-      "title": "Digital goods: all sales final",
-      "body": "- Digital items (files, presets, recipe packs, downloads) **can't be returned or refunded** once delivered, because a file can't be given back.\n- **Didn't arrive, or the file is broken?** Email the shop and it'll be fixed or re-sent.\n- Your purchase is a licence for **personal use**. Don't resell, re-upload or share the files."
-    },
-    {
-      "id": "copyright",
-      "board": "announcements",
-      "pinned": true,
-      "date": "2026-12-19",
-      "title": "Copyright & intellectual property",
-      "body": "- © 2026 YogiSix / A Millennial AI User's Room. The original writing, photography, film recipes, prompts, room design and shop products here belong to the operator.\n- **AI-assisted work** is protected to the extent the law allows. Purely machine-generated material may not be copyrightable everywhere, but the human-made selection, editing and writing around it is.\n- **Other people's work:** artist names, songs, album art, brands and product names belong to their owners. Reviews and commentary here are personal opinion and fair use.\n- **Sharing:** quoting a short piece with credit and a link back is welcome. Reposting whole works, reselling or commercial use needs permission first.\n- **Takedowns:** if you think something here uses your work unfairly, email the shop address and it'll be looked at quickly."
+      "body": "The forum is being wired up. The boards are here and readable; posting opens when the room moves to its own home on the web, and this post will say when.\n\n**The house policies** (terms, privacy, shipping, returns, digital licences, disclaimers, copyright, accessibility) live on **The Fine Print** board.\n\n**Coming soon:** open threads on every board, event listings, and the first items in YogiSix's Bizarre Bazaar."
     },
     {
       "id": "house-rules",
@@ -132,6 +107,86 @@
       "date": "2026-12-19",
       "title": "Panic Room rules",
       "body": "1. **Stay anonymous.** Use a handle. No full names, addresses, workplaces or face photos, yours or anyone else's.\n2. **Every path is welcome.** 12-step, SMART, medication-assisted treatment, harm reduction, faith, quitting cold: no shaming anyone's road.\n3. **No sourcing, selling or how-to-use information.** Harm-reduction *resources* are fine; instructions for using are not.\n4. **No glorifying.** War stories are fine when they're about getting through, not about the high.\n5. **Everything here is public.** Share only what you're okay with strangers reading.\n6. **If someone posts that they're in danger,** reply with the crisis numbers above and encourage them to call. Don't try to be their only lifeline.\n7. Posts that put anyone at risk get removed."
+    },
+    {
+      "id": "terms",
+      "board": "fine-print",
+      "pinned": true,
+      "date": "2026-12-20",
+      "title": "Terms of Use",
+      "body": "*Effective December 20, 2026.*\n\nThese terms cover your use of A Millennial AI User's Room, its forum and YogiSix's Bizarre Bazaar (together, \"the site\"), run by the site's operator (\"we\", \"us\"). By using the site you agree to them. If you don't agree, please don't use the site.\n\n**1. Who can use it.** The site is not meant for children under 13. You must be 18 or older (or have a parent or guardian's permission) to buy anything, and 18 or older to use The Panic Room.\n\n**2. What's here is opinion and entertainment.** Writing, reviews, AI experiments, stats and theories are personal opinion and creative work. They aren't professional, medical, legal, financial or technical advice. AI-generated material can be wrong. Use your own judgement.\n\n**3. Your posts.** When posting opens, you're responsible for what you post. You keep ownership of it, but you give us a free, worldwide licence to display, store and remove it on the site. Don't post anything you don't have the right to share. We may remove any post or account at any time, for any reason, including breaking the house rules.\n\n**4. Don't do these things:** break the law; harass, threaten or dox anyone; post other people's private information; sell or source drugs, weapons or anything illegal; spam or scam; impersonate anyone; upload malware; scrape, overload or try to break into the site.\n\n**5. Purchases.** Buying from the Bazaar is also covered by the Shipping, Returns, Digital Goods and Payments posts on this board. Prices, listings and availability can change at any time. If an item is listed at the wrong price or turns out to be unavailable, we can cancel the order and refund you in full.\n\n**6. Our content.** The site's original writing, photos, film recipes, prompts, design and products belong to the operator. See \"Copyright, IP & takedowns\".\n\n**7. Other sites.** Links and embeds (Substack, Ko-fi, Cash App, PayPal, YouTube, GitHub and others) go to services we don't control. Their own terms and privacy policies apply, and we aren't responsible for them.\n\n**8. No warranty.** The site and everything on it is provided **\"as is\" and \"as available\"**, without warranties of any kind, express or implied, including merchantability, fitness for a particular purpose and non-infringement, except where the law doesn't allow them to be excluded. We don't promise the site will always be up, error-free or secure.\n\n**9. Limit of liability.** To the fullest extent the law allows, we aren't liable for any indirect, incidental, special, consequential or punitive damages, or for lost profits, data or goodwill. Our total liability for any claim connected to the site or a purchase is limited to the greater of (a) what you paid us in the 12 months before the claim or (b) $50.\n\n**10. Indemnity.** If your posts, purchases or conduct on the site lead to a claim against us, you agree to cover the reasonable costs of that claim, including legal fees, to the extent the law allows.\n\n**11. Disputes.** If something goes wrong, email us first and give us 30 days to try to fix it. Most problems get solved that way. If not, either side may bring the dispute in small-claims court. These terms are governed by the laws of the U.S. state where the operator lives, without regard to conflict-of-law rules.\n\n**12. Changes.** We may update these terms. The effective date at the top will change, and continuing to use the site means you accept the update.\n\n**13. The rest.** If part of these terms can't be enforced, the rest still applies. Not enforcing a term isn't a waiver of it. These terms and the other posts on The Fine Print board are the whole agreement between you and us about the site.\n\n**Contact:** adhdhyper@outlook.com"
+    },
+    {
+      "id": "privacy",
+      "board": "fine-print",
+      "pinned": true,
+      "date": "2026-12-20",
+      "title": "Privacy Policy",
+      "body": "*Effective December 20, 2026.*\n\n**Short version: we don't sell your data, share it for advertising, or mine it. We collect as little as we can.**\n\n**What the site itself collects: nothing, by default.** No accounts, no cookies, no analytics, no ad trackers, no fingerprinting. A few settings (lights, picture effect, terminal progress, whether you've read the Panic Room notice) are saved in your own browser's local storage. They never leave your device, and clearing your browser data deletes them.\n\n**What we get only if you send it to us**\n- **Email** (offers, orders, questions, takedown requests): your email address, name if you give it, and what you write.\n- **Orders:** what you bought, the amount, the payment app's transaction note and, for physical items, your shipping name and address.\n\n**Why we use it:** only to answer you, fill and ship your order, handle returns or problems, keep the records the law requires (tax and sales records), and protect against fraud. **We don't add you to any mailing list** unless you sign up for the Substack yourself.\n\n**Who else sees it**\n- **Payment apps** (Cash App, PayPal) process payments under their own privacy policies. We never see or store your card or bank details.\n- **Shipping carriers** get your shipping name and address to deliver your order.\n- **Email provider:** messages are stored by our email provider.\n- **Hosting and embeds:** the site's host and embedded services (Substack, Ko-fi, YouTube thumbnails, link previews, the JPEG Alchemist Cookbook) load from their own servers and may log your IP address and browser details under their own policies.\n- **The law:** we'll share information only if legally required (for example, a valid court order).\n- We **never sell** personal information or share it for targeted advertising.\n\n**How long we keep it:** order and tax records for as long as tax law requires (generally up to 7 years); other emails for up to 2 years, or less if you ask us to delete them.\n\n**Your rights:** you can ask to see, correct or delete the information we have about you, or ask us to stop using it, by emailing us. We'll answer within 30 days. We won't treat you differently for asking. We may need to keep some records the law requires.\n\n**Health information.** The Panic Room is read-only for now and collects nothing. Before posting opens there, this policy will be updated with a separate consumer health data notice, and nothing about your health will be collected without your clear, separate consent. We will never sell health information.\n\n**Children.** The site isn't directed at children under 13, and we don't knowingly collect their information. If you think a child has sent us information, email us and we'll delete it.\n\n**Security.** We use reasonable measures to protect what we hold, but no method of storage or transmission is completely secure.\n\n**Changes.** We'll update the effective date when this policy changes, and post about big changes in Broadcast Tower.\n\n**Contact:** adhdhyper@outlook.com"
+    },
+    {
+      "id": "shipping",
+      "board": "fine-print",
+      "pinned": true,
+      "date": "2026-12-20",
+      "title": "Shipping Policy",
+      "body": "- **Where:** we ship within the United States only, for now.\n- **Processing:** physical orders ship within **5 business days** after payment and your shipping address both arrive. We'll email you tracking when it ships.\n- **Your address:** send your full shipping address by email after paying. We ship to the address you give us. If it's wrong or incomplete, re-shipping costs are yours.\n- **Shipping cost** is included in the listed price unless the listing says otherwise.\n- **Lost or stolen packages:** once the carrier marks a package delivered, it's out of our hands, but we'll help you file a claim with the carrier. If tracking shows the package never arrived, contact us within 30 days of the ship date and we'll work it out with the carrier, then refund or replace it.\n- **Damaged in transit:** see the Returns post: report it within 7 days of delivery with photos.\n- **Local pickup** may be offered in a listing. If so, the meet-up spot is public and agreed by email."
+    },
+    {
+      "id": "returns",
+      "board": "fine-print",
+      "pinned": true,
+      "date": "2026-12-20",
+      "title": "Returns & Refunds: physical goods",
+      "body": "- **Damaged or not as described:** email within **7 days of delivery** with photos. We'll refund you in full, including shipping, once the item is back, or replace it if we can. We cover return shipping in this case.\n- **New items, changed your mind:** return within **14 days of delivery**, unused and in the same condition and packaging. You pay return shipping, and the original shipping cost isn't refunded. Email us first so we can send the return address.\n- **Used and vintage items, and any accepted offer: final sale.** They're sold as described in the listing, flaws and photos included. The only exception is an item that's significantly not as described or arrives damaged.\n- **Refunds** go back through the same payment app, within 5 business days of the return arriving and being checked.\n- **Please don't file a payment dispute or chargeback before contacting us.** Most problems are fixed in a day. If a dispute is filed, we'll share tracking, photos and our messages with the payment app.\n- **Not returnable:** digital goods (see their post), items damaged by misuse after delivery, and items returned without contacting us first."
+    },
+    {
+      "id": "digital",
+      "board": "fine-print",
+      "pinned": true,
+      "date": "2026-12-20",
+      "title": "Digital Goods: delivery, licence & no refunds",
+      "body": "- **Delivery:** digital items (files, presets, film recipes, art, downloads) are emailed or sent as a download link within **48 hours** of payment.\n- **All sales final.** Because a file can't be given back, digital goods **can't be returned or refunded** once delivered. By buying, you agree to that.\n- **Exceptions:** if a file never arrives, won't open, or isn't what the listing described, email us within 14 days and we'll fix it, re-send it or refund you.\n- **Licence:** your purchase gives you a personal, non-exclusive, non-transferable licence to use the item yourself. You **may not** resell, share, re-upload, give away, include it in another product or claim it as your own. Commercial use needs written permission.\n- We keep the copyright. Breaking the licence ends it, and we may take action against unauthorised copies."
+    },
+    {
+      "id": "payments",
+      "board": "fine-print",
+      "pinned": true,
+      "date": "2026-12-20",
+      "title": "Payments, offers & donations",
+      "body": "- **How to pay:** each listing's Pay button opens Cash App (or PayPal, if offered) with the price filled in. Put the item's name in the payment note.\n- **Cash App payments have no buyer purchase protection.** You're relying on us and on these policies, which we stand behind. If you want payment-app buyer protection, ask for a PayPal Goods & Services invoice where available.\n- **Offers:** offers on used items are made by email. An offer is accepted only when we reply to accept it, and it's held for 24 hours for payment. Accepted offers are final sale (see Returns).\n- **Taxes:** prices may include, or have added, sales tax where the law requires.\n- **Donations** (Ko-fi, Cash App tips) are gifts to support the room. You don't get goods or services in exchange, they're **not tax-deductible**, and they aren't refundable except where the law requires.\n- **Fraud:** we may cancel any order that looks fraudulent and refund the payment."
+    },
+    {
+      "id": "novelty",
+      "board": "fine-print",
+      "pinned": true,
+      "date": "2026-12-20",
+      "title": "Relics, curiosities & \"cursed\" items: for entertainment only",
+      "body": "Some Bazaar listings are described as relics, cursed artifacts, magical items or objects of power. **That's storytelling.** These items are sold **as novelties, for entertainment purposes only.** We make no claim that any item has supernatural, magical, spiritual, healing or protective powers, and nothing is guaranteed to produce any effect. Buy them because they're strange and you like them."
+    },
+    {
+      "id": "disclaimers",
+      "board": "fine-print",
+      "pinned": true,
+      "date": "2026-12-20",
+      "title": "General disclaimers",
+      "body": "- **Not professional advice.** Nothing on this site, including the forum and The Panic Room, is medical, mental-health, addiction-treatment, legal, financial or technical advice. The Panic Room is peer support only. **In an emergency call 911**, or call or text **988**.\n- **AI content.** Much of the site is about AI. Outputs shown here can be inaccurate or made up. Check anything important yourself.\n- **Opinions.** Reviews and commentary are the operator's personal opinions. Artist, brand and product names belong to their owners and appear for identification and commentary only. No endorsement is implied.\n- **Theories.** Anything presented as a conspiracy, theory or rumour is satire and creative writing, not a statement of fact about any real person or organisation.\n- **Stats.** Personal stats (deliveries, distance, photos) are approximate and shared for fun."
+    },
+    {
+      "id": "copyright",
+      "board": "fine-print",
+      "pinned": true,
+      "date": "2026-12-20",
+      "title": "Copyright, IP & takedowns",
+      "body": "- © 2026 YogiSix / A Millennial AI User's Room. All rights reserved unless stated otherwise. That covers the original writing, photography, film recipes, prompts, room design and products.\n- **AI-assisted work** is protected to the extent the law allows. The human-made selection, editing, arrangement and writing around it is the operator's.\n- **Sharing:** quoting a short excerpt with credit and a link back is welcome. Reposting whole works, reselling or commercial use needs written permission.\n- **Other people's work:** song titles, album art, artist names, brands and trademarks belong to their owners. They appear here for commentary, review and identification.\n- **Takedown requests:** if you believe something here infringes your copyright or trademark, email adhdhyper@outlook.com with: what the work is, where it appears on the site, your contact details, a statement that you believe in good faith the use isn't authorised, and a statement that your notice is accurate and you're the owner or authorised to act for them. We'll review it and remove material that infringes, usually within 7 days. If your post was removed and you believe that was a mistake, reply with your explanation and we'll take another look."
+    },
+    {
+      "id": "accessibility",
+      "board": "fine-print",
+      "pinned": true,
+      "date": "2026-12-20",
+      "title": "Accessibility",
+      "body": "We want the room to work for everyone. The site is built with keyboard access, labels for screen readers, text alternatives for room objects and a setting to turn off the CRT picture effects (the Picture knob). Some parts, like the hidden puzzles and Morse code, are deliberately hard, but no purchase, policy or support information is hidden behind them.\n\n**Something not working for you?** Email adhdhyper@outlook.com, tell us what you were trying to do, and we'll fix it or get you the information another way, usually within 7 days."
     }
   ],
   "events": [],
