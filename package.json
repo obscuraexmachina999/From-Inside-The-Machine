@@ -6,10 +6,10 @@
   "scripts": {
     "test": "npm run test:static && npm run test:html && npm run test:browser",
     "test:static": "node tests/static-checks.js",
-    "test:unit": "node tests/unit.js",
     "test:html": "html-validate index.html 404.html",
     "test:browser": "node tests/browser/run.js",
-    "serve": "node tests/serve.js 8765"
+    "serve": "node tests/serve.js 8765",
+    "perf": "node tests/perf.js"
   },
   "devDependencies": {
     "html-validate": "9.7.2",
