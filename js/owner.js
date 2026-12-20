@@ -88,18 +88,34 @@
   /** A journal entry as it is published: local bookkeeping removed, and visibility left out because everything published is public. */
   function forPublish(e) { const { origin, pubUpdatedAt, visibility, ...rest } = e; return rest; }
 
-  /** Journal changes, one per entry, each of which the owner can untick. */
+  const stamp = x => (x && (x.updatedAt || x.createdAt)) || '';
+
+  /** Journal changes, one per entry, each of which the owner can untick.
+   *  An entry copied from the live site remembers which live version it came from (pubUpdatedAt). If the live
+   *  entry has changed or gone since then, this browser's copy is stale: an untouched copy is not offered at all,
+   *  and an edited one is offered as a conflict, unticked, so it can only replace the newer live version on purpose. */
   function journalChanges(local, remoteEntries, gone) {
     const remoteById = new Map(remoteEntries.filter(e => e && e.id).map(e => [e.id, e]));
     const out = [];
     for (const e of local) {
       const r = remoteById.get(e.id);
+      const tracked = e.origin === 'published' && !!e.pubUpdatedAt;
+      const edited = !tracked || e.updatedAt !== e.pubUpdatedAt;
+      const liveNewer = tracked
+        ? (r ? !!stamp(r) && stamp(r) !== e.pubUpdatedAt : true)
+        : !!(r && stamp(r) && e.updatedAt && stamp(r) > e.updatedAt);
       const vis = e.visibility || (r ? 'public' : 'draft');   // unclassified entries already on the site stay public
       if (vis === 'public') {
         const p = forPublish(e);
-        if (!r) out.push({ kind: 'add', id: e.id, entry: p });
-        else if (!same(r, p)) out.push({ kind: 'change', id: e.id, entry: p, before: r });
-      } else if (r) out.push({ kind: 'remove', id: e.id, before: r, why: vis });
+        if (!r) {
+          if (!tracked) out.push({ kind: 'add', id: e.id, entry: p });
+          else if (edited) out.push({ kind: 'add', id: e.id, entry: p, conflict: 'removed', base: e.pubUpdatedAt });
+          // An untouched copy of an entry taken off the live site is not brought back.
+        } else if (!same(r, p)) {
+          if (!edited) continue;   // an untouched copy has nothing of its own to publish: the live version stays
+          out.push({ kind: 'change', id: e.id, entry: p, before: r, ...(liveNewer ? { conflict: 'newer', base: tracked ? e.pubUpdatedAt : e.updatedAt } : {}) });
+        }
+      } else if (r) out.push({ kind: 'remove', id: e.id, before: r, why: vis, ...(liveNewer ? { conflict: 'newer', base: tracked ? e.pubUpdatedAt : e.updatedAt } : {}) });
     }
     for (const id of gone) if (remoteById.has(id) && !local.some(e => e.id === id)) out.push({ kind: 'remove', id, before: remoteById.get(id), why: 'deleted' });
     return out;
@@ -149,6 +165,61 @@
     return out.length ? out : ['settings changed'];
   }
 
+  /* ---------- stale copies of the other files ----------
+     For each file, this browser keeps the live version it last published or matched (its base). At review, every
+     item is compared three ways: changed only here → yours goes out; changed only on the live site → the live
+     version stays; changed in both → a conflict, where the live version stays unless the owner chooses to replace
+     it. Without a base, any difference counts as a conflict, because there is no way to tell which side is newer. */
+  const K_BASE = 'fitm.owner.base';
+  const bases = () => { try { const b = JSON.parse(localStorage.getItem(K_BASE) || '{}'); return b && typeof b === 'object' && !Array.isArray(b) ? b : {}; } catch (e) { return {}; } };
+  function setBase(path, txt) {
+    if (txt == null) return;
+    const b = bases(); b[path] = txt;
+    try { localStorage.setItem(K_BASE, JSON.stringify(b)); } catch (e) { /* storage full: the next review treats differences as conflicts */ }
+  }
+  const eq = (a, b) => same({ v: a }, { v: b });
+  const partKey = x => x && typeof x === 'object' && !Array.isArray(x) ? (x.id || x.date || x.term || x.name || x.title || x.signal || '') : '';
+  const partLabel = x => (x && (x.title || x.term || x.name || x.date || x.signal || x.id)) || '';
+  function keyedList(vals) {
+    const present = vals.filter(v => v !== undefined);
+    return present.length && present.every(v => Array.isArray(v) && v.every(x => partKey(x)) && new Set(v.map(partKey)).size === v.length);
+  }
+
+  /** Three-way comparison of base, live and local. `keep` leaves the live version of conflicts, `over` replaces them. */
+  function threeWay(base, remote, local) {
+    const hasBase = !!base;
+    const keep = {}, over = {}, conflicts = [], stale = [];
+    const decide = (b, r, l, label) => {
+      if (eq(l, r)) return [l, l];
+      if (hasBase && eq(l, b)) { stale.push(label); return [r, r]; }
+      if (hasBase && eq(r, b)) return [l, l];
+      conflicts.push(label); return [r, l];
+    };
+    const keys = [...new Set([...Object.keys(local || {}), ...Object.keys(remote || {}), ...Object.keys(base || {})])];
+    for (const k of keys) {
+      if (k === 'updatedAt') continue;
+      const [b, r, l] = [base, remote, local].map(o => (o ? o[k] : undefined));
+      if (keyedList([b, r, l])) {
+        const map = v => new Map((v || []).map(x => [partKey(x), x]));
+        const mb = map(b), mr = map(r), ml = map(l);
+        const ids = [...new Set([...ml.keys(), ...mr.keys()])];
+        keep[k] = []; over[k] = [];
+        for (const id of ids) {
+          const [a, c] = decide(mb.get(id), mr.get(id), ml.get(id), `${k}: ${partLabel(ml.get(id) || mr.get(id) || mb.get(id))}`);
+          if (a !== undefined) keep[k].push(a);
+          if (c !== undefined) over[k].push(c);
+        }
+      } else {
+        const [a, c] = decide(b, r, l, k);
+        if (a !== undefined) keep[k] = a;
+        if (c !== undefined) over[k] = c;
+      }
+    }
+    const lu = local && local.updatedAt, ru = remote && remote.updatedAt;
+    if (lu || ru) { over.updatedAt = lu || ru; keep.updatedAt = conflicts.length && ru ? ru : (lu || ru); }
+    return { keep, over, conflicts, stale };
+  }
+
   /* ---------- commit ---------- */
   /** One commit for all files, so the site redeploys once. Refuses to overwrite anything that changed on GitHub since `base`. */
   async function commit(files, message, images, base) {
@@ -178,13 +249,28 @@
   const busy = on => document.querySelectorAll('#ownerPanel button, #ownerPublish, #prGo').forEach(b => { b.disabled = on; });
   let review = null;
 
+  /** The readable part of an entry, in full. Every field is also shown as raw JSON (see `fullText`). */
   function entryPreview(e) {
     const bits = [e.date, e.type, e.model, e.url, (e.tags || []).join(', ')].filter(Boolean).map(esc).join(' · ');
     const body = [e.body, e.outcome && `Outcome: ${e.outcome}`].filter(Boolean).join('\n\n');
-    return `<div class="pr-meta">${bits}</div><pre class="pr-text">${esc(body.slice(0, 4000))}${body.length > 4000 ? '\n…' : ''}</pre>`;
+    return `<div class="pr-meta">${bits}</div><pre class="pr-text pr-full">${esc(body)}</pre>`;
   }
+  /** A collapsed block whose text is filled in only when opened, so long transcripts don't slow the dialog. */
+  const lazyBlock = (summary, ref) => `<details class="pr-raw"><summary>${summary}</summary><pre class="pr-text pr-full" data-pr-show="${ref}"></pre></details>`;
+  function fullText(ref) {
+    const [what, i, side] = ref.split(':');
+    if (what === 'entry') { const c = review.journal[+i]; return text(side === 'live' ? c.before : c.entry); }
+    const f = review.files[+i];
+    return side === 'live' ? (review.texts[f.path] || '(not on the live site yet)') : text(chosen(f));
+  }
+  const chosen = f => (f.overwrite ? f.over : f.keep);
   const KIND = { add: ['New on the site', 'pr-add'], change: ['Changed', 'pr-change'], remove: ['Taken off the site', 'pr-remove'] };
   const WHY = { private: 'marked private', draft: 'marked draft', deleted: 'deleted in this browser' };
+  const when = s => (s ? esc(String(s).replace('T', ' ').slice(0, 16)) : 'an unknown time');
+  function conflictNote(c) {
+    if (c.conflict === 'removed') return `<p class="pr-warn" role="note">⚠ This entry was taken off the live site after this browser's copy was made (${when(c.base)}). It stays off unless you tick it, which puts your version back.</p>`;
+    return `<p class="pr-warn" role="note">⚠ The live site has a newer version of this entry (updated ${when(stamp(c.before))}) than the one this browser's copy started from (${when(c.base)}). It is unticked so the newer version is not lost. Tick it only to replace the live version with yours.</p>`;
+  }
 
   function renderReview() {
     const { journal, files, images } = review;
@@ -192,16 +278,26 @@
     if (journal.length) {
       parts.push(`<h3>Journal entries (${journal.length})</h3><ul class="pr-list">${journal.map((c, i) => {
         const e = c.entry || c.before;
-        return `<li class="${KIND[c.kind][1]}"><label class="pr-pick"><input type="checkbox" data-pr-entry="${i}"${c.on ? ' checked' : ''}> <span class="pr-kind">${KIND[c.kind][0]}</span> <strong>${esc(e.title)}</strong>${c.why ? ` <span class="muted">(${esc(WHY[c.why] || c.why)})</span>` : ''}</label>
-          ${c.kind === 'remove' ? '' : `<details><summary>Show exactly what will be public</summary>${entryPreview(c.entry)}</details>`}</li>`;
+        return `<li class="${KIND[c.kind][1]}${c.conflict ? ' pr-conflict' : ''}"><label class="pr-pick"><input type="checkbox" data-pr-entry="${i}"${c.on ? ' checked' : ''}> <span class="pr-kind">${KIND[c.kind][0]}</span> <strong>${esc(e.title)}</strong>${c.why ? ` <span class="muted">(${esc(WHY[c.why] || c.why)})</span>` : ''}</label>
+          ${c.conflict ? conflictNote(c) : ''}
+          ${c.kind === 'remove' ? '' : `<details><summary>Show exactly what will be public</summary>${entryPreview(c.entry)}${lazyBlock('Every field, exactly as published', `entry:${i}`)}</details>`}
+          ${c.before ? lazyBlock('The version on the live site now', `entry:${i}:live`) : ''}</li>`;
       }).join('')}</ul>`);
     }
     if (files.length) {
-      parts.push(`<h3>Other pages (${files.length})</h3><ul class="pr-list">${files.map((f, i) => `<li><label class="pr-pick"><input type="checkbox" data-pr-file="${i}"${f.on ? ' checked' : ''}> <strong>${esc(f.path.replace('data/', ''))}</strong></label>
-        <details><summary>${f.items.length} item${f.items.length === 1 ? '' : 's'}</summary><ul class="pr-items">${f.items.slice(0, 200).map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></li>`).join('')}</ul>`);
+      parts.push(`<h3>Other pages (${files.length})</h3><ul class="pr-list">${files.map((f, i) => {
+        const items = itemDiff(f.remoteObj, chosen(f));
+        return `<li${f.conflicts.length ? ' class="pr-conflict"' : ''}><label class="pr-pick"><input type="checkbox" data-pr-file="${i}"${f.on ? ' checked' : ''}${f.publishable ? '' : ' disabled'}> <strong>${esc(f.path.replace('data/', ''))}</strong></label>
+        ${f.conflicts.length ? `<p class="pr-warn" role="note">⚠ ${f.hasBase ? 'Changed both here and on the live site since this browser last published it' : 'This browser has no record of the live version it started from, so it cannot tell which side is newer'}: ${f.conflicts.map(esc).join('; ')}. The live version of ${f.conflicts.length === 1 ? 'this item' : 'these items'} is kept.</p>
+          <label class="pr-pick pr-over"><input type="checkbox" data-pr-over="${i}"${f.overwrite ? ' checked' : ''}> Replace the live version of ${f.conflicts.length === 1 ? 'it' : `all ${f.conflicts.length}`} with this browser's</label>` : ''}
+        ${f.stale.length ? `<p class="muted">Newer on the live site, kept as it is there: ${f.stale.map(esc).join('; ')}.</p>` : ''}
+        <details><summary>${items.length} item${items.length === 1 ? '' : 's'}</summary><ul class="pr-items">${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
+        ${lazyBlock('The whole file, exactly as published', `file:${i}`)}
+        ${lazyBlock('The file on the live site now', `file:${i}:live`)}</li>`;
+      }).join('')}</ul>`);
     }
     const photos = Object.keys(images);
-    if (photos.length) parts.push(`<h3>Photos (${photos.length})</h3><p class="muted">${photos.map(p => esc(p.split('/').pop())).join(', ')}: sent only if shop.json is ticked.</p>`);
+    if (photos.length) parts.push(`<h3>Photos (${photos.length})</h3><p class="muted">Sent only if shop.json is ticked.</p><ul class="pr-photos">${photos.map(p => `<li><img src="data:image/jpeg;base64,${esc(images[p])}" alt=""><span>${esc(p.split('/').pop())}</span></li>`).join('')}</ul>`);
     $('#prBody').innerHTML = parts.join('');
     updateCount();
   }
@@ -220,14 +316,21 @@
       texts['data/journal.json'] = await remoteText('data/journal.json', sha);
       const remoteJournal = parseOrNull(texts['data/journal.json']) || { version: 1, entries: [] };
       const remoteEntries = Array.isArray(remoteJournal.entries) ? remoteJournal.entries : [];
-      const journal = journalChanges(ctx.getEntries(), remoteEntries, new Set(deleted())).map(c => ({ ...c, on: true }));
+      const journal = journalChanges(ctx.getEntries(), remoteEntries, new Set(deleted())).map(c => ({ ...c, on: !c.conflict }));
       const other = otherFiles();
       const files = [];
+      const known = bases();
       for (const [path, obj] of Object.entries(other.files)) {
         texts[path] = await remoteText(path, sha);
         const cur = parseOrNull(texts[path]);
         if (cur && cur.about && obj.about) obj.about = cur.about;
-        if (!cur || !same(cur, obj)) files.push({ path, obj, items: itemDiff(cur, obj), on: true });
+        if (cur && same(cur, obj)) { setBase(path, texts[path]); continue; }   // already matches: remember it as this browser's base
+        const base = parseOrNull(known[path]);
+        const t = cur ? threeWay(base, cur, obj) : { keep: obj, over: obj, conflicts: [], stale: [] };   // not on the live site yet: nothing to lose
+        const f = { path, keep: t.keep, over: t.over, conflicts: t.conflicts, stale: t.stale, hasBase: !!base, remoteObj: cur, overwrite: false };
+        f.publishable = !cur || !same(cur, t.keep);
+        f.on = f.publishable;
+        files.push(f);
       }
       if (!journal.length && !files.length) { status('Nothing to publish: the live site already matches this browser.'); return; }
       review = { sha, texts, remoteEntries, journal, files, images: other.images, after: other.after };
@@ -244,10 +347,12 @@
     const files = {};
     const pickedJournal = r.journal.filter(c => c.on);
     if (pickedJournal.length) files['data/journal.json'] = text(applyJournal(r.remoteEntries, r.journal));
-    r.files.filter(f => f.on).forEach(f => { files[f.path] = text(f.obj); });
+    r.files.filter(f => f.on).forEach(f => { files[f.path] = text(chosen(f)); });
     const images = files['data/shop.json'] ? r.images : {};
     const names = Object.keys(files);
     if (!names.length) return;
+    const replacing = pickedJournal.filter(c => c.conflict).length + r.files.filter(f => f.on && f.overwrite).reduce((n, f) => n + f.conflicts.length, 0);
+    if (replacing && !confirm(`${replacing} of the ticked items ${replacing === 1 ? 'is' : 'are'} newer on the live site than the copy in this browser. Publishing replaces ${replacing === 1 ? 'it' : 'them'} with this browser's version. Continue?`)) return;
     const nImg = Object.keys(images).length;
     const summary = names.map(n => n.replace('data/', '')).join(', ') + (nImg ? ` + ${nImg} photo${nImg > 1 ? 's' : ''}` : '');
     busy(true); status('Publishing…');
@@ -257,7 +362,9 @@
       const done = new Set(pickedJournal.filter(c => c.kind === 'remove').map(c => c.id));
       localStorage.setItem(K_DEL, JSON.stringify(deleted().filter(id => !done.has(id))));
       if (ctx.markPublished) ctx.markPublished(pickedJournal.filter(c => c.kind !== 'remove').map(c => c.id));
-      names.forEach(n => { if (r.after[n]) r.after[n](); });
+      names.filter(n => n !== 'data/journal.json').forEach(n => setBase(n, files[n]));   // the journal is checked per entry instead
+      // A file whose conflicts were left on the live version keeps this browser's draft, so nothing of it is lost.
+      names.forEach(n => { const f = r.files.find(x => x.path === n); if (r.after[n] && !(f && f.conflicts.length && !f.overwrite)) r.after[n](); });
       review = null;
       $('#publishReview').close();
       status(`Published (${sha.slice(0, 7)}). The live site updates in about a minute.`);
@@ -351,11 +458,24 @@
       if (!review) return;
       if (t.dataset.prEntry != null) review.journal[+t.dataset.prEntry].on = t.checked;
       if (t.dataset.prFile != null) review.files[+t.dataset.prFile].on = t.checked;
+      if (t.dataset.prOver != null) {
+        const f = review.files[+t.dataset.prOver];
+        f.overwrite = t.checked;
+        f.publishable = !f.remoteObj || !same(f.remoteObj, chosen(f));
+        f.on = f.publishable;
+        renderReview();
+        return;
+      }
       updateCount();
     });
+    // Fill a collapsed block with the complete text when it is opened ('toggle' does not bubble, so listen while capturing).
+    $('#prBody').addEventListener('toggle', ev => {
+      const pre = ev.target.open && ev.target.querySelector(':scope > [data-pr-show]');
+      if (pre && review) pre.textContent = fullText(pre.dataset.prShow);
+    }, true);
     $('#publishReview').addEventListener('close', () => { if (review) { review = null; status('Publishing cancelled. Nothing was sent.'); } });
     refresh();
   }
 
-  window.Owner = { init, noteDeleted, isOn, _test: { journalChanges, applyJournal, canon, itemDiff, TOKEN_RE } };
+  window.Owner = { init, noteDeleted, isOn, _test: { journalChanges, applyJournal, canon, itemDiff, threeWay, TOKEN_RE } };
 })();
