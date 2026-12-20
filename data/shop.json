@@ -2,6 +2,50 @@
   "name": "YogiSix's Bizarre Bazaar",
   "paypal": "",
   "contact": "mailto:adhdhyper@outlook.com",
-  "updatedAt": "",
-  "products": []
+  "updatedAt": "2026-12-20T01:28:46.525Z",
+  "products": [
+    {
+      "id": "pmxv3nomp",
+      "name": "Slam Dunks (HopMan 3000s)",
+      "kind": "physical",
+      "condition": "used",
+      "offers": true,
+      "price": 23.23,
+      "description": "These shoes will make you dunk like Shaq and shoot like Steph, and you’ll never get called for traveling because they magic shoes I found behind a 7/11, they were brand new but someone wore them until they turned out like them ones in the picture. They too big for my small ass feet.",
+      "images": [
+        "assets/shop/pmxv3nomp-mxv63nb0-0.jpg",
+        "assets/shop/pmxv3nomp-mxv63nb0-1.jpg"
+      ],
+      "soldOut": false
+    },
+    {
+      "id": "pmxv3h4k5",
+      "name": "Binoculars Of The Dead",
+      "kind": "physical",
+      "condition": "used",
+      "offers": true,
+      "price": 13.99,
+      "description": "My buddy came back from the Middle East with a pair of binoculars he’d found on a dead Taliban fighter. It was rumored that the man was killed while providing assistance to a sniper. During the night he lit a cigarette and got taken out by my buddies squad. They found these laying beside the guy. (Obviously I’m joking, the church gave me these as a kid) They can see through the veil though)",
+      "images": [
+        "assets/shop/pmxv3h4k5-mxv63nb0-0.jpg"
+      ],
+      "soldOut": false
+    },
+    {
+      "id": "pmxv359fs",
+      "name": "An old ass telephoto prime lens (untested) w/leather carrying bag",
+      "kind": "physical",
+      "condition": "used",
+      "offers": true,
+      "price": 80,
+      "description": "My father in law gave this to me and told me it held magic abilities to see into the future when deployed on a proper camera body. Buyer beware…I haven’t tested it so yeah, it needs to go. I don’t like seeing bad things happening and thats the gods honest truth. The future is what we make it…. (Obviously I’m joking…or am I? Buy and find out yourself, and I’m not refunding this one, you buy it you keep it)\n\n*real life details below*\n(Kalimar 500mm f/8 Manual Focus Telephoto Lens for Nikon F Mount, 81mm Filter)",
+      "images": [
+        "assets/shop/pmxv359fs-mxv63nb0-0.jpg",
+        "assets/shop/pmxv359fs-mxv63nb0-1.jpg",
+        "assets/shop/pmxv359fs-mxv63nb0-2.jpg",
+        "assets/shop/pmxv359fs-mxv63nb0-3.jpg"
+      ],
+      "soldOut": false
+    }
+  ]
 }
