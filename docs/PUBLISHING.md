@@ -51,13 +51,21 @@ Two checks keep an older copy in this browser from replacing newer work on the l
     warning, and with the live version available to read.
   - Entries taken off the live site are not brought back, unless this browser edited them (then
     they are a conflict too).
+  - Deleting an entry records the live version it came from. If the live entry changed after
+    that, removing it is a conflict: it stays on the site unless you tick it, after reading the
+    live version. Deletions recorded before versions were kept are treated the same way.
 - *Other pages:* this browser remembers the version of each file it last published or matched.
   Each item (a dataset, a term, a product, a day …) is compared three ways:
   - changed only here: your version goes out;
   - changed only on the live site: the live version stays;
   - changed in both places: the live version stays unless you tick **Replace the live version**.
   - A browser with no record yet treats every difference as a conflict.
-- Publishing anything that replaces a newer live version asks for confirmation first.
+  - After a publish, the record moves on only for items this browser holds exactly as published.
+    Anything left on the live version (a conflict you didn't replace, or a live change this
+    browser hasn't picked up) keeps its old record, so it is flagged the same way every time.
+- Unresolved conflicts never disappear because you published something else. They stay unticked
+  until you replace the live version or bring your copy in line.
+- Publishing anything that replaces or removes a newer live version asks for confirmation first.
 
 **During the review: did the live site change since the review opened?** Publish compares each
 file it is about to write with the version it read. If any of them changed, it stops and writes

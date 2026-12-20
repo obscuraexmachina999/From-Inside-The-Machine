@@ -3,6 +3,17 @@
 Semantic versioning; see [docs/MAINTENANCE.md](docs/MAINTENANCE.md#versioning). The site stays
 `0.x` until the owner declares it production-ready.
 
+## 0.9.2: review edge cases (same branch, not yet on main)
+
+### Publishing
+- Unresolved conflicts stay protected across later publishes. After a publish, this browser's
+  record of the live version moves on only for items it actually holds as published, so stale
+  copies are never mistaken for deliberate edits.
+- Deleting a journal entry records the live version it came from. Removing a live entry that
+  changed since then is an unticked conflict and asks for confirmation. Older deletion records
+  without a version are treated the same way.
+- Regression tests for both, in `tests/browser/stale.test.js`.
+
 ## 0.9.1: independent review fixes (same branch, not yet on main)
 
 ### Publishing

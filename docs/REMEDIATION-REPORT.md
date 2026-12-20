@@ -4,7 +4,7 @@
 | --- | --- |
 | Scope | The whole site as of `main` 66acbc0 (merge of PR #28) |
 | Branch | `claude/remediation-preprod` (not merged; awaiting independent review) |
-| Date | 2026-12-20 (round 2 after the independent review's conditional approval) |
+| Date | 2026-12-20 (round 3: edge cases from the review of `499ee69`) |
 | Rules followed | Feature freeze; no new dependencies at runtime; no content deleted; no DNS, domain or paid services; no real payments; no credentials printed or sent; nothing merged into `main` |
 
 ## Summary
@@ -45,6 +45,25 @@ Tests: `tests/browser/stale.test.js` (7 tests):
 - entries with no timestamps, and files not on the live site yet;
 - complete inspection of a 64,000-character entry, a 6,000-character transcript message, the
   whole shop file and a photo.
+
+## Round 3: edge cases from the review of `499ee69`
+
+The review confirmed R1 and R2, and found two edge cases. Both are fixed, with regression tests
+that fail on `499ee69` and pass now.
+
+| # | Finding | Sev. | Status | Change |
+| --- | --- | --- | --- | --- |
+| R3 | **A partial publish let the next publish overwrite newer live content.** After a publish that left a conflicting item on its live version, the base moved to the published file while this browser kept its stale copy, so the next review mistook that copy for a deliberate local change. Found while fixing it: items kept on the live version because only the live site changed had the same flaw | High | RESOLVED | After publishing, the base advances only for items whose local copy matches what was published (`rebase()`). Declined conflicts and live-only changes keep their old base, so every later review classifies them exactly as the first one did. Unresolved conflicts stay flagged, unticked and protected across any number of publishes. Journal conflicts already persisted (their recorded version is not moved until they are published); this is now tested |
+| R4 | **Journal deletion records kept only the entry id**, so a live entry changed after it was deleted here was removed without warning | High | RESOLVED | A deletion now records the live version the deleted copy came from (`{ id, base, tracked }` in `fitm.owner.deleted`). If the live entry changed since then, its removal is an unticked conflict with a warning and the live version to read, and removing it asks for confirmation. Records saved before this change (bare ids) have no version: they are treated as conflicts too. Declined deletions stay recorded, with their versions |
+
+Tests, also in `tests/browser/stale.test.js`:
+
+- a declined conflict and stale copies stay protected on the second and third publish;
+- the base logic over three consecutive publishes;
+- the second journal publish keeps its conflicts;
+- a remotely changed deletion is unticked, and so is a legacy record with no version;
+- a ticked deletion asks for confirmation, then removes;
+- the editor records the deleted entry's version.
 
 **Production-readiness:** see [the final section](#production-readiness). In short, the site is
 ready for continued public use at its current address once this branch is reviewed and merged.
@@ -168,7 +187,7 @@ Details in [COMMUNITY-AND-STORE.md](COMMUNITY-AND-STORE.md).
 
 | # | Finding | Sev. | Status | Change |
 | --- | --- | --- | --- | --- |
-| T1 | No tests | High | RESOLVED | 11 static checks, html-validate, 34 browser tests |
+| T1 | No tests | High | RESOLVED | 11 static checks, html-validate, 39 browser tests |
 | T2 | No CI | Medium | RESOLVED | `.github/workflows/validate.yml`; passing on this branch |
 | T3 | Tests must not need production credentials or make payments | | RESOLVED | All outside requests blocked; fake GitHub API with a fake token |
 | T4 | Only Chromium is tested | Low | UNRESOLVED | Firefox/WebKit runs are a cheap follow-up |
@@ -204,8 +223,10 @@ On `claude/remediation-preprod`, in order:
 8. `d37073c` CI: GitHub Actions validation on every push and pull request
 9. `031d372` Store: say when a payment covers the item only; storefront tests
 10. `13a0306` Docs: architecture, data schemas, publishing, backups, maintenance, domain move, community and store review, remediation report
-11. Publishing: stale local copies cannot overwrite newer live edits; the review shows everything in full (round 2, R1 and R2)
-12. Docs: round 2 in this report, the changelog and the publishing guide
+11. `34a4073` Publishing: stale local copies cannot overwrite newer live edits; the review shows everything in full (round 2, R1 and R2)
+12. `499ee69` Docs: round 2 in this report, the changelog and the publishing guide
+13. Publishing: unresolved conflicts survive later publishes; deletions keep the live version they removed (round 3, R3 and R4)
+14. Docs: round 3 in this report, the changelog and the publishing guide
 
 ## Files
 
@@ -238,8 +259,8 @@ On this branch, run locally and in a clean `npm ci` copy:
 | --- | --- |
 | Static checks | 11 / 11 pass |
 | html-validate (`index.html`, `404.html`) | pass |
-| Browser (Chromium, Playwright 1.63) | 34 / 34 pass |
-| GitHub Actions "Validate" | pass on every pushed commit through `13a0306`. A file cannot record the CI result of the commit that contains it, so the result for the round-2 commits is given with the review hand-off |
+| Browser (Chromium, Playwright 1.63) | 39 / 39 pass |
+| GitHub Actions "Validate" | pass on every pushed commit through `499ee69` (round 2). A file cannot record the CI result of the commit that contains it, so the result for the round-3 commits is given with the review hand-off |
 
 ## Before and after
 
@@ -252,7 +273,7 @@ The front page was measured with `tests/perf.js`, Chromium, cold cache.
 | Slow connection: full load | 17.2 s | 14.9 s |
 | Slow connection: DOMContentLoaded | 11.8 s | 14.9 s |
 | Console errors | 0 | 0 |
-| Tests | none | 11 static + 34 browser |
+| Tests | none | 11 static + 39 browser |
 | Inline event handlers | 1 (image `onerror`) | 0 |
 
 DOMContentLoaded got later on the slow profile, and that is a real regression:
@@ -273,6 +294,8 @@ DOMContentLoaded got later on the slow profile, and that is a real regression:
 - **Journal conflicts are settled by choosing.** A conflicting entry stays flagged until the
   owner replaces the live version or edits the local copy to match. There is no automatic merge
   inside a single entry.
+- **Old deletion records (R4).** Deletions made before round 3 carry no version, so they show as
+  conflicts until the owner ticks them (after reading the live entry) or restores the entry.
 
 1. Response headers (S7) need a CDN or a different host.
 2. Shop drafts and the local conspiracy wall are missing from backups (I6).
