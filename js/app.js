@@ -1078,8 +1078,8 @@
     });
     $('#deleteEntryBtn').addEventListener('click', () => {
       if (!editingId || !confirm('Delete this entry? This cannot be undone (unless you have a backup).')) return;
-      if (window.Owner) window.Owner.noteDeleted(editingId);
       const gone = entries.find(e => e.id === editingId);
+      if (window.Owner) window.Owner.noteDeleted(editingId, gone);   // with the live version it came from, for the publish check
       if (gone) hideId(gone.id);   // a published copy must not come back on the next sync
       entries = entries.filter(e => e.id !== editingId);
       save();

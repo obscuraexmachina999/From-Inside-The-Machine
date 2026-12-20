@@ -34,10 +34,17 @@
   /* Fine-grained tokens can be limited to one repository; classic tokens (ghp_) reach every repository the account can. */
   const TOKEN_RE = /^github_pat_[A-Za-z0-9_]{20,255}$/;
 
-  const deleted = () => { try { const d = JSON.parse(localStorage.getItem(K_DEL) || '[]'); return Array.isArray(d) ? d : []; } catch (e) { return []; } };
-  function noteDeleted(id) {
+  /* Entries deleted in this browser, to take off the live site at the next publish. Each record keeps the version
+   * the deleted copy came from, so a live entry changed since then is not removed without the owner choosing to:
+   * { id, base, tracked }. base is the live version the copy was taken from (tracked) or the copy's own last edit.
+   * Records saved before versions were kept are bare ids; their base is unknown. */
+  const delRecord = x => (typeof x === 'string' ? { id: x, base: '', tracked: false } : x && typeof x === 'object' && x.id ? { id: String(x.id), base: String(x.base || ''), tracked: !!x.tracked } : null);
+  const deleted = () => { try { const d = JSON.parse(localStorage.getItem(K_DEL) || '[]'); return Array.isArray(d) ? d.map(delRecord).filter(Boolean) : []; } catch (e) { return []; } };
+  function noteDeleted(id, entry) {
     if (!isOn() || !id) return;
-    const d = deleted(); if (!d.includes(id)) { d.push(id); localStorage.setItem(K_DEL, JSON.stringify(d)); }
+    const tracked = !!(entry && entry.origin === 'published' && entry.pubUpdatedAt);
+    const rec = { id, base: entry ? String(tracked ? entry.pubUpdatedAt : entry.updatedAt || '') : '', tracked };
+    localStorage.setItem(K_DEL, JSON.stringify([...deleted().filter(x => x.id !== id), rec]));
   }
 
   /* ---------- GitHub API ---------- */
@@ -117,7 +124,13 @@
         }
       } else if (r) out.push({ kind: 'remove', id: e.id, before: r, why: vis, ...(liveNewer ? { conflict: 'newer', base: tracked ? e.pubUpdatedAt : e.updatedAt } : {}) });
     }
-    for (const id of gone) if (remoteById.has(id) && !local.some(e => e.id === id)) out.push({ kind: 'remove', id, before: remoteById.get(id), why: 'deleted' });
+    for (const rec of [...gone].map(delRecord).filter(Boolean)) {
+      const r = remoteById.get(rec.id);
+      if (!r || local.some(e => e.id === rec.id)) continue;
+      // Changed on the live site since the deleted copy was taken? Without a recorded version there is no way to tell.
+      const changed = !rec.base ? 'unknown' : (stamp(r) && (rec.tracked ? stamp(r) !== rec.base : stamp(r) > rec.base)) ? 'newer' : '';
+      out.push({ kind: 'remove', id: rec.id, before: r, why: 'deleted', ...(changed ? { conflict: changed, base: rec.base } : {}) });
+    }
     return out;
   }
   function applyJournal(remoteEntries, changes) {
@@ -220,6 +233,29 @@
     return { keep, over, conflicts, stale };
   }
 
+  /** The base to keep after publishing. An item moves on to the published version only where this browser's copy
+   *  matches it. Where the live version was kept over a different local copy (a declined conflict, or a live-only
+   *  change this browser hasn't picked up yet), the old base stays, so the next review classifies it the same way
+   *  instead of mistaking the stale copy for a deliberate local change. */
+  function rebase(base, published, local) {
+    const out = {};
+    const keys = [...new Set([...Object.keys(published || {}), ...Object.keys(base || {})])];
+    for (const k of keys) {
+      if (k === 'updatedAt') continue;
+      const [b, p, l] = [base, published, local].map(o => (o ? o[k] : undefined));
+      if (keyedList([b, p, l])) {
+        const map = v => new Map((v || []).map(x => [partKey(x), x]));
+        const mb = map(b), mp = map(p), ml = map(l);
+        out[k] = [...new Set([...mp.keys(), ...mb.keys()])].map(id => (eq(mp.get(id), ml.get(id)) ? mp.get(id) : mb.get(id))).filter(v => v !== undefined);
+      } else {
+        const v = eq(p, l) ? p : b;
+        if (v !== undefined) out[k] = v;
+      }
+    }
+    if (published && published.updatedAt) out.updatedAt = published.updatedAt;
+    return out;
+  }
+
   /* ---------- commit ---------- */
   /** One commit for all files, so the site redeploys once. Refuses to overwrite anything that changed on GitHub since `base`. */
   async function commit(files, message, images, base) {
@@ -268,6 +304,8 @@
   const WHY = { private: 'marked private', draft: 'marked draft', deleted: 'deleted in this browser' };
   const when = s => (s ? esc(String(s).replace('T', ' ').slice(0, 16)) : 'an unknown time');
   function conflictNote(c) {
+    if (c.kind === 'remove' && c.conflict === 'unknown') return `<p class="pr-warn" role="note">⚠ This deletion was recorded before this browser kept versions, so it cannot tell whether the live entry changed after you deleted it. It stays on the site unless you tick it. Read the live version below first.</p>`;
+    if (c.kind === 'remove') return `<p class="pr-warn" role="note">⚠ The live entry was changed (updated ${when(stamp(c.before))}) after the copy you ${c.why === 'deleted' ? 'deleted' : `marked ${esc(c.why)}`} was taken (${when(c.base)}). It stays on the site unless you tick it, which takes the newer version off. Read it below first.</p>`;
     if (c.conflict === 'removed') return `<p class="pr-warn" role="note">⚠ This entry was taken off the live site after this browser's copy was made (${when(c.base)}). It stays off unless you tick it, which puts your version back.</p>`;
     return `<p class="pr-warn" role="note">⚠ The live site has a newer version of this entry (updated ${when(stamp(c.before))}) than the one this browser's copy started from (${when(c.base)}). It is unticked so the newer version is not lost. Tick it only to replace the live version with yours.</p>`;
   }
@@ -316,7 +354,7 @@
       texts['data/journal.json'] = await remoteText('data/journal.json', sha);
       const remoteJournal = parseOrNull(texts['data/journal.json']) || { version: 1, entries: [] };
       const remoteEntries = Array.isArray(remoteJournal.entries) ? remoteJournal.entries : [];
-      const journal = journalChanges(ctx.getEntries(), remoteEntries, new Set(deleted())).map(c => ({ ...c, on: !c.conflict }));
+      const journal = journalChanges(ctx.getEntries(), remoteEntries, deleted()).map(c => ({ ...c, on: !c.conflict }));
       const other = otherFiles();
       const files = [];
       const known = bases();
@@ -327,7 +365,7 @@
         if (cur && same(cur, obj)) { setBase(path, texts[path]); continue; }   // already matches: remember it as this browser's base
         const base = parseOrNull(known[path]);
         const t = cur ? threeWay(base, cur, obj) : { keep: obj, over: obj, conflicts: [], stale: [] };   // not on the live site yet: nothing to lose
-        const f = { path, keep: t.keep, over: t.over, conflicts: t.conflicts, stale: t.stale, hasBase: !!base, remoteObj: cur, overwrite: false };
+        const f = { path, keep: t.keep, over: t.over, conflicts: t.conflicts, stale: t.stale, hasBase: !!base, base, local: obj, remoteObj: cur, overwrite: false };
         f.publishable = !cur || !same(cur, t.keep);
         f.on = f.publishable;
         files.push(f);
@@ -352,7 +390,7 @@
     const names = Object.keys(files);
     if (!names.length) return;
     const replacing = pickedJournal.filter(c => c.conflict).length + r.files.filter(f => f.on && f.overwrite).reduce((n, f) => n + f.conflicts.length, 0);
-    if (replacing && !confirm(`${replacing} of the ticked items ${replacing === 1 ? 'is' : 'are'} newer on the live site than the copy in this browser. Publishing replaces ${replacing === 1 ? 'it' : 'them'} with this browser's version. Continue?`)) return;
+    if (replacing && !confirm(`${replacing} of the ticked items ${replacing === 1 ? 'is' : 'are'} newer on the live site than the copy in this browser. Publishing replaces or removes ${replacing === 1 ? 'it' : 'them'} using this browser's version. Continue?`)) return;
     const nImg = Object.keys(images).length;
     const summary = names.map(n => n.replace('data/', '')).join(', ') + (nImg ? ` + ${nImg} photo${nImg > 1 ? 's' : ''}` : '');
     busy(true); status('Publishing…');
@@ -360,9 +398,10 @@
       const sha = await commit(files, `Owner update: ${summary}`, images, { sha: r.sha, texts: r.texts });
       // Forget deletions that were published; keep the ones the owner unticked.
       const done = new Set(pickedJournal.filter(c => c.kind === 'remove').map(c => c.id));
-      localStorage.setItem(K_DEL, JSON.stringify(deleted().filter(id => !done.has(id))));
+      localStorage.setItem(K_DEL, JSON.stringify(deleted().filter(x => !done.has(x.id))));   // unticked deletions stay, with their versions
       if (ctx.markPublished) ctx.markPublished(pickedJournal.filter(c => c.kind !== 'remove').map(c => c.id));
-      names.filter(n => n !== 'data/journal.json').forEach(n => setBase(n, files[n]));   // the journal is checked per entry instead
+      // The journal is checked per entry instead. Other files: see rebase().
+      r.files.filter(f => f.on).forEach(f => setBase(f.path, text(rebase(f.base, chosen(f), f.local))));
       // A file whose conflicts were left on the live version keeps this browser's draft, so nothing of it is lost.
       names.forEach(n => { const f = r.files.find(x => x.path === n); if (r.after[n] && !(f && f.conflicts.length && !f.overwrite)) r.after[n](); });
       review = null;
@@ -477,5 +516,5 @@
     refresh();
   }
 
-  window.Owner = { init, noteDeleted, isOn, _test: { journalChanges, applyJournal, canon, itemDiff, threeWay, TOKEN_RE } };
+  window.Owner = { init, noteDeleted, isOn, _test: { journalChanges, applyJournal, canon, itemDiff, threeWay, rebase, TOKEN_RE } };
 })();

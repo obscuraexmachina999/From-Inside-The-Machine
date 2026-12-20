@@ -106,6 +106,14 @@ test('stale: journal copies older than the live site never overwrite it unless t
   assert.strictEqual(out[0].body, 'newer A from another device', 'the stale local edit replaced the newer live entry');
   assert.strictEqual(out[1].body, 'newer B from another device', 'the untouched stale copy replaced the newer live entry');
   assert.deepStrictEqual(dialogs, [], 'no overwrite was chosen, so no overwrite warning should appear');
+  // A second publish from the same browser still protects the newer live entries.
+  await openReview(page);
+  for (const t of ['Entry A', 'Entry G']) {
+    assert.strictEqual(await row(page, t).locator('.pr-warn').count(), 1, `${t}: the conflict did not survive the first publish`);
+    assert.strictEqual(await row(page, t).locator('input[data-pr-entry]').isChecked(), false);
+  }
+  const again = await page.$$eval('#prBody .pr-list > li .pr-pick strong', s => s.map(x => x.textContent));
+  assert.ok(!again.includes('Entry B') && !again.includes('Entry F'), 'stale copies were offered on the second publish');
   assert.deepStrictEqual(errors, [], errors.join(' | '));
   await ctx.close();
 });
@@ -164,8 +172,12 @@ test('stale: other pages merge item by item; live-only changes stay, conflicts k
   assert.strictEqual(out.get(g2.id).definition, 'Local edit 2', 'the local-only edit was lost');
   assert.strictEqual(out.get(g3.id).definition, 'Live edit 3', 'the conflicting live edit was overwritten without being chosen');
   assert.deepStrictEqual(dialogs, []);
-  const savedBase = await page.evaluate(() => JSON.parse(localStorage.getItem('fitm.owner.base'))['data/glossary.json']);
-  assert.strictEqual(savedBase, gh.lastCommit.files['data/glossary.json'], 'the base was not moved to what was published');
+  // The base moves on only where this browser's copy matches what was published.
+  const savedBase = new Map(JSON.parse(await page.evaluate(() => JSON.parse(localStorage.getItem('fitm.owner.base'))['data/glossary.json'])).glossary.map(t => [t.id, t]));
+  assert.strictEqual(savedBase.get(g2.id).definition, 'Local edit 2', 'the published local edit did not become the base');
+  assert.strictEqual(savedBase.get(g3.id).definition, g3.definition, 'a declined conflict moved the base, hiding the conflict next time');
+  assert.strictEqual(savedBase.get(g0.id).definition, g0.definition, 'a live-only change moved the base past the stale local copy');
+  assert.ok(savedBase.has(g1.id), 'a live-only deletion moved the base past the stale local copy');
   assert.deepStrictEqual(errors, [], errors.join(' | '));
   await ctx.close();
 });
@@ -258,6 +270,140 @@ test('stale: edge cases (no timestamps on the live entry, a file not on the live
   assert.strictEqual(await s.locator('input[data-pr-file]').isChecked(), true);
   const shown = JSON.parse(await readBlock(s.locator('details.pr-raw', { hasText: 'whole file' })));
   assert.ok(shown.datasets.length > 0, 'the new file would be published empty');
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+/* ---------- round 3: consecutive publishes and deletion records ---------- */
+const uncheckOthers = async (page, keep) => {
+  for (const el of await page.$$('#prBody input[data-pr-file]')) {
+    const name = await el.evaluate(x => x.closest('li').querySelector('strong').textContent);
+    if (name !== keep && await el.isChecked() && await el.isEnabled()) await el.uncheck();
+  }
+};
+
+test('stale: a declined conflict and stale copies stay protected on the next publish', async ({ browser, base }) => {
+  const { gh, storage } = glossaryCase();
+  const { ctx, page, errors, dialogs } = await ownerPage(browser, base, gh, { entries: [], pagesJournal: { version: 1, entries: [] }, storage });
+  // First publish: the local-only edit goes out, the conflict is left on the live version.
+  await openReview(page);
+  await uncheckOthers(page, 'glossary.json');
+  assert.match(await publishNow(page), /Published/);
+  const afterFirst = gh.lastCommit.files['data/glossary.json'];
+  const firstCount = gh.patches.length;
+  // Second publish from the same browser, whose copies of g0, g1 and g3 are still the old ones.
+  await openReview(page);
+  const g = row(page, 'glossary.json');
+  assert.strictEqual(await g.count(), 1, 'the unresolved conflict disappeared from the review');
+  assert.match(await g.locator('.pr-warn').textContent(), new RegExp(g3.term), 'the conflict is no longer flagged: the stale copy would now be treated as a deliberate edit');
+  assert.strictEqual(await g.locator('input[data-pr-file]').isChecked(), false, 'stale copies were offered for publishing');
+  assert.strictEqual(await g.locator('input[data-pr-file]').isDisabled(), true, 'with the conflict declined there must be nothing to publish in this file');
+  const kept = await g.locator('p.muted').first().textContent();
+  assert.ok(kept.includes(g0.term) && kept.includes(g1.term), 'live-only changes are no longer recognised as newer on the live site');
+  // A third attempt that publishes something else must leave the glossary alone.
+  const any = await page.$$('#prBody input[data-pr-file]:not([disabled])');
+  if (any.length) {
+    await uncheckOthers(page, '');
+    await any[0].check();
+    await publishNow(page);
+    assert.strictEqual(gh.lastCommit.files['data/glossary.json'] || afterFirst, afterFirst, 'the glossary was overwritten by a later publish');
+  }
+  const live = new Map(JSON.parse(gh.commits[gh.head]['data/glossary.json']).glossary.map(t => [t.id, t]));
+  assert.strictEqual(live.get(g3.id).definition, 'Live edit 3');
+  assert.strictEqual(live.get(g0.id).definition, 'Live edit 0');
+  assert.ok(!live.has(g1.id));
+  assert.ok(gh.patches.length >= firstCount);
+  assert.deepStrictEqual(dialogs, [], 'nothing was chosen to be replaced');
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+test('stale: the base keeps unresolved items however many times the owner publishes', async ({ browser, base }) => {
+  const gh = mockGitHub(repoFiles());
+  const { ctx, page, errors } = await ownerPage(browser, base, gh, { entries: [], pagesJournal: { version: 1, entries: [] } });
+  const r = await page.evaluate(() => {
+    const { threeWay, rebase } = window.Owner._test;
+    const item = (id, v) => ({ id, term: id, definition: v });
+    let base = { glossary: [item('a', 'a0'), item('b', 'b0'), item('c', 'c0')] };
+    const local = { glossary: [item('a', 'a-local'), item('b', 'b0'), item('c', 'c0'), item('d', 'd-new')] };
+    let live = { glossary: [item('a', 'a-live'), item('b', 'b-live')] };   // a: conflict, b: live-only edit, c: live-only deletion
+    const rounds = [];
+    for (let i = 0; i < 3; i++) {
+      const t = threeWay(base, live, local);
+      rounds.push({ conflicts: t.conflicts, stale: t.stale, published: t.keep.glossary.map(x => `${x.id}=${x.definition}`) });
+      live = t.keep;                       // publish with the conflict declined
+      base = rebase(base, t.keep, local);  // what this browser remembers afterwards
+    }
+    return rounds;
+  });
+  for (const [i, round] of r.entries()) {
+    assert.deepStrictEqual(round.conflicts, ['glossary: a'], `round ${i + 1}: the conflict was lost`);
+    assert.deepStrictEqual(round.published, ['a=a-live', 'b=b-live', 'd=d-new'], `round ${i + 1}: live content was overwritten or the new item dropped`);
+  }
+  assert.deepStrictEqual(r[1].stale.sort(), ['glossary: b', 'glossary: c'], 'live-only changes must stay recognised after a publish');
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+/* Journal deletions: live A was edited after this browser's copy (T0) was deleted; live B was not. */
+const delSite = { version: 1, entries: [{ ...A0, body: 'A edited elsewhere after the delete', updatedAt: T_LIVE }, B0, F0] };
+const delGh = () => { const files = repoFiles(); files['data/journal.json'] = JSON.stringify(delSite, null, 2) + '\n'; return mockGitHub(files); };
+const delStorage = {
+  'fitm.owner.deleted': JSON.stringify([{ id: 'ea', base: T0, tracked: true }, { id: 'eb', base: T0, tracked: true }, 'ef']),
+  'fitm.journal.hidden': JSON.stringify(['ea', 'eb', 'ef']),
+};
+
+test('deletions: removing a live entry changed since it was deleted here needs an explicit choice', async ({ browser, base }) => {
+  const gh = delGh();
+  const { ctx, page, errors, dialogs } = await ownerPage(browser, base, gh, { entries: [], pagesJournal: oldSite, storage: delStorage });
+  await openReview(page);
+  const a = row(page, 'Entry A'), b = row(page, 'Entry B'), f = row(page, 'Entry F');
+  assert.strictEqual(await b.locator('input[data-pr-entry]').isChecked(), true, 'an unchanged deleted entry should be ready to remove');
+  assert.strictEqual(await a.locator('input[data-pr-entry]').isChecked(), false, 'a remotely changed entry must not be removed by default');
+  assert.match(await a.locator('.pr-warn').textContent(), /changed .* after the copy you deleted/);
+  assert.match(await readBlock(a.locator('details.pr-raw', { hasText: 'live site now' })), /A edited elsewhere after the delete/);
+  assert.strictEqual(await f.locator('input[data-pr-entry]').isChecked(), false, 'a deletion with no recorded version must not remove by default');
+  assert.match(await f.locator('.pr-warn').textContent(), /cannot tell/);
+  assert.match(await publishNow(page), /Published/);
+  const out = JSON.parse(gh.lastCommit.files['data/journal.json']).entries;
+  assert.deepStrictEqual(out.map(e => e.id), ['ea', 'ef'], 'only the unchanged entry may be removed');
+  assert.deepStrictEqual(dialogs, []);
+  // The declined deletions stay recorded, with their versions, and are flagged again next time.
+  const left = await page.evaluate(() => JSON.parse(localStorage.getItem('fitm.owner.deleted')));
+  assert.deepStrictEqual(left.map(x => x.id).sort(), ['ea', 'ef']);
+  assert.strictEqual(left.find(x => x.id === 'ea').base, T0);
+  await openReview(page);
+  assert.strictEqual(await row(page, 'Entry A').locator('.pr-warn').count(), 1, 'the conflict did not survive the publish');
+  assert.strictEqual(await row(page, 'Entry A').locator('input[data-pr-entry]').isChecked(), false);
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+test('deletions: ticking a remotely changed entry asks, then removes it', async ({ browser, base }) => {
+  const gh = delGh();
+  const { ctx, page, errors, dialogs } = await ownerPage(browser, base, gh, { entries: [], pagesJournal: oldSite, storage: delStorage });
+  await openReview(page);
+  await row(page, 'Entry A').locator('input[data-pr-entry]').check();
+  assert.match(await publishNow(page), /Published/);
+  assert.strictEqual(dialogs.length, 1, 'removing a newer live entry must be confirmed');
+  assert.match(dialogs[0], /newer on the live site/);
+  assert.ok(!JSON.parse(gh.lastCommit.files['data/journal.json']).entries.some(e => e.id === 'ea'));
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+test('deletions: deleting an entry in the editor records the live version it came from', async ({ browser, base }) => {
+  const Z0 = entry('ez', 'Entry Z', 'on the live site');
+  const gh = mockGitHub(repoFiles());
+  const { ctx, page, errors } = await ownerPage(browser, base, gh, {
+    entries: [pub(Z0, { body: 'edited here', updatedAt: T_LOCAL })], pagesJournal: { version: 1, entries: [Z0] },
+  });
+  await page.goto(`${base}#log`);
+  await page.click('.card[data-open="ez"]');
+  await page.click('#viewerEdit');
+  await page.click('#deleteEntryBtn');
+  const rec = await page.evaluate(() => JSON.parse(localStorage.getItem('fitm.owner.deleted')).find(x => x.id === 'ez'));
+  assert.deepStrictEqual(rec, { id: 'ez', base: T0, tracked: true }, 'the editor did not record which live version was deleted');
   assert.deepStrictEqual(errors, [], errors.join(' | '));
   await ctx.close();
 });
