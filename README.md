@@ -68,10 +68,16 @@ Re-importing the same data skips duplicates.
 ## Where data is stored
 
 Entries are saved in your browser's `localStorage`, so they stay on that device and browser.
-Use **Download JSON backup** regularly (it includes stats, glossary and genealogy). To publish your journal with the site, commit the
-backup as `data/journal.json`: a visitor with an empty journal loads it automatically, and
-**Load published data** merges it in on demand. The included `data/journal.json` holds three
-example entries and `data/stats.json` two example datasets; replace them with your own.
+Use **Download JSON backup** regularly (it includes stats, glossary, genealogy and the Field Log).
+Shop drafts and the local conspiracy wall are not in the backup yet; publish them to keep them.
+See [docs/BACKUP-AND-RECOVERY.md](docs/BACKUP-AND-RECOVERY.md).
+
+## Publishing
+
+Entries are **private**, **draft** or **public**. Imports arrive private, and only public entries
+are ever published. The owner publishes from the site itself in owner mode (a fine-grained
+GitHub token, a review of every change, one commit per publish, no overwriting newer commits).
+Visitors load the published files on every visit. See [docs/PUBLISHING.md](docs/PUBLISHING.md).
 
 Fonts are in `fonts/` (open licensed, see `fonts/README.md`).
 
@@ -79,4 +85,21 @@ Fonts are in `fonts/` (open licensed, see `fonts/README.md`).
 
 - **Locally:** run `python3 -m http.server` in this folder and open <http://localhost:8000>.
   Opening `index.html` directly also works, but published data can't load from `file://`.
-- **Online:** enable GitHub Pages (Settings → Pages → deploy from a branch, root folder).
+  `npm run serve` starts a local server on port 8765.
+- **Tests:** `npm ci`, then `npm test` (static checks, HTML validation, browser tests). The same
+  checks run on GitHub Actions for every push.
+- **Online:** GitHub Pages deploys `main` (Settings → Pages → deploy from a branch, root folder).
+
+## Documentation
+
+| | |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces fit, storage keys |
+| [docs/DATA-SCHEMA.md](docs/DATA-SCHEMA.md) | Data files and their schemas |
+| [docs/PUBLISHING.md](docs/PUBLISHING.md) | Visibility, owner mode, conflicts |
+| [docs/BACKUP-AND-RECOVERY.md](docs/BACKUP-AND-RECOVERY.md) | Backups, restores, rollback |
+| [docs/MAINTENANCE.md](docs/MAINTENANCE.md) | Checks, deployment, versions, outside services, licences |
+| [docs/DOMAIN-MIGRATION.md](docs/DOMAIN-MIGRATION.md) | Moving to a custom domain (not done) |
+| [docs/COMMUNITY-AND-STORE.md](docs/COMMUNITY-AND-STORE.md) | Forum, Panic Room and Bazaar review |
+| [docs/REMEDIATION-REPORT.md](docs/REMEDIATION-REPORT.md) | Pre-production audit and remediation |
+| [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md) | |

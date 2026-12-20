@@ -1,0 +1,54 @@
+# Changelog
+
+Semantic versioning; see [docs/MAINTENANCE.md](docs/MAINTENANCE.md#versioning). The site stays
+`0.x` until the owner declares it production-ready.
+
+## 0.9.0: pre-production remediation (branch `claude/remediation-preprod`, not yet on main)
+
+No new features. Full findings are in [docs/REMEDIATION-REPORT.md](docs/REMEDIATION-REPORT.md).
+
+### Security
+- Content Security Policy on every page; no inline scripts or event handlers left.
+- Embeds sandboxed; the cookbook frame no longer gets same-origin rights.
+- Owner token kept for the tab only by default, fine-grained tokens only, sent only to
+  `api.github.com`. Old remembered tokens are moved to the tab session.
+- `SECURITY.md` with reporting, controls, limitations and a leak procedure.
+
+### Publishing and data
+- Private / draft / public classes for journal entries. Imports arrive private; only public
+  entries are ever published, and the published schema enforces it.
+- A review dialog lists every change before a publish; one commit per publish; conflict check
+  instead of overwriting newer commits.
+- Visitors now follow edits and removals of published entries, while keeping their own edits.
+- Saves that fail (storage full) are reported and rolled back instead of silently lost.
+
+### Imports
+- Files are checked for type, signature (magic bytes), encoding and size before parsing. An image
+  renamed `.log` or `.txt`, base64 or data-URI blobs, binary and badly encoded files are refused
+  with a clear message. JSON and CSV syntax errors say where.
+
+### Navigation and accessibility
+- Browser Back returns to the room; a Back button and a Channels menu on the TV.
+- Focus moves into each section and back; visible focus everywhere; reduced motion respected;
+  "could not load" messages instead of blank sections.
+
+### Performance
+- Map outlines load only when the Field Log map is opened; one shared `links.json` request; the
+  room photo re-encoded (362 kB → 267 kB). Front page 1.05 MB → 0.86 MB.
+
+### Discoverability
+- Description, Open Graph tags, canonical link, `robots.txt`, `sitemap.xml`, a 404 page.
+
+### Store
+- Pay buttons for items without a shipping price say the amount is the item only.
+
+### Tests, CI and docs
+- Static checks, JSON Schemas for every data file, html-validate, and a Playwright browser suite
+  (no network, fake GitHub API, no payments). GitHub Actions runs them on every push.
+- Documentation in `docs/`, this changelog, `CONTRIBUTING.md`, `tools/set-site-url.js`.
+
+## Before 0.9.0
+
+Built feature by feature on `main` (pull requests #1 to #28): the room, journal, imports, stats,
+glossary, genealogy, Field Log, photography, music, YouTube, support, owner mode, the Bazaar, the
+forum and the hidden channels.
