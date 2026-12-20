@@ -213,6 +213,83 @@
     }];
   }
 
+  /* ---------- File checks ----------
+     Everything imported is checked before it is parsed: allowed extension, size, binary signatures,
+     text encoding and encoded (base64) payloads. A JPEG renamed to .txt or .log is refused. */
+  const TEXT_EXTENSIONS = ['json', 'csv', 'md', 'markdown', 'txt', 'text'];
+  /* Browsers give a site about 5 MB of storage, shared by everything it saves. A bigger file could never be kept. */
+  const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+  const SIGNATURES = [
+    ['JPEG image', [0xFF, 0xD8, 0xFF]], ['PNG image', [0x89, 0x50, 0x4E, 0x47]], ['GIF image', [0x47, 0x49, 0x46, 0x38]],
+    ['PDF document', [0x25, 0x50, 0x44, 0x46]], ['ZIP archive (or a Word/Excel file)', [0x50, 0x4B, 0x03, 0x04]], ['gzip archive', [0x1F, 0x8B]],
+    ['WebP/WAV/AVI file', [0x52, 0x49, 0x46, 0x46]], ['executable', [0x4D, 0x5A]], ['ELF executable', [0x7F, 0x45, 0x4C, 0x46]],
+    ['7-Zip archive', [0x37, 0x7A, 0xBC, 0xAF]], ['RAR archive', [0x52, 0x61, 0x72, 0x21]], ['SQLite database', [0x53, 0x51, 0x4C, 0x69, 0x74, 0x65]],
+    ['MP3 audio', [0x49, 0x44, 0x33]], ['Ogg media', [0x4F, 0x67, 0x67, 0x53]], ['BMP image', [0x42, 0x4D]], ['TIFF image', [0x49, 0x49, 0x2A, 0x00]], ['TIFF image', [0x4D, 0x4D, 0x00, 0x2A]],
+  ];
+  const ENCODED = [['JPEG image', '/9j/'], ['PNG image', 'iVBORw0KGgo'], ['GIF image', 'R0lGOD'], ['PDF document', 'JVBERi0'], ['ZIP archive', 'UEsDB'], ['WebP image', 'UklGR']];
+
+  class ImportError extends Error {}
+  const extOf = name => (((name || '').match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
+
+  function sniffBinary(bytes) {
+    for (const [what, sig] of SIGNATURES) if (sig.every((b, i) => bytes[i] === b)) return what;
+    if (bytes.length >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) return 'HEIC/MP4 media file';
+    const head = bytes.subarray(0, 8192);
+    if (head.includes(0) && !(head[0] === 0xFF && head[1] === 0xFE) && !(head[0] === 0xFE && head[1] === 0xFF)) return 'binary file';
+    return '';
+  }
+
+  function decodeText(bytes) {
+    if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+    if (bytes[0] === 0xFE && bytes[1] === 0xFF) return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, ''); }
+    catch (_) { throw new ImportError('the file is not UTF-8 text. Save it as UTF-8 (most editors offer this under "Save as") and try again'); }
+  }
+
+  /** Refuse text that is really an encoded file or full of control characters. Also used for pasted text. */
+  function checkText(text) {
+    const t = text.trim();
+    const uri = t.match(/^data:([\w.+/-]+)?(;[\w-]+=[\w-]+)*;base64,/i);
+    if (uri) throw new ImportError(`this is an encoded file (${uri[1] || 'binary data'}), not text`);
+    for (const [what, prefix] of ENCODED) if (t.startsWith(prefix) && /^[A-Za-z0-9+/=\s]+$/.test(t.slice(0, 4096))) throw new ImportError(`this is an encoded ${what} (base64), not text`);
+    const compact = t.replace(/\s+/g, '');
+    if (compact.length > 2048 && /^[A-Za-z0-9+/]+={0,2}$/.test(compact) && !/\s/.test(t.slice(0, 200)) ) throw new ImportError('this looks like an encoded file (one long block of base64), not text');
+    const sample = t.slice(0, 20000);
+    const ctrl = (sample.match(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g) || []).length;
+    if (ctrl > Math.max(4, sample.length * 0.01)) throw new ImportError('this file is full of control characters, so it is probably not text');
+    const bad = (sample.match(/\uFFFD/g) || []).length;
+    if (bad > Math.max(4, sample.length * 0.01)) throw new ImportError('this text has broken characters; save it as UTF-8 and try again');
+    return text;
+  }
+
+  /** Read and check an uploaded File (or anything with name, size and arrayBuffer()). Returns its text. */
+  async function readText(file, { extensions = TEXT_EXTENSIONS, maxBytes = MAX_IMPORT_BYTES } = {}) {
+    const ext = extOf(file.name);
+    if (!ext || !extensions.includes(ext)) throw new ImportError(`${ext ? `.${ext}` : 'files without an extension'} can't be imported here. Use ${extensions.map(e => '.' + e).join(', ')}`);
+    if (file.size === 0) throw new ImportError('the file is empty');
+    if (file.size > maxBytes) throw new ImportError(`the file is ${(file.size / 1048576).toFixed(1)} MB; the limit is ${(maxBytes / 1048576).toFixed(0)} MB, because browsers keep only about 5 MB per site. Split it into smaller files`);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const binary = sniffBinary(bytes);
+    if (binary) throw new ImportError(`this is a ${binary} with a .${ext} name, not text`);
+    return checkText(decodeText(bytes));
+  }
+
+  /** Check the shape of a file before importing it, with messages a person can act on. */
+  function validateFormat(text, kind) {
+    if (kind === 'json') {
+      try { JSON.parse(text); } catch (e) {
+        const pos = +((e.message.match(/position (\d+)/) || [])[1]);
+        const where = Number.isFinite(pos) ? ` (line ${text.slice(0, pos).split('\n').length})` : '';
+        throw new ImportError(`this JSON is malformed${where}: ${e.message}`);
+      }
+    }
+    if (kind === 'csv') {
+      let quotes = 0;
+      for (let i = 0; i < text.length; i++) if (text[i] === '"') quotes++;
+      if (quotes % 2) throw new ImportError('this CSV has an unclosed quote mark, so its rows cannot be read reliably');
+    }
+  }
+
   /* ---------- Dispatcher ---------- */
   function detect(text, name) {
     const ext = ((name || '').match(/\.([a-z0-9]+)$/i) || [])[1];
@@ -233,10 +310,11 @@
 
   function parse(text, { name = '', defaultType = 'reference', format } = {}) {
     const kind = format || detect(text, name);
+    validateFormat(text, kind);
     if (kind === 'json') return fromJson(text, defaultType);
     if (kind === 'csv') return fromCsv(text, defaultType);
     return fromText(text, name, defaultType);
   }
 
-  window.Importers = { parse, detect, toDate, splitTags, parseCsvRows, TYPES };
+  window.Importers = { parse, detect, toDate, splitTags, parseCsvRows, TYPES, readText, checkText, validateFormat, ImportError, MAX_IMPORT_BYTES, TEXT_EXTENSIONS };
 })();

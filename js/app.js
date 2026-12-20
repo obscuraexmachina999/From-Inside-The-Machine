@@ -729,8 +729,7 @@
     const defaultType = $('#textImportType').value;
     for (const file of files) {
       try {
-        if (file.size > 50 * 1024 * 1024) throw new Error('file is larger than 50 MB');
-        const text = await file.text();
+        const text = await window.Importers.readText(file);
         const r = importText(text, { name: file.name, defaultType });
         logImport(`${file.name}: ${r.added} added, ${r.skipped} duplicate${r.skipped === 1 ? '' : 's'} skipped`);
         toast(`${file.name}: ${r.added} added`);
@@ -750,7 +749,12 @@
       const res = await fetch(url, { credentials: 'omit' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const ctype = res.headers.get('content-type') || '';
-      const text = await res.text();
+      const len = +res.headers.get('content-length');
+      if (len > window.Importers.MAX_IMPORT_BYTES) throw new Error('that file is too big to keep in this browser (over 5 MB)');
+      const name0 = new URL(url).pathname.split('/').pop() || 'remote';
+      const blob = await res.blob();
+      const ext = (name0.match(/\.(json|csv|md|markdown|txt|text)$/i) || [])[1] || (/json/.test(ctype) ? 'json' : /csv/.test(ctype) ? 'csv' : 'txt');
+      const text = await window.Importers.readText({ name: `remote.${ext}`, size: blob.size, arrayBuffer: () => blob.arrayBuffer() });
       if (/text\/html/.test(ctype) && !/\.(json|csv|md|txt)(\?|$)/i.test(url)) {
         throw new Error('that URL returned a web page, not data. Use "Save as reference link" for web pages.');
       }
@@ -786,6 +790,7 @@
     const type = $('#pasteType').value;
     if (!body.trim()) { toast('Nothing to import'); return; }
     try {
+      window.Importers.checkText(body);
       let r;
       if (type === 'auto') {
         const kind = window.Importers.detect(body, '');

@@ -1,0 +1,4 @@
+type,title,date,tags,body,rating
+prompt,CSV prompt one,2026-11-01,"csv; test",Write a haiku about rain,4
+log,"CSV log, with comma",2026-11-02,csv,"Line one
+Line two",3

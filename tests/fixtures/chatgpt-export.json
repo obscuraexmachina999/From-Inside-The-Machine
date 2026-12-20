@@ -1,0 +1,118 @@
+[
+ {
+  "id": "cg-1",
+  "title": "ChatGPT branch test",
+  "create_time": 1764000000,
+  "current_node": "n3",
+  "mapping": {
+   "root": {
+    "id": "root",
+    "parent": null,
+    "message": null
+   },
+   "n1": {
+    "id": "n1",
+    "parent": "root",
+    "message": {
+     "author": {
+      "role": "user"
+     },
+     "content": {
+      "parts": [
+       "What is a prompt?"
+      ]
+     },
+     "create_time": 1764000001
+    }
+   },
+   "n2a": {
+    "id": "n2a",
+    "parent": "n1",
+    "message": {
+     "author": {
+      "role": "assistant"
+     },
+     "content": {
+      "parts": [
+       "Old answer (abandoned branch)"
+      ]
+     },
+     "metadata": {
+      "model_slug": "gpt-4o"
+     },
+     "create_time": 1764000002
+    }
+   },
+   "n2": {
+    "id": "n2",
+    "parent": "n1",
+    "message": {
+     "author": {
+      "role": "assistant"
+     },
+     "content": {
+      "parts": [
+       "A prompt is the input you give a model."
+      ]
+     },
+     "metadata": {
+      "model_slug": "gpt-4o"
+     },
+     "create_time": 1764000003
+    }
+   },
+   "n3": {
+    "id": "n3",
+    "parent": "n2",
+    "message": {
+     "author": {
+      "role": "user"
+     },
+     "content": {
+      "parts": [
+       "Thanks"
+      ]
+     },
+     "create_time": 1764000004
+    }
+   }
+  }
+ },
+ {
+  "id": "cg-2",
+  "title": "Second chat",
+  "create_time": 1764100000,
+  "mapping": {
+   "a": {
+    "id": "a",
+    "parent": null,
+    "message": {
+     "author": {
+      "role": "user"
+     },
+     "content": {
+      "parts": [
+       "Hi"
+      ]
+     },
+     "create_time": 1764100001
+    }
+   },
+   "b": {
+    "id": "b",
+    "parent": "a",
+    "message": {
+     "author": {
+      "role": "assistant"
+     },
+     "content": {
+      "parts": [
+       "Hello"
+      ]
+     },
+     "create_time": 1764100002
+    }
+   }
+  }
+ }
+]

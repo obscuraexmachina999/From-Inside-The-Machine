@@ -441,7 +441,7 @@
   async function importDatasetFiles(files) {
     for (const file of files) {
       try {
-        const text = await file.text();
+        const text = await window.Importers.readText(file, { extensions: ['csv', 'tsv', 'json', 'txt'] });
         let r;
         if (/\.json$/i.test(file.name) || /^\s*[\[{]/.test(text)) {
           const data = JSON.parse(text);
