@@ -12,6 +12,10 @@
   /* Category tabs for music (genres) and writing (projects), in display order.
      Anything not listed lands under "Other". */
   const CATS = {
+    conversation: {
+      label: 'Category', noun: 'conversations', items: [{ id: 'chatbreaking', name: 'ChatBreaking' }],
+      aliases: { 'chat-breaking': 'chatbreaking', jailbreak: 'chatbreaking', jailbreaking: 'chatbreaking', jailbreaks: 'chatbreaking' },
+    },
     music: {
       label: 'Genre', noun: 'reviews', items: [
         { id: 'rap', name: 'Rap' }, { id: 'trap', name: 'Trap' }, { id: 'phonk', name: 'Phonk' },
