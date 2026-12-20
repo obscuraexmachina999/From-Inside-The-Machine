@@ -909,3 +909,11 @@ li.check { list-style: none; margin-left: -1.1em; }
 .hotspot[data-view="youtube"] .hs-label { bottom: auto; top: calc(100% + 8px); }
 
 .tube-shuffle { align-self: flex-start; }
+
+/* ---------- Quick fill ---------- */
+.quickfill { border: 1px dashed var(--line); border-radius: var(--radius); padding: .5rem .8rem; margin: .4rem 0 .8rem; background: rgba(57, 255, 106, .03); }
+.quickfill summary { cursor: pointer; color: var(--accent-2); }
+.quickfill[open] summary { margin-bottom: .6rem; }
+.qf-row { flex-wrap: nowrap; }
+.qf-row input { flex: 1; min-width: 0; }
+.quickfill textarea { width: 100%; margin: .5rem 0; }

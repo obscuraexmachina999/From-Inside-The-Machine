@@ -631,6 +631,12 @@
   <dialog id="editor">
     <form method="dialog" id="editorForm">
       <h2 id="editorTitle">New entry</h2>
+      <details class="quickfill" id="quickfill">
+        <summary>⚡ Quick fill: from a link or pasted text</summary>
+        <div class="row qf-row"><input type="url" id="qfUrl" placeholder="Paste a link: article, video, album, public Notion page…" autocomplete="off"><button class="btn small" type="button" id="qfUrlGo">Fill from link</button></div>
+        <textarea id="qfText" rows="6" placeholder="…or paste a whole entry. In Notion: open the page, select all, copy, paste here.&#10;First line = title. Lines like Date:, Tags:, Model:, URL:, Rating:, Type:, Outcome: fill those fields. #hashtags become tags."></textarea>
+        <div class="row"><button class="btn small" type="button" id="qfTextGo">Fill fields from text</button><span class="muted small" id="qfNote" aria-live="polite"></span></div>
+      </details>
       <div class="grid-2 tight">
         <label class="field">Type
           <select name="type">
@@ -784,6 +790,7 @@
   <script src="js/tube.js"></script>
   <script src="js/extras.js"></script>
   <script src="js/preview.js"></script>
+  <script src="js/quickfill.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
