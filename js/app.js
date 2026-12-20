@@ -574,6 +574,7 @@
     $('#deleteEntryBtn').style.display = e ? '' : 'none';
     $('#modelList').innerHTML = [...new Set(entries.filter(x => x.type === data.type || (isAiEntry(x) && isAiEntry(data))).map(x => x.model).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join('');
     toggleEditorFields();
+    if (window.QuickFill) { window.QuickFill.reset(); $('#quickfill').open = !e; }
     $('#editor').showModal();
     form.title.focus();
   }
@@ -993,6 +994,7 @@
   window.Owner.init({ getEntries: () => entries, toast, show });
   window.Shop.init({ toast, markdown });
   window.Forum.init({ markdown });
+  window.QuickFill.init({ toast, change: toggleEditorFields });
   window.Tube.init();
   window.Secret.init({ show, toast, markdown, channels: CHANNELS, names: CHANNEL_NAMES });
   window.Extras.init({

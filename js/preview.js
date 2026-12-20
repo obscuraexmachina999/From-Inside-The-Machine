@@ -30,5 +30,14 @@
     const image = httpsUrl(p.image);
     return image ? { image, title: String(p.title || '').slice(0, 200), site: String(p.site || '').slice(0, 80), for: String(url || p.for || '') } : null;
   }
-  window.LinkPreview = { fetch: fetchPreview, clean, youtubeId };
+  /** Everything useful about a page for filling in an entry: title, description, author, date, site, image. */
+  async function meta(url) {
+    const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`);
+    if (!res.ok) return null;
+    const d = ((await res.json()) || {}).data || {};
+    const s = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const out = { title: s(d.title, 200), description: s(d.description, 1200), author: s(d.author, 80), site: s(d.publisher, 80), image: httpsUrl(d.image && d.image.url), date: /^\d{4}-\d{2}-\d{2}/.test(d.date || '') ? d.date.slice(0, 10) : '' };
+    return out.title || out.description ? out : null;
+  }
+  window.LinkPreview = { fetch: fetchPreview, clean, youtubeId, meta };
 })();
