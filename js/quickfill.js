@@ -48,7 +48,7 @@
       if (key === 'date') out.date = isoDate(val) || out.date;
       else if (key === 'tags') out.tags.push(...splitList(val));
       else if (key === 'rating') { const r = rating(val); if (r != null) out.rating = r; }
-      else if (key === 'type') { const t = TYPE_WORDS[val.toLowerCase()]; if (t) out.type = t; }
+      else if (key === 'type') { const v = val.toLowerCase().replace(/\s+/g, ''); if (v === 'chatbreaking') { out.type = 'conversation'; out.category = 'chatbreaking'; } else { const t = TYPE_WORDS[val.toLowerCase()]; if (t) out.type = t; } }
       else if (key === 'url') { const u = (val.match(/https?:\/\/\S+/) || [])[0]; if (u) out.url = u.replace(/[)>.,]+$/, ''); }
       else if (val) out[key] = val;
       seen++; i++;
