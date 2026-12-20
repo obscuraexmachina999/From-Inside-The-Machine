@@ -234,14 +234,15 @@
   /* ---------- Navigation ---------- */
   /* ---------- The room ---------- */
   const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'writing', 'stats', 'glossary', 'genealogy', 'photo', 'shop', 'forum', 'support', 'import'];
-  const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', music: 'MUSIC', writing: 'WRITING', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', support: 'SUPPORT', photo: 'PHOTO', shop: 'BAZAAR', forum: 'FORUM', import: 'IMPORT', all: 'SEARCH' };
+  const HIDDEN_VIEWS = ['static', 'conspiracy'];
+  const CHANNEL_NAMES = { dashboard: 'DASHBOARD', log: 'PROGRESS LOG', prompt: 'PROMPTS', reference: 'REFERENCES', conversation: 'CONVERSATIONS', music: 'MUSIC', writing: 'WRITING', stats: 'STATS', glossary: 'GLOSSARY', genealogy: 'GENEALOGY', support: 'SUPPORT', photo: 'PHOTO', shop: 'BAZAAR', forum: 'FORUM', static: 'NO SIGNAL', conspiracy: '', import: 'IMPORT', all: 'SEARCH' };
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let osdTimer, lastHotspot = null;
 
   function osd(view) {
     const el = $('#osd');
     const ch = CHANNELS.indexOf(view);
-    el.textContent = `${ch >= 0 ? 'CH ' + String(ch + 1).padStart(2, '0') + ' ' : ''}${CHANNEL_NAMES[view] || ''}`;
+    el.textContent = view === 'static' ? 'CH 00' : `${ch >= 0 ? 'CH ' + String(ch + 1).padStart(2, '0') + ' ' : ''}${CHANNEL_NAMES[view] || ''}`;
     el.classList.add('show');
     clearTimeout(osdTimer);
     osdTimer = setTimeout(() => el.classList.remove('show'), 1400);
@@ -324,9 +325,11 @@
     else if (view === 'photo') { $('#view-photo').classList.add('active'); window.Photo.render(); }
     else if (view === 'shop') { $('#view-shop').classList.add('active'); window.Shop.render(); }
     else if (view === 'forum') { $('#view-forum').classList.add('active'); window.Forum.render(); }
+    else if (HIDDEN_VIEWS.includes(view)) { $('#view-' + view).classList.add('active'); window.Secret.render(view); }
     else if (EXTRA_VIEWS.includes(view)) { $('#view-' + view).classList.add('active'); window.Extras.render(view); }
     else { $('#view-collection').classList.add('active'); renderCollection(); }
-    if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
+    if (HIDDEN_VIEWS.includes(view)) { if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
+    else if (location.hash.slice(1) !== view) history.replaceState(null, '', '#' + view);
   }
 
   function updateTabCounts() {
@@ -353,7 +356,7 @@
     if (currentView === 'room') return;
     if (currentView === 'dashboard') renderDashboard();
     else if (EXTRA_VIEWS.includes(currentView)) window.Extras.render(currentView);
-    else if (currentView !== 'import' && currentView !== 'support' && currentView !== 'photo' && currentView !== 'shop' && currentView !== 'forum') renderCollection();
+    else if (currentView !== 'import' && currentView !== 'support' && currentView !== 'photo' && currentView !== 'shop' && currentView !== 'forum' && !HIDDEN_VIEWS.includes(currentView)) renderCollection();
   }
 
   /* ---------- Dashboard ---------- */
@@ -896,7 +899,8 @@
     let chRot = 0, fxRot = 0;
     $('#knobChannel').addEventListener('click', ev => {
       const i = CHANNELS.indexOf(currentView);
-      const next = CHANNELS[(i + 1) % CHANNELS.length];
+      const dark = $('#room').dataset.lamp === 'off';
+      const next = dark && currentView === window.Secret.afterView() ? 'static' : CHANNELS[(i + 1) % CHANNELS.length];
       chRot += 40;
       ev.currentTarget.style.setProperty('--rot', chRot + 'deg');
       $('#globalSearch').value = '';
@@ -988,6 +992,7 @@
   window.Owner.init({ getEntries: () => entries, toast, show });
   window.Shop.init({ toast, markdown });
   window.Forum.init({ markdown });
+  window.Secret.init({ show, toast, markdown, channels: CHANNELS, names: CHANNEL_NAMES });
   window.Extras.init({
     getEntries: () => entries, toast, safeUrl, markdown, download, logImport, show,
   }).then(updateTabCounts);

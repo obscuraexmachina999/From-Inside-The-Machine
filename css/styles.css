@@ -818,3 +818,41 @@ li.check { list-style: none; margin-left: -1.1em; }
 .hotspot[data-board="panic-room"]:hover .hs-label, .hotspot[data-board="panic-room"]:focus-visible .hs-label, .room.labels .hotspot[data-board="panic-room"] .hs-label { transform: none; }
 .hotspot[data-view="forum"]:not([data-board]) .hs-label { bottom: auto; top: 55%; }
 .hotspot[data-board="panic-room"] .hs-label { bottom: auto; top: calc(100% + 8px); }
+
+/* ---------- Hidden rooms ---------- */
+.term-dialog { width: min(760px, 94vw); height: min(520px, 80vh); padding: 0; background: #010a03; color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 0 30px rgba(57, 255, 106, .25); font-family: var(--font-body); font-size: 1.15rem; }
+.term-dialog[open] { display: flex; flex-direction: column; }
+.term-dialog::backdrop { background: rgba(0, 0, 0, .75); }
+.term-out { flex: 1; overflow-y: auto; padding: .9rem 1rem .4rem; line-height: 1.25; text-shadow: var(--glow); }
+.term-form { display: flex; gap: .5rem; align-items: center; padding: .5rem 1rem .8rem; border-top: 1px dashed var(--line); }
+.term-form input { flex: 1; background: transparent; border: 0; outline: 0; color: var(--text); font: inherit; caret-color: var(--text); }
+.t-prompt { color: var(--accent-2); }
+.t-dir { color: var(--accent); }
+.t-err { color: var(--danger); }
+.t-ok { color: var(--accent); }
+.t-dim { color: var(--muted); opacity: .8; }
+.t-mission { color: var(--accent-2); }
+.t-line mark { background: var(--text); color: #000; }
+.thanks-dialog { width: min(620px, 92vw); background: #020c04; color: var(--text); border: 1px solid var(--text); border-radius: var(--radius); padding: 1.4rem; text-align: center; overflow: hidden; }
+.thanks-dialog::backdrop { background: rgba(0, 0, 0, .85); }
+.thanks-static { font-family: var(--font-display); color: var(--accent-2); letter-spacing: .12em; animation: tx-glitch .18s steps(2) infinite; }
+.thanks-body { opacity: 0; filter: blur(6px); transform: skewX(12deg); transition: opacity 1.2s, filter 1.2s, transform 1.2s; text-align: left; margin: 1rem 0; }
+.thanks-dialog.tuned .thanks-static { animation: none; }
+.thanks-dialog.tuned .thanks-body { opacity: 1; filter: none; transform: none; }
+.thanks-sig { text-align: right; color: var(--accent-2); }
+@keyframes tx-glitch { 0% { transform: translate(2px, 0); opacity: .7; } 50% { transform: translate(-3px, 1px); opacity: 1; } 100% { transform: translate(1px, -1px); opacity: .5; } }
+#view-static { padding: 0; }
+.static-wrap { position: relative; height: min(70vh, 560px); cursor: pointer; }
+.static-wrap canvas { width: 100%; height: 100%; image-rendering: pixelated; opacity: .55; display: block; }
+.static-dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: transparent; }
+.static-dot.on { background: #fff; box-shadow: 0 0 18px 6px rgba(255, 255, 255, .8); }
+.static-label { position: absolute; left: 0; right: 0; bottom: 12%; text-align: center; font-family: var(--font-display); color: #ddd; letter-spacing: .3em; opacity: .5; margin: 0; }
+.corkboard { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2rem 1.4rem; padding: 1.6rem 1rem; background: #2a1d12 radial-gradient(#3a2817 1px, transparent 1.5px) 0 0 / 9px 9px; border: 6px solid #4a3220; border-radius: 4px; min-height: 200px; }
+.corkboard .empty { color: #e8d9b0; }
+.pinned-note { position: relative; background: #efe6c8; color: #1d1a12; padding: 1.1rem .9rem .8rem; transform: rotate(var(--tilt)); box-shadow: 2px 4px 10px rgba(0, 0, 0, .5); font-family: var(--font-body); z-index: 1; }
+.pinned-note h4 { margin: 0 0 .4rem; font-family: var(--font-display); color: #8a1010; }
+.pinned-note .md, .pinned-note .md * { color: #1d1a12; text-shadow: none; }
+.tack { position: absolute; top: 6px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #c01818; box-shadow: 0 1px 2px #000; z-index: 3; }
+.redstring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.redstring path { fill: none; stroke: #c01818; stroke-width: 2; opacity: .85; }
+#cxText { width: 100%; font-family: var(--font-body); font-size: 1rem; }

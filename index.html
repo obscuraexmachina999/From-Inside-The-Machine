@@ -293,6 +293,25 @@
       <div id="forumBody"></div>
     </section>
 
+    <!-- (no signal) -->
+    <section class="view" id="view-static" aria-label="No signal">
+      <div class="static-wrap"><canvas id="staticCanvas" width="160" height="100"></canvas><span class="static-dot" id="staticDot" hidden></span>
+        <p class="static-label">NO SIGNAL</p></div>
+    </section>
+
+    <section class="view" id="view-conspiracy" aria-label="The wall">
+      <div class="section-head"><h2>The Wall</h2></div>
+      <p class="hint">You weren't supposed to find this. Don't bother telling anyone: it won't be here when they look.</p>
+      <div class="corkboard" id="conspiracyBoard"></div>
+      <div class="panel" id="conspiracyOwner" hidden>
+        <h3>Edit the wall (owner)</h3>
+        <p class="muted" id="cxToday"></p>
+        <p class="muted">Write as many sets as you like. Start each set with <code>=== SIGNAL WORD</code> (that word is what channel 00 blinks in Morse and what unlocks the set), then <code>## Title</code> for each theory. Every visitor is dealt one set at random, so people comparing notes find different things.</p>
+        <textarea id="cxText" rows="16" spellcheck="true"></textarea>
+        <div class="row"><button class="btn primary" type="button" id="cxSave">Encrypt &amp; save</button><span class="muted" id="cxLocalNote" hidden>Saved in this browser. Tap ⇪ Publish to put it on the wall.</span></div>
+      </div>
+    </section>
+
     <!-- Shop -->
     <section class="view" id="view-shop">
       <div class="section-head"><h2>YogiSix's Bizarre Bazaar</h2></div>
@@ -332,6 +351,7 @@
             <select id="ownerFile" aria-label="Settings file">
               <option value="data/photo.json">Photography (gear, stats, cookbook link)</option>
               <option value="data/links.json">Support links (Substack, Ko-fi, Cash App)</option>
+              <option value="data/secret.json">Thank-you transmission (hidden message)</option>
               <option value="data/forum.json">Forum (boards, announcements, policies, events)</option>
               <option value="data/shop.json">Bazaar settings (contact, PayPal)</option>
             </select>
@@ -704,6 +724,15 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <dialog class="term-dialog" id="termDialog" aria-label="Terminal">
+    <div class="term-out" id="termOut" aria-live="polite"></div>
+    <form class="term-form" id="shellForm" autocomplete="off"><span class="t-prompt">$</span><input id="termIn" aria-label="Command" autocapitalize="off" autocorrect="off" spellcheck="false"></form>
+  </dialog>
+  <dialog class="thanks-dialog" id="thanksDialog" aria-label="Transmission">
+    <div class="thanks-static">INCOMING TRANSMISSION</div>
+    <div class="thanks-body" id="thanksBody"></div>
+    <button class="btn" type="button" id="thanksClose">Close</button>
+  </dialog>
   <script src="js/importers.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/usmap.js"></script>
@@ -713,6 +742,7 @@
   <script src="js/owner.js"></script>
   <script src="js/shop.js"></script>
   <script src="js/forum.js"></script>
+  <script src="js/secret.js"></script>
   <script src="js/extras.js"></script>
   <script src="js/preview.js"></script>
   <script src="js/app.js"></script>
