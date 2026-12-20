@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "journal.schema.json",
+  "title": "Published journal (data/journal.json)",
+  "description": "Schema version 1. Every entry in this file is public. An entry may carry visibility, but only the value public is allowed here.",
+  "type": "object",
+  "required": ["version", "entries"],
+  "properties": {
+    "version": { "const": 1 },
+    "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["id", "type", "title", "date"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+        "type": { "enum": ["log", "prompt", "reference", "conversation", "music", "writing"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "body": { "type": "string" },
+        "outcome": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string", "maxLength": 80 } },
+        "model": { "type": "string", "maxLength": 200 },
+        "rating": { "anyOf": [ { "type": "integer", "minimum": 0, "maximum": 5 }, { "type": "string", "pattern": "^[0-5]?$" } ] },
+        "url": { "type": "string" },
+        "preview": { "type": "object" },
+        "category": { "type": "string", "maxLength": 80 },
+        "source": { "type": "string" },
+        "messages": { "type": "array", "items": { "type": "object", "required": ["role", "text"], "properties": { "role": { "type": "string" }, "text": { "type": "string" } } } },
+        "visibility": { "const": "public" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      }
+    }
+  }
+}

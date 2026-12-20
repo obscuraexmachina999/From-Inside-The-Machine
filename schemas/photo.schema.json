@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "photo.schema.json",
+  "title": "Photography (data/photo.json)",
+  "description": "Schema version 1.",
+  "type": "object",
+  "properties": {
+    "about": { "type": "string" },
+    "since": { "type": "string", "pattern": "^(|\\d{4}-\\d{2})$" },
+    "images": { "type": ["integer", "null"], "minimum": 0 },
+    "recipesMade": { "type": ["integer", "null"], "minimum": 0 },
+    "cookbook": { "type": "string", "pattern": "^(|https://\\S+)$" },
+    "gear": { "type": "array", "items": { "type": "object", "required": ["body"], "properties": {
+      "brand": { "type": "string" }, "body": { "type": "string" }, "status": { "enum": ["current", "sold"] }, "note": { "type": "string" } } } },
+    "recipes": { "type": "array", "items": { "type": "object", "required": ["name"], "properties": {
+      "name": { "type": "string" }, "base": { "type": "string" }, "note": { "type": "string" }, "settings": { "type": "object" } } } }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "glossary.schema.json",
+  "title": "Glossary (data/glossary.json)",
+  "description": "Schema version 1.",
+  "type": "object",
+  "required": ["glossary"],
+  "properties": {
+    "glossary": { "type": "array", "items": {
+      "type": "object",
+      "required": ["id", "term", "definition"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "term": { "type": "string", "minLength": 1 },
+        "definition": { "type": "string" },
+        "category": { "type": "string" },
+        "aliases": { "type": "array", "items": { "type": "string" } },
+        "related": { "type": "array", "items": { "type": "string" } },
+        "example": { "type": "string" },
+        "url": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      }
+    } }
+  }
+}
