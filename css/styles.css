@@ -907,3 +907,5 @@ li.check { list-style: none; margin-left: -1.1em; }
 .tube-preset.on, .tube-preset:hover, .tube-preset:focus-visible { background: #ffb000; color: #1a1206; box-shadow: 0 0 8px rgba(255, 176, 0, .6); }
 .small-print { font-size: .85rem; }
 .hotspot[data-view="youtube"] .hs-label { bottom: auto; top: calc(100% + 8px); }
+
+.tube-shuffle { align-self: flex-start; }

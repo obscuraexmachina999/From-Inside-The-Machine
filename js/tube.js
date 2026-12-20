@@ -6,6 +6,7 @@
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   let channel = '', handle = '', videos = [], current = 0, tuned = false;
+  let shuffle = localStorage.getItem('fitm.tube.shuffle') !== 'off';
 
   function channelUrl(v) {
     try {
@@ -36,6 +37,7 @@
         handle = (channel.match(/@[\w.-]+/) || [''])[0];
         videos = (Array.isArray(d.youtubeVideos) ? d.youtubeVideos : []).map(x => (typeof x === 'string' ? { url: x } : x || {}))
           .map(x => ({ id: videoId(x.url), title: String(x.title || '').slice(0, 100) })).filter(x => x.id).slice(0, 12);
+        if (shuffle && videos.length) current = Math.floor(Math.random() * videos.length);   // a different station each visit
       }
     } catch (e) { /* stays off air */ }
     if ($('#view-youtube').classList.contains('active')) render();
@@ -55,13 +57,20 @@
   function play() {
     const v = videos[current]; if (!v) return;
     const f = document.createElement('iframe');
-    f.src = `https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0`;
+    // Play the chosen video, then the rest (shuffled or in order), looping forever.
+    const rest = videos.filter((_, i) => i !== current).map(x => x.id);
+    if (shuffle) for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    const list = [...rest, v.id].join(',');
+    f.src = `https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0&loop=1&playlist=${list}`;
     f.title = v.title || 'YouTube video'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     f.setAttribute('allowfullscreen', ''); f.referrerPolicy = 'strict-origin-when-cross-origin';
     $('#tubeScreen').innerHTML = ''; $('#tubeScreen').appendChild(f);
   }
   function presets() {
     $('#tubePresets').innerHTML = videos.map((v, i) => `<button type="button" class="tube-preset${i === current ? ' on' : ''}" data-preset="${i}" title="${esc(v.title)}">${String(i + 1).padStart(2, '0')}</button>`).join('');
+    const sh = $('#tubeShuffle');
+    sh.hidden = videos.length < 2;
+    sh.textContent = `⤮ Shuffle: ${shuffle ? 'ON' : 'OFF'}`; sh.setAttribute('aria-pressed', String(shuffle)); sh.classList.toggle('on', shuffle);
     $('#tubeDial').style.setProperty('--pos', videos.length > 1 ? `${8 + (current / (videos.length - 1)) * 84}%` : '50%');
   }
 
@@ -83,6 +92,7 @@
   function init() {
     $('#view-youtube').addEventListener('click', ev => {
       if (ev.target.closest('#tubePlay')) { play(); return; }
+      if (ev.target.closest('#tubeShuffle')) { shuffle = !shuffle; localStorage.setItem('fitm.tube.shuffle', shuffle ? 'on' : 'off'); presets(); if ($('#tubeScreen iframe')) play(); return; }
       const pr = ev.target.closest('[data-preset]');
       if (pr) { current = +pr.dataset.preset; presets(); $('#tubeScreen').innerHTML = '<div class="tube-static">TUNING…</div>'; setTimeout(screen, 450); }
     });
