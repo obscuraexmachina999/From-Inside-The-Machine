@@ -53,6 +53,10 @@
       const shop = window.Shop.exportForPublish();
       if (shop) { files['data/shop.json'] = shop.json; extra.images = shop.images; extra.after.push(shop.done); }
     }
+    if (window.Secret) {
+      const wall = window.Secret.exportForPublish();
+      if (wall) { files['data/conspiracy.json'] = wall.json; extra.after.push(wall.done); }
+    }
     const fl = window.FieldLog.exportData().fieldlog;
     files['data/fieldlog.json'] = { about: 'Field Log published data. Packages delivered, steps, driving minutes per day; places are numbered and rounded to 0.1 degrees (about 10 km).', ...fl };
     return files;
