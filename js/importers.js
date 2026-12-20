@@ -316,5 +316,19 @@
     return fromText(text, name, defaultType);
   }
 
+  /** One request per data file per page load, shared by every module that needs it. */
+  const dataCache = new Map();
+  function fetchJson(path) {
+    if (!dataCache.has(path)) {
+      dataCache.set(path, fetch(path, { cache: 'no-cache' }).then(res => {
+        if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+        return res.json();
+      }));
+      dataCache.get(path).catch(() => dataCache.delete(path));   // allow a retry after a failure
+    }
+    return dataCache.get(path);
+  }
+  window.SiteData = { fetchJson };
+
   window.Importers = { parse, detect, toDate, splitTags, parseCsvRows, TYPES, readText, checkText, validateFormat, ImportError, MAX_IMPORT_BYTES, TEXT_EXTENSIONS };
 })();

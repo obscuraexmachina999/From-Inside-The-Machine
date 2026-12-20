@@ -58,3 +58,22 @@ test('direct links open the right section', async ({ browser, base }) => {
   assert.deepStrictEqual(errors, [], 'page errors: ' + errors.join(' | '));
   await ctx.close();
 });
+
+test('performance: map outlines load only when the Field Log map is shown', async ({ browser, base }) => {
+  const ctx = await browser.newContext();
+  await isolate(ctx);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  const loaded = [];
+  page.on('request', r => loaded.push(r.url()));
+  await page.goto(base);
+  await page.waitForTimeout(500);
+  assert.ok(!loaded.some(u => u.endsWith('/js/usmap.js')), 'usmap.js loaded on the front page');
+  assert.strictEqual(loaded.filter(u => u.endsWith('/data/links.json')).length, 1, 'links.json should be fetched once');
+  await page.goto(`${base}#stats`); await page.reload();
+  await page.waitForSelector('#flMap', { state: 'attached' });
+  await page.evaluate(() => document.querySelector('#flMap').scrollIntoView());
+  await page.waitForFunction(() => document.querySelectorAll('#flMap .fl-states path').length > 40, null, { timeout: 8000 });
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});

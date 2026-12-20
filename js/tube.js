@@ -30,9 +30,8 @@
   async function load() {
     if (location.protocol === 'file:') return;
     try {
-      const res = await fetch('data/links.json', { cache: 'no-cache' });
-      if (res.ok) {
-        const d = await res.json();
+      {
+        const d = await window.SiteData.fetchJson('data/links.json');
         channel = channelUrl(d.youtube);
         handle = (channel.match(/@[\w.-]+/) || [''])[0];
         videos = (Array.isArray(d.youtubeVideos) ? d.youtubeVideos : []).map(x => (typeof x === 'string' ? { url: x } : x || {}))

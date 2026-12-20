@@ -6,7 +6,21 @@
 
   const KEY = 'fitm.fieldlog.v1';
   const PUBLISHED = 'data/fieldlog.json';
-  const MAP = window.USMAP;
+  // Map outlines (js/usmap.js, 137 KB) load the first time the map is drawn, not on every visit.
+  const MAP = { width: 975, height: 610, states: [], borders: '' };
+  let mapLoading = null;
+  function ensureMap() {
+    if (MAP.states.length) return Promise.resolve();
+    if (window.USMAP) { Object.assign(MAP, window.USMAP); return Promise.resolve(); }
+    mapLoading = mapLoading || new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'js/usmap.js';
+      s.onload = () => { Object.assign(MAP, window.USMAP || {}); resolve(); };
+      s.onerror = () => { mapLoading = null; reject(new Error('map outlines did not load')); };
+      document.head.appendChild(s);
+    });
+    return mapLoading;
+  }
   const SOURCES = { manual: 'Entered daily', screenshot: 'From screenshot', memory: 'From memory' };
   const MAX_ZOOM = 64;
 
@@ -375,6 +389,7 @@
   }
 
   function renderMap() {
+    if (!MAP.states.length) { ensureMap().then(renderMap, e => console.warn(e.message)); return; }
     buildMap();
     const svg = $('#flMap');
     // places imported while the map wasn't drawn yet get their state now

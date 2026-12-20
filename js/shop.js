@@ -71,11 +71,11 @@
     local = loadLocal();
     if (location.protocol !== 'file:') {
       try {
-        const [s, l] = await Promise.all([fetch('data/shop.json', { cache: 'no-cache' }), fetch('data/links.json', { cache: 'no-cache' })]);
+        const [s, links] = await Promise.all([fetch('data/shop.json', { cache: 'no-cache' }), window.SiteData.fetchJson('data/links.json').catch(() => null)]);
         if (!s.ok) throw new Error(`HTTP ${s.status}`);
         failed = false;
         if (s.ok) { const d = await s.json(); published = { products: (d.products || []).map(norm).filter(Boolean), updatedAt: String(d.updatedAt || '') }; settings.paypal = d.paypal || ''; settings.contact = d.contact || ''; }
-        if (l.ok) { const d = await l.json(); settings.cashapp = d.cashapp || ''; }
+        if (links) settings.cashapp = links.cashapp || '';
       } catch (e) { failed = true; console.warn('Could not load the shop', e); }
     }
     // A newer published shop replaces an older local copy (e.g. after this browser published).
