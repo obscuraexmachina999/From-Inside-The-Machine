@@ -17,6 +17,7 @@
   const owner = () => !!(window.Owner && window.Owner.isOn());
   const cashtag = v => (String(v || '').match(/^https:\/\/cash\.app\/\$([A-Za-z][A-Za-z0-9_]{0,19})\/?$/) || [])[1] || '';
   const paypalMe = v => (String(v || '').match(/^https:\/\/(?:www\.)?paypal\.me\/([A-Za-z0-9]{1,20})\/?$/) || [])[1] || '';
+  const stripeLink = v => { try { const u = new URL(String(v || '').trim()); return u.protocol === 'https:' && (u.hostname === 'buy.stripe.com' || u.hostname === 'checkout.stripe.com') ? u.href : ''; } catch (e) { return ''; } };
   const safeImg = v => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) || /^assets\/shop\/[\w.-]+\.jpg$/.test(v) ? v : '');
   function contactUrl(v) {
     const s = String(v || '').trim();
@@ -36,6 +37,9 @@
       description: String(p.description || '').slice(0, 4000),
       images: (Array.isArray(p.images) ? p.images : []).map(safeImg).filter(Boolean).slice(0, 8),
       soldOut: !!p.soldOut,
+      stripe: stripeLink(p.stripe),
+      shipping: p.kind === 'digital' || p.shipping === '' || p.shipping == null || !Number.isFinite(parseFloat(p.shipping)) ? null : Math.max(0, Math.round(parseFloat(p.shipping) * 100) / 100),
+      pickup: p.kind !== 'digital' && !!p.pickup,
     };
   }
   const products = () => (local ? local.products : published.products);
@@ -65,11 +69,20 @@
   }
 
   /* ---------- buying ---------- */
+  const total = p => Math.round((p.price + (p.shipping || 0)) * 100) / 100;
+  /** "+ $12 shipping", "Free shipping", or for older listings "+ shipping (quoted by email)". */
+  function shipText(p) {
+    if (p.kind === 'digital') return 'Delivered by email within 48 hours';
+    if (p.shipping === 0) return 'Free shipping';
+    if (p.shipping > 0) return `+ ${money(p.shipping)} shipping`;
+    return '+ shipping, quoted by email';
+  }
   function buyButtons(p) {
     if (p.soldOut) return '<span class="badge sold">Sold</span>';
     const out = [], ct = cashtag(settings.cashapp), pp = paypalMe(settings.paypal);
-    if (ct) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://cash.app/$${ct}/${p.price}">Pay ${money(p.price)} · Cash App</a>`);
-    if (pp) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://paypal.me/${pp}/${p.price}USD">Pay ${money(p.price)} · PayPal</a>`);
+    if (p.stripe) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(p.stripe)}">Pay by card / Apple Pay</a>`);
+    if (ct) out.push(`<a class="btn${p.stripe ? '' : ' primary'}" target="_blank" rel="noopener noreferrer" href="https://cash.app/$${ct}/${total(p)}">Pay ${money(total(p))} · Cash App</a>`);
+    if (pp) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://paypal.me/${pp}/${total(p)}USD">Pay ${money(total(p))} · PayPal</a>`);
     if (p.offers) out.push(`<button class="btn" type="button" data-offer="${esc(p.id)}">Make an offer</button>`);
     return out.join('');
   }
@@ -88,7 +101,7 @@
     if (!p || !c) return;
     const amount = parseFloat(f.amount.value);
     if (!(amount > 0)) { $('#offerNote').textContent = 'Type the amount you want to offer.'; return; }
-    const msg = `Offer for "${p.name}" (${p.id}) from YogiSix's Bizarre Bazaar: ${money(amount)} (asking ${money(p.price)}).${f.message.value.trim() ? '\n' + f.message.value.trim() : ''}`;
+    const msg = `Offer for "${p.name}" (${p.id}) from YogiSix's Bizarre Bazaar: ${money(amount)} (asking ${money(p.price)}${p.shipping > 0 ? `, plus ${money(p.shipping)} shipping` : ''}).${f.message.value.trim() ? '\n' + f.message.value.trim() : ''}`;
     if (c.startsWith('mailto:')) location.href = `${c}?subject=${encodeURIComponent(`Offer: ${p.name}`)}&body=${encodeURIComponent(msg)}`;
     else {
       (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).catch(() => {}).finally(() => window.open(c, '_blank', 'noopener'));
@@ -109,10 +122,11 @@
         <span class="listing-name">${esc(p.name)}</span>
         <span class="listing-meta">${p.condition === 'used' ? 'Used' : 'New'} · ${p.kind === 'digital' ? 'Digital' : 'Physical'}</span>
         <span class="price">${money(p.price)}</span>
+        <span class="listing-ship">${esc(shipText(p))}</span>
         ${p.offers && !p.soldOut ? '<span class="listing-offer">or best offer</span>' : ''}
       </button>`).join('');
     const ct = cashtag(settings.cashapp);
-    $('#shopHow').innerHTML = `<strong>How buying works:</strong> tap Pay to open ${ct ? 'Cash App' : ''}${ct && paypalMe(settings.paypal) ? ' or ' : ''}${paypalMe(settings.paypal) ? 'PayPal' : ''} with the price filled in, and put the item's name in the payment note.
+    $('#shopHow').innerHTML = `<strong>How buying works:</strong> tap Pay by card for Stripe's secure checkout (card, Apple Pay, Google Pay) where an item offers it, or tap Pay to open ${ct ? 'Cash App' : ''}${ct && paypalMe(settings.paypal) ? ' or ' : ''}${paypalMe(settings.paypal) ? 'PayPal' : ''} with the total (item + shipping) filled in, and put the item's name in the payment note. Shipping is paid by the buyer and shown on each listing.
       Physical items: send your shipping address after paying. Digital items are sent to you after the payment comes through.
       Used items take offers: tap “Make an offer”. By buying you agree to the <a href="#forum" data-fineprint>shipping, returns, payment and terms policies</a>.${contactUrl(settings.contact) ? ` Questions: <a href="${esc(contactUrl(settings.contact))}" target="_blank" rel="noopener noreferrer">get in touch</a>.` : ''}`;
   }
@@ -131,6 +145,7 @@
         <h2>${esc(p.name)}</h2>
         <div class="meta"><span class="genre">${p.kind === 'digital' ? 'Digital' : 'Physical'}</span> · <span>Condition: ${p.condition === 'used' ? 'Used' : 'New'}</span></div>
         <p class="price big">${money(p.price)}${p.offers && !p.soldOut ? ' <span class="listing-offer">or best offer</span>' : ''}</p>
+        <p class="listing-ship">${esc(shipText(p))}${p.shipping > 0 ? ` · ${money(total(p))} total` : ''}${p.pickup ? ' · Local pickup available: message first and pay the item price only' : ''}</p>
         <div class="row product-buy">${buyButtons(p)}${own ? `<button class="btn small" type="button" data-edit-product="${esc(p.id)}">Edit</button>` : ''}</div>
         <div class="md product-desc">${ctx ? ctx.markdown(p.description) : esc(p.description)}</div>
       </div>`;
@@ -150,7 +165,7 @@
     const f = $('#productForm');
     f.reset();
     f.name.value = p ? p.name : ''; f.kind.value = p ? p.kind : 'physical'; f.condition.value = p ? p.condition : 'new';
-    f.price.value = p ? p.price : ''; f.description.value = p ? p.description : ''; f.soldOut.checked = p ? p.soldOut : false;
+    f.price.value = p ? p.price : ''; f.description.value = p ? p.description : ''; f.soldOut.checked = p ? p.soldOut : false; f.stripe.value = p ? p.stripe : ''; f.shipping.value = p && p.shipping != null ? p.shipping : ''; f.pickup.checked = p ? p.pickup : false;
     f.offers.checked = p ? p.offers : false;
     draftImages = p ? [...p.images] : [];
     $('#productDelete').hidden = !p;
@@ -185,7 +200,8 @@
   }
   function saveProduct() {
     const f = $('#productForm');
-    const p = norm({ id: editing || undefined, name: f.name.value.trim(), kind: f.kind.value, condition: f.condition.value, offers: f.offers.checked, price: f.price.value, description: f.description.value, soldOut: f.soldOut.checked, images: draftImages });
+    const p = norm({ id: editing || undefined, name: f.name.value.trim(), kind: f.kind.value, condition: f.condition.value, offers: f.offers.checked, price: f.price.value, description: f.description.value, soldOut: f.soldOut.checked, stripe: f.stripe.value, shipping: f.shipping.value, pickup: f.pickup.checked, images: draftImages });
+    if (f.stripe.value.trim() && !p.stripe) { ctx.toast('That card link should start with https://buy.stripe.com/'); return; }
     if (!p) return;
     if (!local) local = { products: published.products.map(x => ({ ...x })), updatedAt: '' };
     const i = local.products.findIndex(x => x.id === p.id);
