@@ -41,17 +41,31 @@ The YouTube section is a channel-based TV, programmed in `data/tv.json`.
 
 - **Visitors** switch channels with **CH ▲ / CH ▼** or the numbered presets, and see the channel
   name, the program's title and description, and a "Watch on YouTube" link. A video loads only
-  when pressed, from `youtube-nocookie.com`, then plays on through the rest of that channel and
-  what is on the others. Programming is read-only for visitors.
-- **Rotation:** a *weekly* channel moves to its next program every Monday 00:00 UTC, the same for
-  every visitor; an *on demand* channel keeps the program the owner put on air.
+  when pressed, from `youtube-nocookie.com`. Each channel plays **only its own on-air program**,
+  looped: it never moves on to another program or channel by itself, so the captions always
+  describe the video playing. Programming is read-only for visitors. "Random channel on arrival"
+  only chooses which channel the set starts on.
+- **Rotation:** an *on demand* channel keeps the program the owner put on air until the owner
+  changes it. A *weekly* channel shows its on-air program in the week it was put on air and moves
+  one program on every Monday 00:00 UTC, the same for every visitor. The program on air is kept
+  by its id, so adding, removing or reordering *other* programs never changes it.
 - **Owner mode** adds a programming editor under the set: add, rename, reorder, switch on or off
   and set the rotation of channels; add, edit or replace, remove and put programs on air; "Next
   program now". Changes are a **draft** in this browser, shown on the set as a preview (with a
   switch to see the live programming), until published with ⇪ Publish and the usual review.
-- Programs that are replaced or removed go to a **private archive** in this browser (never
-  published, included in the JSON backup) and can be put back on any channel. Nothing is ever
-  deleted from YouTube.
+- Programs that are replaced or removed go to a **private archive** and can be put back on any
+  channel. Nothing is ever deleted from YouTube. What "private" means, and what is public:
+  - The archive lives **only in this browser** (`localStorage`). It is never published, but it is
+    written into the owner's **JSON backup** file, so treat that file as private too. Clearing the
+    browser's site data without a backup loses it.
+  - A channel that is **switched off** is hidden from the TV, but it stays in `data/tv.json`,
+    which is public in the repository. So do its programs.
+  - Everything ever published stays in the **Git history**: a video taken off the TV (or a whole
+    `tv.json`) can still be found in earlier commits. Only publish videos you are happy to have
+    listed publicly.
+- If browser storage is full, an edit that cannot be saved is undone and reported, the program
+  dialog keeps what you typed, and a program is never removed or replaced unless its archived
+  copy could be stored.
 - Only YouTube video links are accepted (see [SECURITY.md](SECURITY.md)). If `data/tv.json` is
   missing, the set shows the featured videos in `data/links.json` as one channel.
 

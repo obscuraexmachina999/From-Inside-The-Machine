@@ -5,7 +5,7 @@
 | Data | Lives in | Safe copy |
 | --- | --- | --- |
 | Published site content | GitHub repository (`data/`, `assets/`) | Git history: every publish is a commit |
-| Your unpublished journal, stats, glossary, genealogy, Field Log, private TV archive | This browser's `localStorage` | **Download JSON backup** |
+| Your unpublished journal, stats, glossary, genealogy, Field Log, private TV archive | This browser's `localStorage` | **Download JSON backup** (it holds the private TV archive, so keep the file private) |
 | Unpublished shop drafts, local conspiracy wall, TV programming draft | This browser's `localStorage` | **None yet**: publish them, or they are lost with the browser data |
 | Owner token | sessionStorage (this tab) | None needed: make a new token on GitHub |
 

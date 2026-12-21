@@ -18,6 +18,7 @@ page. Expect a reply within 7 days. Only the latest version on the `main` branch
 | Private and draft journal entries | The owner's browser (localStorage) | Accidental publication |
 | Published data | `data/*.json` in this repository, public | Defacement through a stolen token; private details published by mistake |
 | Visitors' own entries | Each visitor's browser | Script injection on the page could read them |
+| Owner's TV draft and private archive | The owner's browser (localStorage); the archive is also in the owner's JSON backup file | The backup file is shared by mistake; browser data is cleared without a backup |
 
 ## Controls in place
 
@@ -87,6 +88,10 @@ page. Expect a reply within 7 days. Only the latest version on the `main` branch
   is only as safe as the device it is stored on.
 - **Link previews and Quick fill send the link to microlink.io.** This is a third-party service. Only links
   the owner saves are sent.
+- **TV programming is public data.** A channel switched off is only hidden from the TV: it and its
+  programs remain in `data/tv.json` in the public repository. Videos taken off the TV remain in
+  earlier commits of the Git history. The private archive is never published, but it is included
+  in the owner's JSON backup file.
 - **The forum has no posting yet.** It shows operator posts only. Moderation needs are described in
   `docs/COMMUNITY-AND-STORE.md`.
 

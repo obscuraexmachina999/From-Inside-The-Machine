@@ -3,6 +3,23 @@
 Semantic versioning; see [docs/MAINTENANCE.md](docs/MAINTENANCE.md#versioning). The site stays
 `0.x` until the owner declares it production-ready.
 
+## 0.10.1: programmable television review fixes (same branch, not on main)
+
+### On Air
+- Each channel plays only its own on-air program, looped; playback never crosses into another
+  program or channel, and the player resets when the program on air changes, so the captions
+  always match the video. "Shuffle" became "Random channel on arrival".
+- The program on air is kept by id (`onAir`), and weekly channels count from `since`, the Monday
+  it went on air. Adding, removing or reordering other programs no longer changes it.
+- Publishing: the TV takes the JSON actually committed (after the merge) as live, keeps only its
+  own unpublished work as a draft, uses the draft's record of the live version over an older one,
+  and keeps edits made in another tab during the review.
+- Browser storage failures: a change that cannot be saved is undone and reported, typed text is
+  kept, and nothing is removed or replaced without an archived copy.
+- Privacy notes: the archive is browser-local and in the owner's backup; switched-off channels
+  stay in the public data; published videos stay in Git history.
+- 8 more regression tests; a static check that `onAir` and `since` are consistent.
+
 ## 0.10.0: programmable television (branch `claude/programmable-tv`, not on main, awaiting review)
 
 ### On Air

@@ -30,7 +30,10 @@ check needs no extra package.
   `buy.stripe.com`, known marketplaces); images must be `assets/shop/*.jpg`.
 - **Links:** every link is `https://`.
 - **TV:** at most 24 channels of 24 programs; channel ids are lowercase slugs; rotation is
-  `weekly` or `manual`; every program URL must be exactly `https://www.youtube.com/watch?v=` plus an
+  `weekly` or `manual`; `onAir` is the id of a program on that channel (`''` when it has none), and
+  a weekly channel's `since` is the Monday (UTC) of the week it shows that program (the static
+  checks confirm both); `enabled: false` hides a channel from the TV but not from this public
+  file; every program URL must be exactly `https://www.youtube.com/watch?v=` plus an
   11-character video id, so no other host, scheme or embed form can be published. No unknown
   fields, so the private archive can never ride along.
 

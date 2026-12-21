@@ -78,9 +78,22 @@ else's commit.
 
 Programming edited in owner mode is a draft in this browser. Publish sends it as `data/tv.json`
 through the same review: one commit, only JSON data, no change to the site's code. The private
-archive is never part of it. If the live programming was kept over part of the draft (a
-conflict you didn't replace), the draft stays so the conflict is shown again next time; once
-everything is live, the draft is cleared when the live file catches up.
+archive is never part of it.
+
+- **Record of the live version.** The draft remembers the live programming it started from, and
+  that is what the review compares channels against. An older record kept by owner mode for
+  `tv.json` never overrides it.
+- **After publishing**, the TV takes what was actually committed, merge included, as the live
+  programming. Channel by channel, the draft then keeps only this browser's own unpublished
+  work: a change the review kept the live version over (so the conflict is shown again next
+  time), or an edit made in another tab while the review was open. Channels it never changed
+  pick up the live version. If nothing is left, the draft stays as a preview until the live file
+  catches up, then goes.
+- **Two owner browsers** editing at once: changes to different channels both go live; a channel
+  changed in both is a conflict for whoever publishes second, and the first one's version stays
+  unless they tick "Replace". Tabs of the same browser share one draft and see each other's edits.
+- Publishing does not remove anything from Git history: see the privacy notes in the
+  [README](../README.md#on-air-television).
 
 ## Inspecting everything
 

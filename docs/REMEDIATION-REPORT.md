@@ -71,6 +71,27 @@ It is **not** ready for commerce at volume, open community posting, or a custom-
 until the owner items below are settled. A clean build and a working page load are not counted as
 evidence of readiness.
 
+## Programmable television: review of `7930aad`
+
+A separate feature branch (`claude/programmable-tv`, version 0.10.0), reviewed on its own. The
+review held it with five findings. All are fixed, and each has regression tests in
+`tests/browser/tv.test.js`. Each fix was also checked by undoing it: the matching test fails
+without it.
+
+| # | Finding | Status | Change |
+| --- | --- | --- | --- |
+| T1 | **Playback crossed channels.** The player queued the rest of the channel and the other channels' programs, so the video could stop matching the captions | RESOLVED | The player loads only the channel's on-air program, looped (`playlist` = that one id). Weekly channels play only this week's program, on-demand channels only the owner's choice. When the program on air changes while a video plays (an owner edit, or a different channel), the player is reset so the captions always describe what is playing. "Shuffle" now only picks the starting channel, and is labelled that way |
+| T2 | **Program selection followed list positions.** `onAir` was an index, and weekly rotation was `(index + week) mod n`, so adding, removing or reordering other programs changed what was on air | RESOLVED | `onAir` is a program id, and weekly channels carry `since` (the Monday the on-air program is shown). Every edit re-anchors the channels it did not deliberately change, so each keeps the program it was showing. Removing the program on air brings on the one after it. The set itself follows the channel by id, not by position. The schema and static checks enforce the new fields; the old numeric form is read once and converted |
+| T3 | **Publishing reconciliation.** After a merged publish the TV took the unmerged draft as live; an older owner-mode record could override the draft's own; edits made during the review could be lost | RESOLVED | `owner.js` passes the module the JSON actually committed and the item-level record from `rebase()`. The TV takes the commit as live and keeps, channel by channel, only its own unpublished work (conflicts left on the live version, edits made during the review); untouched channels pick up live changes. The draft's record of the live version takes precedence over the one owner mode kept. The draft is re-read from storage before reconciling, and tabs follow each other's edits through the `storage` event |
+| T4 | **Draft persistence.** A failed `localStorage` write still showed the change and a "Saved" message | RESOLVED | A change that cannot be stored is undone on screen and reported. The program dialog stays open with the text typed in it. A program is never removed or replaced unless its archived copy was stored first. Restoring an archive from a backup that cannot be stored reports it and counts nothing |
+| T5 | **Privacy documentation** | RESOLVED | README, SECURITY, PUBLISHING, DATA-SCHEMA and BACKUP-AND-RECOVERY now state: the archive is browser-local and is in the owner's JSON backup; switched-off channels are hidden from the TV but stay in the public `data/tv.json`; published videos remain in Git history |
+
+New tests (8): captions always match the player; on-air stability in on-demand and in weekly
+mode (add, remove, put back, reorder, rotation switch, next Monday); a merged publish taking the
+committed file; an older owner-mode record against the draft's own; an edit made in another tab
+during the review; two owner browsers publishing against one repository; full browser storage.
+The earlier visitor test that expected cross-channel playback now checks the opposite.
+
 ## Findings
 
 Severity: **Critical / High / Medium / Low / Info.**
