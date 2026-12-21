@@ -24,7 +24,8 @@ Loaded in this order at the end of `index.html`. Each file is an IIFE that publi
 | `js/preview.js` | `LinkPreview` | Link previews (YouTube direct, others through microlink.io) |
 | `js/fieldlog.js` | `FieldLog` | Field Log; loads `js/usmap.js` only when its map is first drawn |
 | `js/extras.js` | `Extras` | Stats datasets, glossary, genealogy |
-| `js/photo.js`, `js/tube.js`, `js/support.js` | | Photography, YouTube, Support sections |
+| `js/photo.js`, `js/support.js` | | Photography, Support sections |
+| `js/tube.js` | `Tube` | On Air television: channels, weekly rotation, video link checks, the owner's programming editor, draft and private archive |
 | `js/shop.js` | `Shop` | The Bazaar storefront |
 | `js/forum.js` | | Forum boards and pinned posts (read-only) |
 | `js/secret.js` | | Hidden terminal game and the conspiracy wall |
@@ -67,6 +68,8 @@ All under `localStorage` unless noted.
 | `fitm.journal.hidden` | Ids of published entries deleted here | no |
 | `fitm.shop.v1` | Owner's unpublished shop drafts | **no** |
 | `fitm.conspiracy.v1` | Owner's local conspiracy wall | **no** |
+| `fitm.tv.v1` | Owner's unpublished TV programming draft, with the live version it started from | **no** (publish it) |
+| `fitm.tv.archive` | Owner's private archive of replaced or removed programs (never published) | yes (`tvArchive`) |
 | `fitm.term.v1`, `fitm.redstring` | Terminal game progress | no (game state) |
 | `fitm.forum.panicAck` | Panic Room notice accepted | no |
 | `fitm.lamp`, `fitm.fx`, `fitm.cx.seat`, `fitm.tube.shuffle` | Display preferences | no |

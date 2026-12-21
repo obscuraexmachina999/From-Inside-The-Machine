@@ -3,6 +3,22 @@
 Semantic versioning; see [docs/MAINTENANCE.md](docs/MAINTENANCE.md#versioning). The site stays
 `0.x` until the owner declares it production-ready.
 
+## 0.10.0: programmable television (branch `claude/programmable-tv`, not on main, awaiting review)
+
+### On Air
+- The YouTube section is now a channel-based TV, programmed in `data/tv.json`
+  (`schemas/tv.schema.json`). Visitors switch channels (CH ▲/▼ and presets) and see the channel
+  name, program title and description. Programming is read-only for them.
+- Weekly rotation (every Monday 00:00 UTC, the same for everyone) or on-demand per channel.
+- Owner mode: add, rename, reorder, enable or disable channels; add, edit or replace, remove and
+  put programs on air. Edits are a draft previewed on the set, published through the existing
+  review as JSON data only. Replaced and removed programs go to a private archive in this
+  browser (in the JSON backup, never published) for reuse. Videos are never deleted from YouTube.
+- Only YouTube video links are accepted; the player is rebuilt from the video id on
+  youtube-nocookie.com and stays sandboxed. Falls back to the featured videos in `links.json`.
+- The receiver's link row now wraps instead of overflowing on narrow screens.
+- Regression tests in `tests/browser/tv.test.js`.
+
 ## 0.9.2: review edge cases (same branch, not yet on main)
 
 ### Publishing

@@ -14,6 +14,7 @@ check needs no extra package.
 | `data/fieldlog.json` | `fieldlog.schema.json` | `js/fieldlog.js` | yes |
 | `data/shop.json` | `shop.schema.json` | `js/shop.js` | yes |
 | `data/conspiracy.json` | `conspiracy.schema.json` | `js/secret.js` | yes |
+| `data/tv.json` | `tv.schema.json` | `js/tube.js` | yes |
 | `data/links.json` | `links.schema.json` | shop, support, YouTube | settings editor |
 | `data/photo.json` | `photo.schema.json` | `js/photo.js` | settings editor |
 | `data/forum.json` | `forum.schema.json` | `js/forum.js` | settings editor |
@@ -28,6 +29,10 @@ check needs no extra package.
 - **Shop:** payment and buy links must match an allowlist (`cash.app`, `paypal.me`,
   `buy.stripe.com`, known marketplaces); images must be `assets/shop/*.jpg`.
 - **Links:** every link is `https://`.
+- **TV:** at most 24 channels of 24 programs; channel ids are lowercase slugs; rotation is
+  `weekly` or `manual`; every program URL must be exactly `https://www.youtube.com/watch?v=` plus an
+  11-character video id, so no other host, scheme or embed form can be published. No unknown
+  fields, so the private archive can never ride along.
 
 ## Privacy checks on all data
 

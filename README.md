@@ -35,6 +35,26 @@ Press <kbd>L</kbd> to show all labels and <kbd>Esc</kbd> (or the TV's ROOM butto
 On the TV, the **CHANNEL** knob steps through the sections and the **PICTURE** knob cycles
 the scanline and glow effects (full, light, off).
 
+## On Air television
+
+The YouTube section is a channel-based TV, programmed in `data/tv.json`.
+
+- **Visitors** switch channels with **CH ▲ / CH ▼** or the numbered presets, and see the channel
+  name, the program's title and description, and a "Watch on YouTube" link. A video loads only
+  when pressed, from `youtube-nocookie.com`, then plays on through the rest of that channel and
+  what is on the others. Programming is read-only for visitors.
+- **Rotation:** a *weekly* channel moves to its next program every Monday 00:00 UTC, the same for
+  every visitor; an *on demand* channel keeps the program the owner put on air.
+- **Owner mode** adds a programming editor under the set: add, rename, reorder, switch on or off
+  and set the rotation of channels; add, edit or replace, remove and put programs on air; "Next
+  program now". Changes are a **draft** in this browser, shown on the set as a preview (with a
+  switch to see the live programming), until published with ⇪ Publish and the usual review.
+- Programs that are replaced or removed go to a **private archive** in this browser (never
+  published, included in the JSON backup) and can be put back on any channel. Nothing is ever
+  deleted from YouTube.
+- Only YouTube video links are accepted (see [SECURITY.md](SECURITY.md)). If `data/tv.json` is
+  missing, the set shows the featured videos in `data/links.json` as one channel.
+
 ## Stats
 
 Each dataset is a small table: the first column holds labels, every other column is a

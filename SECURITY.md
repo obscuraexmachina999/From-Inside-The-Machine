@@ -52,6 +52,10 @@ page. Expect a reply within 7 days. Only the latest version on the `main` branch
   - `esc()` escapes every value placed in markup.
   - `markdown()` escapes all input before adding its small set of tags.
   - Links are checked by `safeUrl()`, which allows only http, https and mailto.
+  - TV programs accept only YouTube video links (`https` on youtube.com, m.youtube.com, youtu.be or
+    youtube-nocookie.com, no credentials or odd ports, an 11-character id). The id is extracted
+    and the player URL is rebuilt from it on `youtube-nocookie.com`; the original link is never
+    embedded. `tv.schema.json` allows only the canonical watch URL in the published file.
   - Payment and store links are matched against strict allowlists: Stripe Payment Links; Ko-fi, Gumroad,
     Payhip and itch.io store pages; Cash App and PayPal.me handles.
 - Every external link opens with `rel="noopener noreferrer"`.
