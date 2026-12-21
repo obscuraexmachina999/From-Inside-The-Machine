@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tv.schema.json",
+  "title": "On Air programming (data/tv.json), version 1",
+  "type": "object",
+  "required": ["version", "channels"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "about": { "type": "string", "maxLength": 300 },
+    "updatedAt": { "type": "string", "maxLength": 40 },
+    "channels": {
+      "type": "array",
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "enabled", "rotation", "onAir", "programs"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "enabled": { "type": "boolean" },
+          "rotation": { "enum": ["weekly", "manual"] },
+          "onAir": { "type": "integer", "minimum": 0 },
+          "programs": {
+            "type": "array",
+            "maxItems": 24,
+            "items": {
+              "type": "object",
+              "required": ["id", "url", "title"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+                "url": { "type": "string", "pattern": "^https://www\\.youtube\\.com/watch\\?v=[A-Za-z0-9_-]{11}$" },
+                "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+                "description": { "type": "string", "maxLength": 500 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
