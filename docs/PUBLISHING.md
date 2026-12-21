@@ -86,8 +86,10 @@ archive is never part of it.
 - **After publishing**, the TV takes what was actually committed, merge included, as the live
   programming. Channel by channel, the draft then keeps only this browser's own unpublished
   work: a change the review kept the live version over (so the conflict is shown again next
-  time), or an edit made in another tab while the review was open. Channels it never changed
-  pick up the live version. If nothing is left, the draft stays as a preview until the live file
+  time), or an edit made in another tab while the review was open. Edits during the review are
+  found by comparing the draft with the exact copy that was reviewed, so a channel changed back
+  to its old version and a new channel order are kept too. Channels it never changed pick up the
+  live version. If nothing is left, the draft stays as a preview until the live file
   catches up, then goes.
 - **Two owner browsers** editing at once: changes to different channels both go live; a channel
   changed in both is a conflict for whoever publishes second, and the first one's version stays

@@ -1,6 +1,6 @@
 {
   "name": "the-users-room",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "private": true,
   "description": "A Millennial AI User's Room: a static, dependency-free journal site. These scripts only run checks; the site itself has no build step.",
   "scripts": {

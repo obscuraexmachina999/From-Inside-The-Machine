@@ -3,6 +3,13 @@
 Semantic versioning; see [docs/MAINTENANCE.md](docs/MAINTENANCE.md#versioning). The site stays
 `0.x` until the owner declares it production-ready.
 
+## 0.10.2: programmable television, final review fix (same branch, not on main)
+
+### On Air
+- After publishing, the draft is compared with the exact copy that was reviewed, so a channel
+  reverted or reordered in another tab during the review keeps that change for the next publish.
+- 2 regression tests.
+
 ## 0.10.1: programmable television review fixes (same branch, not on main)
 
 ### On Air
