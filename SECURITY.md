@@ -18,6 +18,7 @@ page. Expect a reply within 7 days. Only the latest version on the `main` branch
 | Private and draft journal entries | The owner's browser (localStorage) | Accidental publication |
 | Published data | `data/*.json` in this repository, public | Defacement through a stolen token; private details published by mistake |
 | Visitors' own entries | Each visitor's browser | Script injection on the page could read them |
+| Owner's TV draft and private archive | The owner's browser (localStorage); the archive is also in the owner's JSON backup file | The backup file is shared by mistake; browser data is cleared without a backup |
 
 ## Controls in place
 
@@ -52,6 +53,10 @@ page. Expect a reply within 7 days. Only the latest version on the `main` branch
   - `esc()` escapes every value placed in markup.
   - `markdown()` escapes all input before adding its small set of tags.
   - Links are checked by `safeUrl()`, which allows only http, https and mailto.
+  - TV programs accept only YouTube video links (`https` on youtube.com, m.youtube.com, youtu.be or
+    youtube-nocookie.com, no credentials or odd ports, an 11-character id). The id is extracted
+    and the player URL is rebuilt from it on `youtube-nocookie.com`; the original link is never
+    embedded. `tv.schema.json` allows only the canonical watch URL in the published file.
   - Payment and store links are matched against strict allowlists: Stripe Payment Links; Ko-fi, Gumroad,
     Payhip and itch.io store pages; Cash App and PayPal.me handles.
 - Every external link opens with `rel="noopener noreferrer"`.
@@ -83,6 +88,10 @@ page. Expect a reply within 7 days. Only the latest version on the `main` branch
   is only as safe as the device it is stored on.
 - **Link previews and Quick fill send the link to microlink.io.** This is a third-party service. Only links
   the owner saves are sent.
+- **TV programming is public data.** A channel switched off is only hidden from the TV: it and its
+  programs remain in `data/tv.json` in the public repository. Videos taken off the TV remain in
+  earlier commits of the Git history. The private archive is never published, but it is included
+  in the owner's JSON backup file.
 - **The forum has no posting yet.** It shows operator posts only. Moderation needs are described in
   `docs/COMMUNITY-AND-STORE.md`.
 

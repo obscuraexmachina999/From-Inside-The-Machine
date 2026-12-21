@@ -40,6 +40,20 @@ check('Published data matches its schema', dataFiles.flatMap(f => {
   if (!parsed[f] || !parsed[s]) return [];
   return validate(parsed[s], parsed[f]).map(e => `${f} ${e}`);
 }));
+const tv = parsed['data/tv.json'];
+check('TV programming points at programs that exist', !tv ? [] : (() => {
+  const out = [], chIds = new Set();
+  for (const c of tv.channels || []) {
+    if (chIds.has(c.id)) out.push(`channel id ${c.id} is used twice`);
+    chIds.add(c.id);
+    const ids = (c.programs || []).map(p => p.id);
+    if (new Set(ids).size !== ids.length) out.push(`${c.id}: a program id is used twice`);
+    if (ids.length ? !ids.includes(c.onAir) : c.onAir !== '') out.push(`${c.id}: onAir "${c.onAir}" is not one of its programs`);
+    if (c.rotation === 'weekly' && ids.length && !c.since) out.push(`${c.id}: weekly channel without a since date`);
+    if (c.since && new Date(`${c.since}T00:00:00Z`).getUTCDay() !== 1) out.push(`${c.id}: since ${c.since} is not a Monday`);
+  }
+  return out;
+})());
 
 /* 4. Privacy rules for published data */
 const privacy = [];

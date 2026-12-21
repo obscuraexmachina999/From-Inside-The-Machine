@@ -34,7 +34,7 @@ Every journal entry is one of:
 
 1. Reads the current repository head and the current published files.
 2. Works out what would change: entries added, changed or removed, and other files (stats,
-   glossary, genealogy, Field Log, shop, conspiracy wall).
+   glossary, genealogy, Field Log, shop, conspiracy wall, TV programming).
 3. Shows a **review dialog** listing each change with a checkbox. Nothing is sent until you
    confirm, and you can untick anything.
 4. Writes everything in **one commit**, then moves the branch with `force: false`.
@@ -59,7 +59,9 @@ Two checks keep an older copy in this browser from replacing newer work on the l
   - changed only here: your version goes out;
   - changed only on the live site: the live version stays;
   - changed in both places: the live version stays unless you tick **Replace the live version**.
-  - A browser with no record yet treats every difference as a conflict.
+  - A browser with no record yet treats every difference as a conflict. The exception is TV
+    programming: its draft remembers the live version it started from and uses that as the record
+    until this browser has published `data/tv.json` once. Channels are the items compared.
   - After a publish, the record moves on only for items this browser holds exactly as published.
     Anything left on the live version (a conflict you didn't replace, or a live change this
     browser hasn't picked up) keeps its old record, so it is flagged the same way every time.
@@ -71,6 +73,29 @@ Two checks keep an older copy in this browser from replacing newer work on the l
 file it is about to write with the version it read. If any of them changed, it stops and writes
 nothing. Press Publish again to review against the newer version. It never overwrites someone
 else's commit.
+
+## TV programming
+
+Programming edited in owner mode is a draft in this browser. Publish sends it as `data/tv.json`
+through the same review: one commit, only JSON data, no change to the site's code. The private
+archive is never part of it.
+
+- **Record of the live version.** The draft remembers the live programming it started from, and
+  that is what the review compares channels against. An older record kept by owner mode for
+  `tv.json` never overrides it.
+- **After publishing**, the TV takes what was actually committed, merge included, as the live
+  programming. Channel by channel, the draft then keeps only this browser's own unpublished
+  work: a change the review kept the live version over (so the conflict is shown again next
+  time), or an edit made in another tab while the review was open. Edits during the review are
+  found by comparing the draft with the exact copy that was reviewed, so a channel changed back
+  to its old version and a new channel order are kept too. Channels it never changed pick up the
+  live version. If nothing is left, the draft stays as a preview until the live file
+  catches up, then goes.
+- **Two owner browsers** editing at once: changes to different channels both go live; a channel
+  changed in both is a conflict for whoever publishes second, and the first one's version stays
+  unless they tick "Replace". Tabs of the same browser share one draft and see each other's edits.
+- Publishing does not remove anything from Git history: see the privacy notes in the
+  [README](../README.md#on-air-television).
 
 ## Inspecting everything
 

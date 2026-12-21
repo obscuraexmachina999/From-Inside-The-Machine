@@ -46,7 +46,7 @@ The site is `0.x` until the owner declares it production-ready. Data files carry
 | GitHub Pages | Hosting | Always | Normal page requests |
 | GitHub API (`api.github.com`) | Owner publishing | Owner mode only | Token, published files |
 | microlink.io | Link previews | When someone asks for a preview | The link being previewed |
-| YouTube (`youtube-nocookie.com`, `i.ytimg.com`) | Videos, thumbnails | YouTube section, previews | Video ids |
+| YouTube (`youtube-nocookie.com`, `i.ytimg.com`) | Videos, thumbnails | On Air TV (only YouTube video links are accepted), previews | Video ids |
 | Substack, Ko-fi | Embeds on Support | Support section | Normal embed requests |
 | Cash App, PayPal, Stripe | Payment links | When a buyer clicks | Nothing until the buyer leaves the site |
 

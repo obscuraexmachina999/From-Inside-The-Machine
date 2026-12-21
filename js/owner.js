@@ -145,7 +145,7 @@
 
   /** Every other data file, built from this browser. `after` runs once that file is published. */
   function otherFiles() {
-    const files = {}, images = {}, after = {};
+    const files = {}, images = {}, after = {}, bases = {};
     const ex = window.Extras.exportData();
     files['data/stats.json'] = { datasets: ex.datasets };
     files['data/glossary.json'] = { glossary: ex.glossary };
@@ -154,13 +154,17 @@
       const shop = window.Shop.exportForPublish();
       if (shop) { files['data/shop.json'] = shop.json; Object.assign(images, shop.images); after['data/shop.json'] = shop.done; }
     }
+    if (window.Tube) {
+      const tv = window.Tube.exportForPublish();
+      if (tv) { files['data/tv.json'] = tv.json; after['data/tv.json'] = tv.done; if (tv.base) bases['data/tv.json'] = tv.base; }
+    }
     if (window.Secret) {
       const wall = window.Secret.exportForPublish();
       if (wall) { files['data/conspiracy.json'] = wall.json; after['data/conspiracy.json'] = wall.done; }
     }
     const fl = window.FieldLog.exportData().fieldlog;
     files['data/fieldlog.json'] = { about: 'Field Log published data. Packages delivered, steps, driving minutes per day; places are numbered and rounded to 0.1 degrees (about 10 km).', ...fl };
-    return { files, images, after };
+    return { files, images, after, bases };
   }
 
   /** Item-level summary of a file change: which named items are new, changed or gone. */
@@ -363,7 +367,9 @@
         const cur = parseOrNull(texts[path]);
         if (cur && cur.about && obj.about) obj.about = cur.about;
         if (cur && same(cur, obj)) { setBase(path, texts[path]); continue; }   // already matches: remember it as this browser's base
-        const base = parseOrNull(known[path]);
+        // A draft that keeps its own record of the live version it came from (TV programming) is the authority for it:
+        // an older record kept here must not override it. Other files use the record kept here.
+        const base = other.bases[path] || parseOrNull(known[path]) || null;
         const t = cur ? threeWay(base, cur, obj) : { keep: obj, over: obj, conflicts: [], stale: [] };   // not on the live site yet: nothing to lose
         const f = { path, keep: t.keep, over: t.over, conflicts: t.conflicts, stale: t.stale, hasBase: !!base, base, local: obj, remoteObj: cur, overwrite: false };
         f.publishable = !cur || !same(cur, t.keep);
@@ -401,9 +407,16 @@
       localStorage.setItem(K_DEL, JSON.stringify(deleted().filter(x => !done.has(x.id))));   // unticked deletions stay, with their versions
       if (ctx.markPublished) ctx.markPublished(pickedJournal.filter(c => c.kind !== 'remove').map(c => c.id));
       // The journal is checked per entry instead. Other files: see rebase().
-      r.files.filter(f => f.on).forEach(f => setBase(f.path, text(rebase(f.base, chosen(f), f.local))));
+      const nextBase = {};
+      r.files.filter(f => f.on).forEach(f => { nextBase[f.path] = rebase(f.base, chosen(f), f.local); setBase(f.path, text(nextBase[f.path])); });
       // A file whose conflicts were left on the live version keeps this browser's draft, so nothing of it is lost.
-      names.forEach(n => { const f = r.files.find(x => x.path === n); if (r.after[n] && !(f && f.conflicts.length && !f.overwrite)) r.after[n](); });
+      // A module that reconciles its own draft gets what was actually committed and the new record, whatever was kept.
+      names.forEach(n => {
+        const f = r.files.find(x => x.path === n), after = r.after[n];
+        if (!after) return;
+        if (after.reconciles) after({ committed: JSON.parse(files[n]), base: nextBase[n] || null });
+        else if (!(f && f.conflicts.length && !f.overwrite)) after();
+      });
       review = null;
       $('#publishReview').close();
       status(`Published (${sha.slice(0, 7)}). The live site updates in about a minute.`);

@@ -735,7 +735,9 @@
     if (kind === 'json') {
       try { obj = JSON.parse(text); } catch (_) { /* reported by parse() below */ }
       if (obj && !Array.isArray(obj)) {
+        const tv = Array.isArray(obj.tvArchive) ? window.Tube.importBackup(obj.tvArchive) : 0;   // the owner's private TV archive
         extra = window.Extras.importData(obj, opts.origin);
+        if (tv) extra = { ...(extra || { added: 0 }), updated: ((extra && extra.updated) || 0) + tv };
         if (extra && !Array.isArray(obj.entries)) { refresh(); return { added: extra.added, skipped: 0, updated: extra.updated }; }
       }
     }
@@ -920,7 +922,7 @@
   const stamp = () => today();
 
   function exportJson() {
-    download(`journal-${stamp()}.json`, JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), entries, ...window.Extras.exportData() }, null, 2), 'application/json');
+    download(`journal-${stamp()}.json`, JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), entries, ...window.Extras.exportData(), ...window.Tube.exportBackup() }, null, 2), 'application/json');
   }
 
   function exportMarkdown() {
@@ -1144,7 +1146,7 @@
   window.Shop.init({ toast, markdown });
   window.Forum.init({ markdown });
   window.QuickFill.init({ toast, change: toggleEditorFields });
-  window.Tube.init();
+  window.Tube.init({ toast });
   window.Secret.init({ show, toast, markdown, channels: CHANNELS, names: CHANNEL_NAMES });
   window.Extras.init({
     getEntries: () => entries, toast, safeUrl, markdown, download, logImport, show,

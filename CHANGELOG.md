@@ -3,6 +3,46 @@
 Semantic versioning; see [docs/MAINTENANCE.md](docs/MAINTENANCE.md#versioning). The site stays
 `0.x` until the owner declares it production-ready.
 
+## 0.10.2: programmable television, final review fix (same branch, not on main)
+
+### On Air
+- After publishing, the draft is compared with the exact copy that was reviewed, so a channel
+  reverted or reordered in another tab during the review keeps that change for the next publish.
+- 2 regression tests.
+
+## 0.10.1: programmable television review fixes (same branch, not on main)
+
+### On Air
+- Each channel plays only its own on-air program, looped; playback never crosses into another
+  program or channel, and the player resets when the program on air changes, so the captions
+  always match the video. "Shuffle" became "Random channel on arrival".
+- The program on air is kept by id (`onAir`), and weekly channels count from `since`, the Monday
+  it went on air. Adding, removing or reordering other programs no longer changes it.
+- Publishing: the TV takes the JSON actually committed (after the merge) as live, keeps only its
+  own unpublished work as a draft, uses the draft's record of the live version over an older one,
+  and keeps edits made in another tab during the review.
+- Browser storage failures: a change that cannot be saved is undone and reported, typed text is
+  kept, and nothing is removed or replaced without an archived copy.
+- Privacy notes: the archive is browser-local and in the owner's backup; switched-off channels
+  stay in the public data; published videos stay in Git history.
+- 8 more regression tests; a static check that `onAir` and `since` are consistent.
+
+## 0.10.0: programmable television (branch `claude/programmable-tv`, not on main, awaiting review)
+
+### On Air
+- The YouTube section is now a channel-based TV, programmed in `data/tv.json`
+  (`schemas/tv.schema.json`). Visitors switch channels (CH ▲/▼ and presets) and see the channel
+  name, program title and description. Programming is read-only for them.
+- Weekly rotation (every Monday 00:00 UTC, the same for everyone) or on-demand per channel.
+- Owner mode: add, rename, reorder, enable or disable channels; add, edit or replace, remove and
+  put programs on air. Edits are a draft previewed on the set, published through the existing
+  review as JSON data only. Replaced and removed programs go to a private archive in this
+  browser (in the JSON backup, never published) for reuse. Videos are never deleted from YouTube.
+- Only YouTube video links are accepted; the player is rebuilt from the video id on
+  youtube-nocookie.com and stays sandboxed. Falls back to the featured videos in `links.json`.
+- The receiver's link row now wraps instead of overflowing on narrow screens.
+- Regression tests in `tests/browser/tv.test.js`.
+
 ## 0.9.2: review edge cases (same branch, not yet on main)
 
 ### Publishing

@@ -331,18 +331,32 @@
     <!-- On Air (YouTube) -->
     <section class="view" id="view-youtube">
       <div class="section-head"><h2>On Air</h2></div>
-      <p class="hint">The receiver picks up one station: the operator's YouTube channel. Press play once and it keeps broadcasting: every video plays to the end, then the next one comes on.</p>
+      <p class="hint">The operator's television. Flip through the channels, see what's on, and press play: each channel plays its own program, over and over, until it changes. Some channels change their program every Monday.</p>
       <div class="receiver">
         <div class="tube-screen" id="tubeScreen"></div>
         <div class="receiver-face">
-          <div class="tube-dial" id="tubeDial" aria-hidden="true"><span class="dial-scale">88 · 92 · 96 · 100 · 104 · 108</span><span class="dial-needle"></span></div>
+          <div class="tube-dial" id="tubeDial" aria-hidden="true"><span class="dial-scale">02 · 04 · 06 · 08 · 10 · 12</span><span class="dial-needle"></span></div>
           <div class="tube-station"><span class="vu" aria-hidden="true"><i></i><i></i></span><strong id="tubeHandle">The channel</strong></div>
-          <div class="tube-presets" id="tubePresets" role="group" aria-label="Featured videos"></div>
-          <button type="button" class="tube-preset tube-shuffle" id="tubeShuffle" aria-pressed="true" hidden>⤮ Shuffle: ON</button>
-          <div class="row"><a class="btn primary" id="tubeSub" data-external hidden>Subscribe ↗</a><a class="btn" id="tubeChannel" data-external hidden>Open the channel ↗</a></div>
+          <p class="tube-preview" id="tubePreviewNote" role="note" hidden>PREVIEW: your draft programming, not published</p>
+          <div class="tube-info" aria-live="polite">
+            <h3 id="tubeProgTitle">Tuning…</h3>
+            <p id="tubeProgDesc" hidden></p>
+            <p class="muted small" id="tubeProgMeta"></p>
+          </div>
+          <div class="row tube-ch-buttons">
+            <button type="button" class="tube-preset" id="tubeDown" aria-label="Channel down">CH ▼</button>
+            <button type="button" class="tube-preset" id="tubeUp" aria-label="Channel up">CH ▲</button>
+          </div>
+          <div class="tube-presets" id="tubePresets" role="group" aria-label="Channels"></div>
+          <button type="button" class="tube-preset tube-shuffle" id="tubeShuffle" aria-pressed="true" title="Start on a random channel each visit" hidden>⤮ Random channel on arrival: ON</button>
+          <div class="row"><a class="btn" id="tubeWatch" data-external hidden>Watch on YouTube ↗</a><a class="btn primary" id="tubeSub" data-external hidden>Subscribe ↗</a><a class="btn" id="tubeChannel" data-external hidden>Open the channel ↗</a></div>
         </div>
       </div>
       <p class="muted small-print">Videos load from YouTube (privacy-enhanced mode) only when you press play.</p>
+      <section class="panel owner-only tv-owner" aria-labelledby="tvOwnerTitle">
+        <h3 id="tvOwnerTitle">Programming (owner)</h3>
+        <div id="tvEditor"></div>
+      </section>
     </section>
 
     <!-- Forum -->
@@ -809,6 +823,24 @@
       <div class="row end">
         <button class="btn" type="submit" value="cancel">Cancel</button>
         <button class="btn primary" type="button" id="prGo">Publish</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="tvProgramDialog" aria-labelledby="tvProgramTitle">
+    <form id="tvProgramForm" method="dialog" novalidate>
+      <h2 id="tvProgramTitle">Program</h2>
+      <label class="field">YouTube link
+        <input type="url" name="url" required placeholder="https://www.youtube.com/watch?v=…" autocomplete="off"></label>
+      <label class="field">Title
+        <input type="text" name="title" maxlength="100"></label>
+      <label class="field">Description
+        <textarea name="description" rows="3" maxlength="500"></textarea></label>
+      <p class="tv-error" id="tvProgramError" role="alert"></p>
+      <p class="muted small">Only YouTube videos can be shown. The old program, if you change it, goes to your private archive.</p>
+      <div class="row end">
+        <button class="btn" type="button" id="tvProgramCancel">Cancel</button>
+        <button class="btn primary" type="submit">Save in this browser</button>
       </div>
     </form>
   </dialog>
