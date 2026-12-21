@@ -1,11 +1,13 @@
 {
   "about": "Field Log published data. Packages delivered, steps, driving minutes per day; places are numbered and rounded to 0.1 degrees (about 10 km). Each place is one 10 km square; visits = distinct spots logged in it.",
   "career": {
+    "editedAt": "2026-12-21T05:54:01.854Z",
     "years": "4+",
     "packagesBefore": 20000,
     "asOf": "2026-12-19"
   },
   "scout": {
+    "editedAt": "2026-12-21T05:54:01.854Z",
     "asOf": "2026-12-19",
     "note": "From the tracking app's summary screens; Sep, Nov and Dec month totals are read off the chart and approximate.",
     "totalKm": 16243,
@@ -59,6 +61,13 @@
       "deliveries": null,
       "steps": 6500,
       "driveMin": 330,
+      "source": "manual"
+    },
+    {
+      "date": "2026-12-21",
+      "deliveries": 275,
+      "steps": 15000,
+      "driveMin": 405,
       "source": "manual"
     }
   ],
