@@ -424,18 +424,29 @@
   /* ---------- publishing and backups ---------- */
   /** The draft after a publish, channel by channel: what went live is taken from the commit, and so is every channel
    *  this draft never changed (picking up live changes made elsewhere). A channel this browser changed and that did
-   *  not go live as it is here (a conflict left on the live version, or an edit made during the review) is kept. */
-  function reconcile(base, committed, draftChannels) {
+   *  not go live as it is here (a conflict left on the live version) is kept. `submitted` is the exact draft sent for
+   *  review: a channel that differs from it now, or a channel order that differs from it, was changed during the
+   *  review (in another tab) and is kept as it is now, even where it matches the old base (a revert). */
+  function reconcile(base, committed, draftChannels, submitted) {
     const key = c => JSON.stringify(c);
     const b = new Map((base || []).map(c => [c.id, c])), c = new Map(committed.map(x => [x.id, x]));
-    const d = new Map(normChannels(draftChannels).map(x => [x.id, x]));
+    const mineList = normChannels(draftChannels), d = new Map(mineList.map(x => [x.id, x]));
+    const sub = submitted ? new Map(submitted.map(x => [x.id, x])) : null;
+    const changedSince = id => !!sub && (sub.has(id) !== d.has(id) || (d.has(id) && key(d.get(id)) !== key(sub.get(id))));
     const out = [];
     for (const [id, live] of c) {
       const mine = d.get(id), was = b.get(id);
+      if (changedSince(id)) { if (mine) out.push(mine); continue; }                    // edited, reverted or removed during the review: as it is now
       if (!mine) { if (!was) out.push(live); }                                         // new on the live site: take it; deleted here (and kept live): stays deleted here
       else out.push(key(mine) === key(live) || (was && key(mine) === key(was)) ? live : mine);
     }
-    for (const [id, mine] of d) if (!c.has(id) && !(b.has(id) && key(mine) === key(b.get(id)))) out.push(mine);   // here only, and not just a stale copy of something removed live
+    for (const [id, mine] of d) if (!c.has(id) && (changedSince(id) || !(b.has(id) && key(mine) === key(b.get(id))))) out.push(mine);   // here only, and not just a stale copy of something removed live
+    // Channels reordered during the review: keep the order as it is now (channels only on the live site go last).
+    if (sub && key(mineList.map(x => x.id)) !== key(submitted.map(x => x.id))) {
+      const at = new Map(mineList.map((x, i) => [x.id, i]));
+      const pos = x => (at.has(x.id) ? at.get(x.id) : mineList.length);
+      out.sort((x, y) => pos(x) - pos(y));
+    }
     return out;
   }
 
@@ -455,7 +466,7 @@
       // Read the draft again: another tab may have edited it while the review was open.
       const now = loadDraft() || local;
       if (!now) { local = null; render(); return; }
-      const channels = reconcile(startedFrom, published.channels, now.channels);
+      const channels = reconcile(startedFrom, published.channels, now.channels, json.channels);   // json.channels: exactly what was reviewed
       if (sameChannels(channels, published.channels)) {
         // All of it is live: keep it as the preview until the live file catches up.
         local = { channels: clone(published.channels), base: clone(published.channels), baseUpdatedAt: published.updatedAt, editedAt: published.updatedAt, publishedAt: published.updatedAt };

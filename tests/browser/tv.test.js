@@ -637,3 +637,54 @@ test('tv: when browser storage is full nothing claims to be saved, and nothing t
   assert.deepStrictEqual(errors, [], errors.join(' | '));
   await ctx.close();
 });
+
+/* ---------- Review round 3: the draft changes after it was submitted for review ---------- */
+
+async function reviewWithSecondTab(browser, base, before, during) {
+  const files = repoFiles();
+  files['data/tv.json'] = JSON.stringify(TV, null, 2) + '\n';
+  const gh = mockGitHub(files);
+  const { ctx, page, errors } = await tvPage(browser, base, { owner: true, gh });
+  await page.waitForSelector('#tvEditor .tv-channel');
+  await before(page);
+  await reviewTv(page, base);                        // what is submitted for review is fixed here
+  const tab = await ctx.newPage();
+  const errors2 = watchErrors(tab);
+  await tab.goto(`${base}#youtube`);
+  await tab.waitForSelector('#tvEditor .tv-channel');
+  await during(tab);
+  assert.match(await publishReviewed(page), /Published/);
+  return { ctx, page, gh, errors: () => [...errors, ...errors2] };
+}
+
+test('tv: a change reverted in another tab during the review is not lost', async ({ browser, base }) => {
+  const { ctx, page, gh, errors } = await reviewWithSecondTab(browser, base,
+    p => rename(p, 0, 'Headlines'),                  // submitted: Headlines
+    t => rename(t, 0, 'News'));                      // meanwhile, back to the live name
+  assert.deepStrictEqual(JSON.parse(gh.lastCommit.files['data/tv.json']).channels.map(c => c.name), ['Headlines', 'Hidden', 'Empty', 'Shorts'], 'the commit should be what was reviewed');
+  const d = await draftOf(page);
+  assert.strictEqual(d.channels[0].name, 'News', 'the revert made during the review was lost');
+  assert.ok(!d.publishedAt, 'the draft was marked as published although it holds an unpublished revert');
+  const row = await reviewTv(page, base);
+  assert.strictEqual(await row.locator('.pr-warn').count(), 0, 'the revert is not a conflict: the live name came from this browser');
+  assert.match(await publishReviewed(page), /Published/);
+  assert.strictEqual(JSON.parse(gh.lastCommit.files['data/tv.json']).channels[0].name, 'News');
+  assert.deepStrictEqual(errors(), []);
+  await ctx.close();
+});
+
+test('tv: channels reordered in another tab during the review keep their new order', async ({ browser, base }) => {
+  const { ctx, page, gh, errors } = await reviewWithSecondTab(browser, base,
+    p => rename(p, 3, 'Clips'),
+    t => t.locator('#tvEditor .tv-channel[data-ch="3"] [data-tv="up"]').click());   // Clips moves above Empty
+  assert.deepStrictEqual(JSON.parse(gh.lastCommit.files['data/tv.json']).channels.map(c => c.id), ['news', 'hidden', 'empty', 'shorts'], 'the commit should be what was reviewed');
+  const d = await draftOf(page);
+  assert.deepStrictEqual(d.channels.map(c => c.id), ['news', 'hidden', 'shorts', 'empty'], 'the order changed during the review was discarded');
+  assert.ok(!d.publishedAt);
+  const row = await reviewTv(page, base);
+  assert.strictEqual(await row.locator('.pr-warn').count(), 0);
+  assert.match(await publishReviewed(page), /Published/);
+  assert.deepStrictEqual(JSON.parse(gh.lastCommit.files['data/tv.json']).channels.map(c => [c.id, c.name]), [['news', 'News'], ['hidden', 'Hidden'], ['shorts', 'Clips'], ['empty', 'Empty']]);
+  assert.deepStrictEqual(errors(), []);
+  await ctx.close();
+});
