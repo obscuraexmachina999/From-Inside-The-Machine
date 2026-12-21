@@ -367,7 +367,9 @@
         const cur = parseOrNull(texts[path]);
         if (cur && cur.about && obj.about) obj.about = cur.about;
         if (cur && same(cur, obj)) { setBase(path, texts[path]); continue; }   // already matches: remember it as this browser's base
-        const base = parseOrNull(known[path]) || other.bases[path] || null;   // a draft that knows the live version it started from supplies it
+        // A draft that keeps its own record of the live version it came from (TV programming) is the authority for it:
+        // an older record kept here must not override it. Other files use the record kept here.
+        const base = other.bases[path] || parseOrNull(known[path]) || null;
         const t = cur ? threeWay(base, cur, obj) : { keep: obj, over: obj, conflicts: [], stale: [] };   // not on the live site yet: nothing to lose
         const f = { path, keep: t.keep, over: t.over, conflicts: t.conflicts, stale: t.stale, hasBase: !!base, base, local: obj, remoteObj: cur, overwrite: false };
         f.publishable = !cur || !same(cur, t.keep);
@@ -405,9 +407,16 @@
       localStorage.setItem(K_DEL, JSON.stringify(deleted().filter(x => !done.has(x.id))));   // unticked deletions stay, with their versions
       if (ctx.markPublished) ctx.markPublished(pickedJournal.filter(c => c.kind !== 'remove').map(c => c.id));
       // The journal is checked per entry instead. Other files: see rebase().
-      r.files.filter(f => f.on).forEach(f => setBase(f.path, text(rebase(f.base, chosen(f), f.local))));
+      const nextBase = {};
+      r.files.filter(f => f.on).forEach(f => { nextBase[f.path] = rebase(f.base, chosen(f), f.local); setBase(f.path, text(nextBase[f.path])); });
       // A file whose conflicts were left on the live version keeps this browser's draft, so nothing of it is lost.
-      names.forEach(n => { const f = r.files.find(x => x.path === n); if (r.after[n] && !(f && f.conflicts.length && !f.overwrite)) r.after[n](); });
+      // A module that reconciles its own draft gets what was actually committed and the new record, whatever was kept.
+      names.forEach(n => {
+        const f = r.files.find(x => x.path === n), after = r.after[n];
+        if (!after) return;
+        if (after.reconciles) after({ committed: JSON.parse(files[n]), base: nextBase[n] || null });
+        else if (!(f && f.conflicts.length && !f.overwrite)) after();
+      });
       review = null;
       $('#publishReview').close();
       status(`Published (${sha.slice(0, 7)}). The live site updates in about a minute.`);

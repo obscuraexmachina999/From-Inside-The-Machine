@@ -3,12 +3,16 @@
  * (YouTube videos with a title and description). Visitors switch channels and read what is on; nothing they do
  * changes the programming. Videos load only when pressed, from youtube-nocookie.com, built from the video id alone.
  *
- * Rotation: "weekly" channels move to their next program every Monday 00:00 UTC (the same for every visitor);
- * "manual" channels stay on the program the owner put on air. "Next program" in owner mode moves either kind on.
+ * Each channel plays only its own on-air program (looped); playback never crosses into another channel.
+ * Rotation: `onAir` names a program by id. "manual" (on demand) channels stay on it until the owner changes it.
+ * "weekly" channels show it in the week of `since` (a Monday, UTC) and move one program on every Monday 00:00 UTC
+ * after that, the same for every visitor. Edits re-anchor a channel so that adding, removing or reordering other
+ * programs never changes what is on air.
  *
  * Owner mode: programming is edited as a draft in this browser and shown on the set as a preview. Publishing goes
  * through the reviewed GitHub workflow (js/owner.js) as data/tv.json. Programs that are replaced or removed go to a
- * private archive in this browser (never published; included in the JSON backup) for reuse.
+ * private archive in this browser (never published; included in the owner's JSON backup) for reuse.
+ * Every write to browser storage is checked: a change that could not be saved is undone on screen and reported.
  * If data/tv.json cannot be loaded, the set falls back to the featured videos in data/links.json. */
 (function () {
   'use strict';
@@ -23,7 +27,8 @@
   let published = { channels: [], updatedAt: '' };
   let local = null;              // owner's draft: { channels, base, baseUpdatedAt, editedAt, publishedAt }; base = the live programming it started from
   let showLive = false;          // owner: show the published programming instead of the draft
-  let current = 0;               // index into the visible channel list
+  let current = 0, currentId = '';   // the channel on the set: its id is what is kept, the index follows it
+  let playing = '';              // what the player holds: channel, program and link, so the captions always match it
   let tuned = false, loaded = false;
   let shuffle = localStorage.getItem(K_SHUFFLE) !== 'off';
   let dialogState = null;        // { mode: 'add' | 'edit', ch, prog }
@@ -53,6 +58,9 @@
   const watchUrl = id => `https://www.youtube.com/watch?v=${id}`;
   const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, n);
   const newId = p => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const validDay = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(`${s}T00:00:00Z`));
+  const clone = v => JSON.parse(JSON.stringify(v));
+  const sameChannels = (a, b) => JSON.stringify(normChannels(a)) === JSON.stringify(normChannels(b));
   const slugId = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 
   function normProgram(p) {
@@ -65,8 +73,12 @@
     if (!c || typeof c !== 'object') return null;
     const seen = new Set();
     const programs = (Array.isArray(c.programs) ? c.programs : []).map(normProgram).filter(p => p && !seen.has(p.id) && seen.add(p.id)).slice(0, LIMITS.programs);
-    const onAir = Number.isInteger(c.onAir) && c.onAir >= 0 ? c.onAir : 0;
-    return { id: slugId(c.id) || newId('ch'), name: clean(c.name, LIMITS.name) || 'Untitled channel', enabled: c.enabled !== false, rotation: c.rotation === 'weekly' ? 'weekly' : 'manual', onAir: programs.length ? onAir % programs.length : 0, programs };
+    // onAir names a program by id (an older numeric position is read once and turned into the id).
+    let air = typeof c.onAir === 'string' ? slugId(c.onAir) : (Number.isInteger(c.onAir) && programs[c.onAir] ? programs[c.onAir].id : '');
+    if (!programs.some(p => p.id === air)) air = programs.length ? programs[0].id : '';
+    const rotation = c.rotation === 'weekly' ? 'weekly' : 'manual';
+    const since = rotation === 'weekly' && validDay(c.since) ? c.since : '';
+    return { id: slugId(c.id) || newId('ch'), name: clean(c.name, LIMITS.name) || 'Untitled channel', enabled: c.enabled !== false, rotation, onAir: air, ...(since ? { since } : {}), programs };
   }
   function normChannels(list) {
     const seen = new Set();
@@ -76,13 +88,32 @@
   /* ---------- rotation ---------- */
   const WEEK = 7 * 864e5, MONDAY0 = 4 * 864e5;   // 1970-01-05 was a Monday
   const weekNumber = (date = new Date()) => Math.floor((date.getTime() - MONDAY0) / WEEK);
-  /** Which program is on air on a channel at a given time. */
+  const mondayOf = (date = new Date()) => new Date(MONDAY0 + weekNumber(date) * WEEK).toISOString().slice(0, 10);
+  /** Which program is on air on a channel at a given time: the named program, moved on once per week since `since` on weekly channels. */
   function programIndex(ch, date = new Date()) {
     const n = ch.programs.length;
     if (!n) return -1;
-    return ch.rotation === 'weekly' ? (((ch.onAir + weekNumber(date)) % n) + n) % n : ch.onAir % n;
+    const at = Math.max(0, ch.programs.findIndex(p => p.id === ch.onAir));
+    if (ch.rotation !== 'weekly') return at;
+    const k = weekNumber(date) - (ch.since ? weekNumber(new Date(`${ch.since}T00:00:00Z`)) : 0);
+    return (((at + k) % n) + n) % n;
   }
   const onAir = (ch, date) => ch.programs[programIndex(ch, date)] || null;
+  /** Put a program on air now. A weekly channel shows it this week and moves on from it next Monday. */
+  function setOnAir(ch, pid, date = new Date()) {
+    ch.onAir = pid || '';
+    if (ch.rotation === 'weekly' && pid) ch.since = mondayOf(date); else delete ch.since;
+  }
+  const showing = (chans, date) => new Map(chans.map(c => [c.id, (onAir(c, date) || {}).id || '']));
+  /** After an edit, every channel not explicitly changed keeps the program it was showing, however its list moved. */
+  function keepOnAir(was, chans, explicit, date = new Date()) {
+    for (const ch of chans) {
+      if (explicit && explicit.has(ch.id)) continue;
+      const pid = was.get(ch.id);
+      if (pid && ch.programs.some(p => p.id === pid) && (onAir(ch, date) || {}).id !== pid) setOnAir(ch, pid, date);
+    }
+    return chans;
+  }
 
   /* ---------- what the set shows ---------- */
   const previewing = () => owner() && !!local && !showLive;
@@ -96,26 +127,31 @@
       return d && Array.isArray(d.channels) ? { channels: normChannels(d.channels), base: Array.isArray(d.base) ? normChannels(d.base) : null, baseUpdatedAt: String(d.baseUpdatedAt || ''), editedAt: String(d.editedAt || ''), publishedAt: String(d.publishedAt || '') } : null;
     } catch (e) { return null; }
   }
+  function writeDraft(d) {
+    try { localStorage.setItem(K_DRAFT, JSON.stringify(d)); return true; } catch (e) { return false; }
+  }
   function saveDraft() {
     local.editedAt = new Date().toISOString();
-    try { localStorage.setItem(K_DRAFT, JSON.stringify(local)); return true; }
-    catch (e) { if (ctx) ctx.toast('Browser storage is full: the programming change was not saved.'); return false; }
+    if (writeDraft(local)) return true;
+    if (ctx) ctx.toast('Browser storage is full: that programming change was NOT saved and has been undone. Free up space or download a JSON backup, then try again.');
+    return false;
   }
   function draft() {
-    if (!local) local = { channels: JSON.parse(JSON.stringify(published.channels)), base: JSON.parse(JSON.stringify(published.channels)), baseUpdatedAt: published.updatedAt, editedAt: '', publishedAt: '' };
+    if (!local) local = { channels: clone(published.channels), base: clone(published.channels), baseUpdatedAt: published.updatedAt, editedAt: '', publishedAt: '' };
     return local;
   }
+  const editing = () => (local || published).channels;   // read-only view for the editor; draft() starts a draft only when something changes
   function archive() {
     try { const a = JSON.parse(localStorage.getItem(K_ARCHIVE) || '[]'); return Array.isArray(a) ? a.filter(x => x && videoId(x.url)) : []; } catch (e) { return []; }
   }
-  /** Keep a program that is leaving a channel, so it can be reused. One record per video and text. */
+  /** Keep a program that is leaving a channel, so it can be reused. One record per video and text. False if it could not be stored. */
   function toArchive(p, ch) {
     if (!p) return;
     const rec = { url: p.url, title: p.title, description: p.description, channel: ch ? ch.name : '', archivedAt: new Date().toISOString() };
     const list = archive().filter(x => !(x.url === rec.url && x.title === rec.title && x.description === rec.description));
     list.unshift(rec);
-    try { localStorage.setItem(K_ARCHIVE, JSON.stringify(list.slice(0, LIMITS.archive))); }
-    catch (e) { if (ctx) ctx.toast('Browser storage is full: the archive could not keep that program.'); }
+    try { localStorage.setItem(K_ARCHIVE, JSON.stringify(list.slice(0, LIMITS.archive))); return true; }
+    catch (e) { if (ctx) ctx.toast('Browser storage is full: the archive could not keep that program, so it was left where it is.'); return false; }
   }
 
   /* ---------- loading ---------- */
@@ -136,10 +172,10 @@
         published = { channels: normChannels([{ id: 'on-air', name: 'On Air', rotation: 'manual', programs: vids.map((x, i) => (typeof x === 'string' ? { id: `v${i}`, url: x } : { id: `v${i}`, ...x })) }]), updatedAt: '' };
       }
     }
-    // A draft that was published, and not edited since, is done once the live file has caught up.
-    if (local && local.publishedAt && local.editedAt <= local.publishedAt && published.updatedAt >= local.publishedAt) { local = null; localStorage.removeItem(K_DRAFT); }
+    // A draft that was published, and not edited since, is done once the live file has caught up; so is one that matches the live programming.
+    if (local && ((local.publishedAt && local.editedAt <= local.publishedAt && published.updatedAt >= local.publishedAt) || sameChannels(local.channels, published.channels))) { local = null; localStorage.removeItem(K_DRAFT); }
     const vis = visible();
-    if (shuffle && vis.length) current = Math.floor(Math.random() * vis.length);   // a different station each visit
+    if (shuffle && vis.length) currentId = vis[Math.floor(Math.random() * vis.length)].id;   // a different station each visit
     loaded = true;
     if ($('#view-youtube').classList.contains('active')) render();
   }
@@ -150,6 +186,7 @@
     const vis = visible();
     const ch = vis[current];
     const p = ch && onAir(ch);
+    playing = '';
     if (!p) {
       box.innerHTML = `<div class="tube-offair"><span>OFF AIR</span><small>No broadcast scheduled on this set. Catch every upload on the channel.</small></div>`;
       return;
@@ -159,24 +196,21 @@
       <img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="tube-play" aria-hidden="true">▶</span>
       <span class="tube-title">${esc(p.title)}</span></button>`;
   }
-  /** Play the channel's program, then the rest of that channel, then what is on the other channels. Loops. */
+  const playKey = (ch, p) => (ch && p ? `${ch.id}\n${p.id}\n${p.url}` : '');
+  /** Play the channel's on-air program, and only that: it loops, and never moves on to another program or channel. */
   function play() {
-    const vis = visible(), ch = vis[current];
+    const ch = visible()[current];
     const p = ch && onAir(ch);
     if (!p) return;
     const id = videoId(p.url);
     if (!id) return;
-    const start = programIndex(ch);
-    const own = ch.programs.map((_, i) => ch.programs[(start + i) % ch.programs.length]).slice(1).map(x => videoId(x.url));
-    const others = vis.filter((_, i) => i !== current).map(c => videoId((onAir(c) || {}).url));
-    if (shuffle) for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
-    const list = [...own, ...others, id].filter(Boolean).join(',');
     const f = document.createElement('iframe');
-    f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&loop=1&playlist=${list}`;
+    f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&loop=1&playlist=${id}`;
     f.title = `${p.title} (YouTube)`; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     f.setAttribute('allowfullscreen', ''); f.referrerPolicy = 'strict-origin-when-cross-origin';
     f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox');
     $('#tubeScreen').innerHTML = ''; $('#tubeScreen').appendChild(f);
+    playing = playKey(ch, p);
   }
   function info() {
     const vis = visible(), ch = vis[current];
@@ -197,20 +231,23 @@
     $('#tubeUp').disabled = $('#tubeDown').disabled = vis.length < 2;
     const sh = $('#tubeShuffle');
     sh.hidden = vis.length < 2;
-    sh.textContent = `⤮ Shuffle: ${shuffle ? 'ON' : 'OFF'}`; sh.setAttribute('aria-pressed', String(shuffle)); sh.classList.toggle('on', shuffle);
+    sh.textContent = `⤮ Random channel on arrival: ${shuffle ? 'ON' : 'OFF'}`; sh.setAttribute('aria-pressed', String(shuffle)); sh.classList.toggle('on', shuffle);
     $('#tubeDial').style.setProperty('--pos', vis.length > 1 ? `${8 + (current / (vis.length - 1)) * 84}%` : '50%');
   }
   function tune(i) {
     const n = visible().length;
     if (!n) return;
     current = ((i % n) + n) % n;
+    currentId = visible()[current].id;
     presets(); info();
     $('#tubeScreen').innerHTML = '<div class="tube-static">TUNING…</div>';
     setTimeout(screen, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450);
   }
 
   function render() {
-    if (current >= visible().length) current = 0;
+    const vis = visible();
+    current = Math.max(0, vis.findIndex(c => c.id === currentId));   // stay on the same channel when the list changes
+    currentId = vis[current] ? vis[current].id : '';
     const go = $('#tubeChannel'), sub = $('#tubeSub');
     go.hidden = sub.hidden = !channelUrl_;
     if (channelUrl_) { go.href = channelUrl_; sub.href = `${channelUrl_}?sub_confirmation=1`; }
@@ -220,7 +257,7 @@
       $('#tubeScreen').innerHTML = '<div class="tube-static">TUNING…</div>';
       $('#tubeDial').classList.add('sweep');
       setTimeout(() => { $('#tubeDial').classList.remove('sweep'); screen(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1100);
-    } else if (!$('#tubeScreen iframe')) screen();
+    } else if (!$('#tubeScreen iframe') || playing !== playKey(vis[current], vis[current] && onAir(vis[current]))) screen();   // the player never runs on under captions for another program
     renderEditor();
   }
 
@@ -229,7 +266,7 @@
     const box = $('#tvEditor');
     if (!box) return;
     if (!owner()) { box.innerHTML = ''; return; }
-    const chans = local ? local.channels : published.channels;
+    const chans = editing();
     const arch = archive();
     const chOptions = chans.map((c, i) => `<option value="${i}">CH ${String(i + 1).padStart(2, '0')} · ${esc(c.name)}</option>`).join('');
     box.innerHTML = `
@@ -274,10 +311,25 @@
       </details>`;
   }
 
-  function change(fn) { draft(); fn(local); saveDraft(); render(); }
+  /** Apply an edit to the draft and save it. fn may return the ids of channels whose on-air program it set on purpose;
+   *  every other channel keeps what it was showing. If the draft cannot be stored, the edit is undone and false returned. */
+  function change(fn) {
+    const before = local ? clone(local) : null;
+    const d = draft();
+    const was = showing(d.channels);
+    keepOnAir(was, d.channels, fn(d) || null);
+    for (const ch of d.channels) {   // a channel that just got its first program, or lost the one it named, starts on a program this week
+      const named = ch.programs.some(p => p.id === ch.onAir);
+      if (ch.programs.length && (!named || (ch.rotation === 'weekly' && !ch.since))) setOnAir(ch, named ? ch.onAir : ch.programs[0].id);
+    }
+    if (!saveDraft()) { local = before; render(); return false; }
+    render();
+    return true;
+  }
+  const only = ch => new Set([ch.id]);
 
   function openProgram(mode, i, j) {
-    const ch = draft().channels[i];
+    const ch = editing()[i];
     const p = mode === 'edit' ? ch.programs[j] : null;
     dialogState = { mode, ch: i, prog: j };
     const f = $('#tvProgramForm');
@@ -293,16 +345,19 @@
     if (!id) { $('#tvProgramError').textContent = 'That is not a YouTube video link. Paste a link like https://www.youtube.com/watch?v=… or https://youtu.be/…'; f.url.focus(); return; }
     const p = { url: watchUrl(id), title: clean(f.title.value, LIMITS.title) || 'Untitled program', description: clean(f.description.value, LIMITS.description) };
     const { mode, ch: i, prog: j } = dialogState;
-    change(d => {
+    const fail = msg => { $('#tvProgramError').textContent = msg; };   // the dialog stays open with everything typed in it
+    if (mode === 'edit') {
+      const ch = editing()[i], old = ch && ch.programs[j];
+      if (!old) { fail('That program is no longer there (the programming changed in another tab). Cancel and try again.'); return; }
+      const changed = old.url !== p.url || old.title !== p.title || old.description !== p.description;
+      if (changed && !toArchive(old, ch)) { fail('Not saved: browser storage is full, so the earlier version could not be archived. Free up space or download a JSON backup, then press Save again.'); return; }   // the earlier assignment stays reusable
+    }
+    const ok = change(d => {
       const ch = d.channels[i];
-      if (mode === 'edit') {
-        const old = ch.programs[j];
-        if (old.url !== p.url || old.title !== p.title || old.description !== p.description) toArchive(old, ch);   // the earlier assignment stays reusable
-        ch.programs[j] = { ...old, ...p };
-      } else {
-        ch.programs.push({ id: newId('p'), ...p });
-      }
+      if (mode === 'edit') ch.programs[j] = { ...ch.programs[j], ...p };
+      else ch.programs.push({ id: newId('p'), ...p });
     });
+    if (!ok) { fail('Not saved: browser storage is full. Your text is still here. Free up space or download a JSON backup, then press Save again.'); return; }
     $('#tvProgramDialog').close();
     if (ctx) ctx.toast('Saved in this browser. Press ⇪ Publish to put it on the air.');
   }
@@ -313,7 +368,7 @@
     const i = +b.dataset.i, j = +b.dataset.j;
     switch (b.dataset.tv) {
       case 'add-channel':
-        change(d => { if (d.channels.length < LIMITS.channels) d.channels.push({ id: newId('ch'), name: `Channel ${d.channels.length + 1}`, enabled: true, rotation: 'weekly', onAir: 0, programs: [] }); });
+        change(d => { if (d.channels.length < LIMITS.channels) d.channels.push({ id: newId('ch'), name: `Channel ${d.channels.length + 1}`, enabled: true, rotation: 'weekly', onAir: '', programs: [] }); });
         break;
       case 'up': case 'down': {
         const to = b.dataset.tv === 'up' ? i - 1 : i + 1;
@@ -323,25 +378,33 @@
       case 'add': openProgram('add', i); break;
       case 'edit': openProgram('edit', i, j); break;
       case 'remove': {
-        const p = draft().channels[i].programs[j];
+        const ch0 = editing()[i], p = ch0.programs[j];
         if (!confirm(`Take "${p.title}" off this channel? It goes to your private archive, and the video stays on YouTube.`)) return;
-        change(d => { const ch = d.channels[i]; toArchive(ch.programs[j], ch); ch.programs.splice(j, 1); const n = ch.programs.length; ch.onAir = n ? Math.min(ch.onAir, n - 1) : 0; });
+        if (!toArchive(p, ch0)) return;   // archived first: a program is never removed without a copy to put back
+        change(d => {
+          const ch = d.channels[i], wasOn = programIndex(ch) === j;
+          ch.programs.splice(j, 1);
+          if (!wasOn) return null;                                   // something else was on air: it stays on air
+          const n = ch.programs.length;
+          setOnAir(ch, n ? ch.programs[Math.min(j, n - 1)].id : '');  // the on-air program left: the one after it comes on
+          return only(ch);
+        });
         break;
       }
-      case 'air': change(d => { const ch = d.channels[i]; ch.onAir = ch.rotation === 'weekly' ? ((j - weekNumber()) % ch.programs.length + ch.programs.length) % ch.programs.length : j; }); break;
-      case 'next': change(d => { const ch = d.channels[i]; if (ch.programs.length) ch.onAir = (ch.onAir + 1) % ch.programs.length; }); break;
+      case 'air': change(d => { const ch = d.channels[i]; setOnAir(ch, ch.programs[j].id); return only(ch); }); break;
+      case 'next': change(d => { const ch = d.channels[i], n = ch.programs.length; if (n) setOnAir(ch, ch.programs[(programIndex(ch) + 1) % n].id); return only(ch); }); break;
       case 'reuse': {
         const a = archive()[+b.dataset.k];
         const to = +($(`[data-tv-reuse-to="${b.dataset.k}"]`) || {}).value;
-        if (!a || !draft().channels[to]) return;
-        if (draft().channels[to].programs.length >= LIMITS.programs) { if (ctx) ctx.toast('That channel is full.'); return; }
+        if (!a || !editing()[to]) return;
+        if (editing()[to].programs.length >= LIMITS.programs) { if (ctx) ctx.toast('That channel is full.'); return; }
         change(d => { d.channels[to].programs.push({ id: newId('p'), url: watchUrl(videoId(a.url)), title: a.title, description: a.description }); });
         break;
       }
-      case 'toggle-live': showLive = !showLive; current = 0; render(); break;
+      case 'toggle-live': showLive = !showLive; render(); break;
       case 'discard':
         if (!confirm('Throw away the draft programming in this browser? The live programming stays as it is. Archived programs are kept.')) return;
-        local = null; localStorage.removeItem(K_DRAFT); showLive = false; current = 0; render();
+        local = null; localStorage.removeItem(K_DRAFT); showLive = false; render();
         break;
     }
   }
@@ -351,25 +414,60 @@
     else if (t.dataset.tvEnabled != null) change(d => { d.channels[+t.dataset.tvEnabled].enabled = t.checked; });
     else if (t.dataset.tvRotation != null) change(d => {
       const ch = d.channels[+t.dataset.tvRotation];
-      const showing = programIndex(ch);   // switching the rotation keeps the same program on air
+      const now = (onAir(ch) || {}).id;   // switching the rotation keeps the same program on air
       ch.rotation = t.value === 'weekly' ? 'weekly' : 'manual';
-      if (ch.programs.length) ch.onAir = ch.rotation === 'weekly' ? ((showing - weekNumber()) % ch.programs.length + ch.programs.length) % ch.programs.length : showing;
+      setOnAir(ch, now || '');
+      return only(ch);
     });
   }
 
   /* ---------- publishing and backups ---------- */
-  /** For Owner.publish: data/tv.json from the draft, or null when there is no draft. The archive is never included. */
+  /** The draft after a publish, channel by channel: what went live is taken from the commit, and so is every channel
+   *  this draft never changed (picking up live changes made elsewhere). A channel this browser changed and that did
+   *  not go live as it is here (a conflict left on the live version, or an edit made during the review) is kept. */
+  function reconcile(base, committed, draftChannels) {
+    const key = c => JSON.stringify(c);
+    const b = new Map((base || []).map(c => [c.id, c])), c = new Map(committed.map(x => [x.id, x]));
+    const d = new Map(normChannels(draftChannels).map(x => [x.id, x]));
+    const out = [];
+    for (const [id, live] of c) {
+      const mine = d.get(id), was = b.get(id);
+      if (!mine) { if (!was) out.push(live); }                                         // new on the live site: take it; deleted here (and kept live): stays deleted here
+      else out.push(key(mine) === key(live) || (was && key(mine) === key(was)) ? live : mine);
+    }
+    for (const [id, mine] of d) if (!c.has(id) && !(b.has(id) && key(mine) === key(b.get(id)))) out.push(mine);   // here only, and not just a stale copy of something removed live
+    return out;
+  }
+
+  /** For Owner.publish: data/tv.json from the draft, or null when there is no draft. The archive is never included.
+   *  `done` receives what was actually committed (after the three-way merge) and the record of the live version to
+   *  compare against next time, and reconciles the draft with them. */
   function exportForPublish() {
     if (!local) return null;
     const updatedAt = new Date().toISOString();
     const json = { version: 1, about: 'Programming for the On Air television: channels in order, each with its YouTube programs.', updatedAt, channels: normChannels(local.channels) };
     // The live version this draft started from: the publish review compares item by item against it (see owner.js).
     const base = local.base && published.updatedAt ? { version: 1, about: json.about, updatedAt: local.baseUpdatedAt, channels: local.base } : null;
-    return { json, base, done: () => {
-      published = { channels: json.channels, updatedAt };
-      if (local) { local.publishedAt = updatedAt; local.editedAt = updatedAt; local.base = JSON.parse(JSON.stringify(json.channels)); local.baseUpdatedAt = updatedAt; try { localStorage.setItem(K_DRAFT, JSON.stringify(local)); } catch (e) { /* the live copy takes over */ } }
+    const startedFrom = local.base ? normChannels(local.base) : null;   // the record this review compared against
+    const done = ({ committed, base: next } = {}) => {
+      const live = committed && Array.isArray(committed.channels) ? committed : json;
+      published = { channels: normChannels(live.channels), updatedAt: String(live.updatedAt || updatedAt) };
+      // Read the draft again: another tab may have edited it while the review was open.
+      const now = loadDraft() || local;
+      if (!now) { local = null; render(); return; }
+      const channels = reconcile(startedFrom, published.channels, now.channels);
+      if (sameChannels(channels, published.channels)) {
+        // All of it is live: keep it as the preview until the live file catches up.
+        local = { channels: clone(published.channels), base: clone(published.channels), baseUpdatedAt: published.updatedAt, editedAt: published.updatedAt, publishedAt: published.updatedAt };
+      } else {
+        // What is left is this browser's own unpublished work: a change the review kept the live version over, or an edit made during the review.
+        local = { ...now, channels, base: next && Array.isArray(next.channels) ? normChannels(next.channels) : clone(published.channels), baseUpdatedAt: published.updatedAt };
+      }
+      if (!writeDraft(local) && ctx) ctx.toast('Published, but this browser could not update its programming draft (storage is full).');
       render();
-    } };
+    };
+    done.reconciles = true;
+    return { json, base, done };
   }
   const exportBackup = () => ({ tvArchive: archive() });
   /** Merge an archive from a JSON backup. Returns how many programs were added. */
@@ -384,8 +482,10 @@
       if (seen.has(key(rec))) continue;
       seen.add(key(rec)); have.push(rec); added++;
     }
-    try { localStorage.setItem(K_ARCHIVE, JSON.stringify(have.slice(0, LIMITS.archive))); } catch (e) { return 0; }
-    if (added) renderEditor();
+    if (!added) return 0;
+    try { localStorage.setItem(K_ARCHIVE, JSON.stringify(have.slice(0, LIMITS.archive))); }
+    catch (e) { if (ctx) ctx.toast('Browser storage is full: the TV archive in that backup was NOT restored.'); return 0; }
+    renderEditor();
     return added;
   }
 
@@ -393,7 +493,7 @@
     ctx = context || null;
     $('#view-youtube').addEventListener('click', ev => {
       if (ev.target.closest('#tubePlay')) { play(); return; }
-      if (ev.target.closest('#tubeShuffle')) { shuffle = !shuffle; localStorage.setItem(K_SHUFFLE, shuffle ? 'on' : 'off'); presets(); if ($('#tubeScreen iframe')) play(); return; }
+      if (ev.target.closest('#tubeShuffle')) { shuffle = !shuffle; try { localStorage.setItem(K_SHUFFLE, shuffle ? 'on' : 'off'); } catch (e) { /* a display preference */ } presets(); return; }
       if (ev.target.closest('#tubeUp')) { tune(current + 1); return; }
       if (ev.target.closest('#tubeDown')) { tune(current - 1); return; }
       const pr = ev.target.closest('[data-preset]');
@@ -403,7 +503,11 @@
     $('#tvEditor').addEventListener('change', onEditorChange);
     $('#tvProgramForm').addEventListener('submit', ev => { ev.preventDefault(); saveProgram(); });
     $('#tvProgramCancel').addEventListener('click', () => $('#tvProgramDialog').close());
+    // Another tab of this browser changed the draft or the archive: show it, so neither tab overwrites the other with an old copy.
+    window.addEventListener('storage', ev => {
+      if (ev.key === K_DRAFT) { local = loadDraft(); render(); } else if (ev.key === K_ARCHIVE) renderEditor();
+    });
     return load();
   }
-  window.Tube = { init, render, exportForPublish, exportBackup, importBackup, _test: { videoId, programIndex, weekNumber, normChannels } };
+  window.Tube = { init, render, exportForPublish, exportBackup, importBackup, _test: { videoId, programIndex, weekNumber, mondayOf, normChannels, keepOnAir, showing, setOnAir, reconcile } };
 })();

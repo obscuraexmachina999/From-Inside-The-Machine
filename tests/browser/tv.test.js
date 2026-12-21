@@ -14,10 +14,10 @@ const program = (id, title, description = '') => ({ id: `p-${id.toLowerCase().sl
 const TV = {
   version: 1, updatedAt: '2026-12-20T00:00:00.000Z',
   channels: [
-    { id: 'news', name: 'News', enabled: true, rotation: 'manual', onAir: 0, programs: [program(ID.a, 'Morning report', 'What happened overnight.')] },
-    { id: 'hidden', name: 'Hidden', enabled: false, rotation: 'manual', onAir: 0, programs: [program(ID.e, 'Not for visitors')] },
-    { id: 'empty', name: 'Empty', enabled: true, rotation: 'manual', onAir: 0, programs: [] },
-    { id: 'shorts', name: 'Shorts', enabled: true, rotation: 'manual', onAir: 1, programs: [program(ID.b, 'Short one', 'First.'), program(ID.c, 'Short two', 'Second <b>bold</b>?')] },
+    { id: 'news', name: 'News', enabled: true, rotation: 'manual', onAir: 'p-aaaaaa', programs: [program(ID.a, 'Morning report', 'What happened overnight.')] },
+    { id: 'hidden', name: 'Hidden', enabled: false, rotation: 'manual', onAir: 'p-eeeeee', programs: [program(ID.e, 'Not for visitors')] },
+    { id: 'empty', name: 'Empty', enabled: true, rotation: 'manual', onAir: '', programs: [] },
+    { id: 'shorts', name: 'Shorts', enabled: true, rotation: 'manual', onAir: 'p-cccccc', programs: [program(ID.b, 'Short one', 'First.'), program(ID.c, 'Short two', 'Second <b>bold</b>?')] },
   ],
 };
 const schema = JSON.parse(fs.readFileSync(path.join(ROOT, 'schemas/tv.schema.json'), 'utf8'));
@@ -67,7 +67,7 @@ test('tv: visitors switch channels and see the channel, title and description', 
   assert.strictEqual(await text(page, '#tubeProgTitle'), 'Short two');
   assert.strictEqual(await text(page, '#tubeProgDesc'), 'Second <b>bold</b>?', 'descriptions are text, never HTML');
   assert.match(await text(page, '#tubeProgMeta'), /program 2 of 2/);
-  assert.strictEqual(await page.$('#tubeProgDesc b'), null);
+  assert.strictEqual(await page.locator('#tubeProgDesc b').count(), 0);
   // Up again wraps round; down goes back; presets jump straight there.
   await page.click('#tubeUp'); await waitScreen(page);
   assert.strictEqual(await text(page, '#tubeHandle'), 'CH 01 · News');
@@ -75,13 +75,23 @@ test('tv: visitors switch channels and see the channel, title and description', 
   assert.strictEqual(await text(page, '#tubeHandle'), 'CH 02 · Shorts');
   await page.click('[data-preset="0"]'); await waitScreen(page);
   assert.strictEqual(await text(page, '#tubeProgTitle'), 'Morning report');
-  // Play: privacy-enhanced embed built from the id, sandboxed, continuing to the other channels.
+  // Play: privacy-enhanced embed built from the id, sandboxed, and only this channel's on-air program (looped).
   await page.click('#tubePlay');
   const src = await page.getAttribute('#tubeScreen iframe', 'src');
   const u = new URL(src);
   assert.strictEqual(u.origin + u.pathname, `https://www.youtube-nocookie.com/embed/${ID.a}`);
-  assert.deepStrictEqual(u.searchParams.get('playlist').split(','), [ID.c, ID.a], 'should continue with what is on the other channel');
+  assert.strictEqual(u.searchParams.get('playlist'), ID.a, 'playback must not continue into other programs or channels');
+  assert.ok(![ID.b, ID.c, ID.e].some(x => src.includes(x)), `another channel's video is in the player: ${src}`);
   assert.match(await page.getAttribute('#tubeScreen iframe', 'sandbox'), /allow-scripts/);
+  assert.strictEqual(await text(page, '#tubeProgTitle'), 'Morning report', 'the captions do not match the video playing');
+  // The other channel plays its own program only.
+  await page.click('#tubeUp'); await waitScreen(page);
+  await page.click('#tubePlay');
+  const src2 = new URL(await page.getAttribute('#tubeScreen iframe', 'src'));
+  assert.strictEqual(src2.pathname, `/embed/${ID.c}`);
+  assert.strictEqual(src2.searchParams.get('playlist'), ID.c);
+  assert.strictEqual(await text(page, '#tubeProgTitle'), 'Short two');
+  await page.click('[data-preset="0"]'); await waitScreen(page);
   // Read-only: no programming controls for visitors.
   assert.strictEqual(await page.$eval('#tvEditor', el => el.innerHTML.trim()), '');
   assert.strictEqual(await page.isVisible('.tv-owner'), false);
@@ -115,26 +125,32 @@ test('tv: keyboard and phone: channel buttons are reachable and the set fits the
 test('tv: weekly channels change every Monday (UTC) and are the same for every visitor', async ({ browser, base }) => {
   const { ctx, page, errors } = await tvPage(browser, base);
   const r = await page.evaluate(() => {
-    const { programIndex } = window.Tube._test;
-    const weekly = { rotation: 'weekly', onAir: 0, programs: [{}, {}, {}] };
-    const manual = { rotation: 'manual', onAir: 2, programs: [{}, {}, {}] };
+    const { programIndex, mondayOf } = window.Tube._test;
+    const progs = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    const weekly = { rotation: 'weekly', onAir: 'b', since: '2027-01-04', programs: progs };
+    const manual = { rotation: 'manual', onAir: 'c', programs: progs };
     const at = s => new Date(s);
     return {
-      sundayNight: programIndex(weekly, at('2027-01-03T23:59:59.999Z')),
+      sundayBefore: programIndex(weekly, at('2027-01-03T23:59:59.999Z')),
       monday: programIndex(weekly, at('2027-01-04T00:00:00.000Z')),
       sunday: programIndex(weekly, at('2027-01-10T23:59:59.000Z')),
       nextMonday: programIndex(weekly, at('2027-01-11T00:00:00.000Z')),
-      shifted: programIndex({ ...weekly, onAir: 1 }, at('2027-01-04T00:00:00.000Z')),
+      weekAfter: programIndex(weekly, at('2027-01-18T00:00:00.000Z')),
       manualA: programIndex(manual, at('2027-01-04T00:00:00.000Z')),
       manualB: programIndex(manual, at('2031-06-01T00:00:00.000Z')),
-      empty: programIndex({ rotation: 'weekly', onAir: 0, programs: [] }),
+      missing: programIndex({ rotation: 'manual', onAir: 'gone', programs: progs }),
+      empty: programIndex({ rotation: 'weekly', onAir: '', programs: [] }),
+      monday1: mondayOf(at('2027-01-10T23:59:59.000Z')), monday2: mondayOf(at('2027-01-11T00:00:00.000Z')),
     };
   });
-  assert.strictEqual(r.monday, r.sunday, 'the program changed in the middle of the week');
-  assert.strictEqual(r.nextMonday, (r.monday + 1) % 3, 'the program did not move on at Monday 00:00 UTC');
-  assert.strictEqual(r.sundayNight, (r.monday + 2) % 3);
-  assert.strictEqual(r.shifted, (r.monday + 1) % 3, '"Next program now" must also move a weekly channel on');
-  assert.strictEqual(r.manualA, 2); assert.strictEqual(r.manualB, 2, 'a manual channel must not rotate by itself');
+  assert.strictEqual(r.monday, 1, 'a weekly channel must show its named program in the week of since');
+  assert.strictEqual(r.sunday, 1, 'the program changed in the middle of the week');
+  assert.strictEqual(r.nextMonday, 2, 'the program did not move on at Monday 00:00 UTC');
+  assert.strictEqual(r.weekAfter, 0, 'the rotation does not wrap round');
+  assert.strictEqual(r.sundayBefore, 0);
+  assert.strictEqual(r.manualA, 2); assert.strictEqual(r.manualB, 2, 'an on-demand channel must not rotate by itself');
+  assert.strictEqual(r.missing, 0);
+  assert.deepStrictEqual([r.monday1, r.monday2], ['2027-01-04', '2027-01-11']);
   assert.strictEqual(r.empty, -1);
   assert.deepStrictEqual(errors, [], errors.join(' | '));
   await ctx.close();
@@ -158,7 +174,7 @@ test('tv: unsafe or non-YouTube links never reach the screen', async ({ browser,
   assert.strictEqual(await text(page, '#tubeProgMeta'), 'On air now · program 1 of 1', 'unsafe programs were kept');
   assert.strictEqual(await text(page, '#tubeProgTitle'), 'Fine <script>x</script>');
   assert.match(await text(page, '#tubeHandle'), /<img src=x/, 'the channel name should be shown as text');
-  assert.strictEqual(await page.$('#view-youtube script, #view-youtube img[src="x"]'), null, 'markup from the data was rendered');
+  assert.strictEqual(await page.locator('#view-youtube script, #view-youtube img[src="x"]').count(), 0, 'markup from the data was rendered');
   const imgs = await page.$$eval('#view-youtube img', i => i.map(x => x.getAttribute('src')));
   assert.ok(imgs.every(s => s.startsWith('https://i.ytimg.com/vi/DDDDDDDDDDD/')), `unexpected image: ${imgs}`);
   await page.click('#tubePlay');
@@ -214,9 +230,11 @@ test('tv: owner programs channels as a draft, previews it, and visitors never se
   // Show the live programming instead of the draft, and back.
   await page.click('[data-tv="toggle-live"]');
   assert.strictEqual(await page.isVisible('#tubePreviewNote'), false);
-  assert.strictEqual(await text(page, '#tubeHandle'), 'CH 01 · News');
+  assert.strictEqual(await text(page, '#tubeHandle'), 'CH 02 · Shorts', 'the set should stay on the same channel');
+  assert.strictEqual(await text(page, '#tubeProgTitle'), 'Short two', 'the live programming is not shown');
   await page.click('[data-tv="toggle-live"]');
   assert.strictEqual(await page.isVisible('#tubePreviewNote'), true);
+  assert.strictEqual(await text(page, '#tubeProgTitle'), 'Short three');
   // A visitor (owner mode off) on the same browser sees the live programming, not the draft.
   await page.evaluate(() => localStorage.removeItem('fitm.owner.on'));
   await page.reload(); await page.waitForSelector('#tubePlay');
@@ -291,7 +309,7 @@ test('tv: programming is published through the reviewed workflow; the archive ne
   const out = JSON.parse(sent);
   assert.deepStrictEqual(validate(schema, out), [], 'published programming does not match its schema');
   assert.strictEqual(out.channels[0].name, 'Headlines');
-  assert.strictEqual(out.channels[3].onAir, 0, '"Next program now" did not move the manual channel on (1 → 0 of 2)');
+  assert.strictEqual(out.channels[3].onAir, 'p-bbbbbb', '"Next program now" did not move the on-demand channel on (Short two → Short one)');
   assert.deepStrictEqual(out.channels.map(c => c.id), ['news', 'hidden', 'empty', 'shorts'], 'channel order or ids changed');
   const changed = Object.keys(gh.lastCommit.files).filter(f => gh.lastCommit.files[f] !== files[f]);
   assert.deepStrictEqual(changed, ['data/tv.json'], 'publishing programming changed other files (or source code)');
@@ -335,6 +353,287 @@ test('tv: a live change made after the draft started is kept, not silently overw
   await page.waitForSelector('#publishReview[open]');
   assert.match(await page.locator('#prBody .pr-list > li', { hasText: 'tv.json' }).locator('.pr-warn').textContent(), /channels: Headlines/, 'the conflict did not survive the first publish');
   assert.deepStrictEqual(dialogs, []);
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+/* ---------- Review round 2 ---------- */
+
+async function reviewTv(page, base) {
+  await page.goto(`${base}#import`);
+  await page.click('#ownerPublishBtn');
+  await page.waitForSelector('#publishReview[open]');
+  for (const el of await page.$$('#prBody input[data-pr-file]')) {
+    const name = await el.evaluate(x => x.closest('li').querySelector('strong').textContent);
+    if (name !== 'tv.json' && await el.isChecked()) await el.uncheck();
+  }
+  for (const el of await page.$$('#prBody input[data-pr-entry]')) if (await el.isChecked()) await el.uncheck();
+  return page.locator('#prBody .pr-list > li', { hasText: 'tv.json' });
+}
+async function publishReviewed(page) {
+  await page.click('#prGo');
+  await page.waitForFunction(() => /Published|Nothing|Could not/.test(document.querySelector('#ownerStatus').textContent));
+  return text(page, '#ownerStatus');
+}
+async function rename(page, i, name) { await page.fill(`#tvName${i}`, name); await page.press(`#tvName${i}`, 'Tab'); }
+const draftOf = page => page.evaluate(() => JSON.parse(localStorage.getItem('fitm.tv.v1') || 'null'));
+const onAirTitle = (page, ch) => page.locator(`#tvEditor .tv-channel[data-ch="${ch}"] .tv-programs li.on-air strong`).textContent();
+
+test('tv: the player and its captions always show the same program; editing the program on air resets the player', async ({ browser, base }) => {
+  const { ctx, page, errors } = await tvPage(browser, base, { owner: true });
+  await page.waitForSelector('#tvEditor .tv-channel');
+  await page.click('[data-preset="1"]'); await waitScreen(page);
+  await page.click('#tubePlay');
+  assert.match(await page.getAttribute('#tubeScreen iframe', 'src'), new RegExp(`/embed/${ID.c}\\?`));
+  // The owner puts another program on air on this channel: the old video must not keep playing under the new captions.
+  await page.locator('#tvEditor .tv-channel[data-ch="3"] .tv-programs li').nth(0).locator('[data-tv="air"]').click();
+  assert.strictEqual(await text(page, '#tubeProgTitle'), 'Short one');
+  assert.strictEqual(await page.locator('#tubeScreen iframe').count(), 0, 'the old video kept playing under the new program\'s title');
+  await page.click('#tubePlay');
+  assert.match(await page.getAttribute('#tubeScreen iframe', 'src'), new RegExp(`/embed/${ID.b}\\?.*playlist=${ID.b}$`));
+  // An unrelated edit (renaming another channel) leaves the player alone.
+  await rename(page, 0, 'Headlines');
+  assert.ok(await page.$('#tubeScreen iframe'), 'an unrelated edit stopped the video');
+  // Reordering channels keeps the set on the same channel.
+  await page.locator('#tvEditor .tv-channel[data-ch="3"] [data-tv="up"]').click();
+  await page.locator('#tvEditor .tv-channel[data-ch="2"] [data-tv="up"]').click();
+  assert.match(await text(page, '#tubeHandle'), /Shorts$/, 'reordering channels changed the channel on the set');
+  assert.strictEqual(await text(page, '#tubeProgTitle'), 'Short one');
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+test('tv: the program on air stays put when other programs are added, removed or put back (on demand)', async ({ browser, base }) => {
+  const { ctx, page, errors } = await tvPage(browser, base, { owner: true });
+  await page.waitForSelector('#tvEditor .tv-channel');
+  const shorts = page.locator('#tvEditor .tv-channel[data-ch="3"]');
+  assert.strictEqual(await onAirTitle(page, 3), 'Short two');
+  // Remove the program before it: the same program stays on air (a position would have shifted to the wrong one).
+  await shorts.locator('.tv-programs li', { hasText: 'Short one' }).locator('[data-tv="remove"]').click();
+  assert.strictEqual(await onAirTitle(page, 3), 'Short two', 'removing another program changed what is on air');
+  // Add one, and put the archived one back: still the same.
+  await shorts.locator('[data-tv="add"]').click();
+  await page.fill('#tvProgramForm [name=url]', W(ID.d)); await page.fill('#tvProgramForm [name=title]', 'Short three');
+  await page.click('#tvProgramForm [type=submit]');
+  await page.waitForSelector('#tvProgramDialog', { state: 'hidden' });
+  await page.click('.tv-archive summary');
+  await page.locator('.tv-archive li', { hasText: 'Short one' }).locator('select').selectOption('3');
+  await page.locator('.tv-archive li', { hasText: 'Short one' }).locator('[data-tv="reuse"]').click();
+  assert.strictEqual(await onAirTitle(page, 3), 'Short two');
+  assert.strictEqual((await draftOf(page)).channels[3].onAir, 'p-cccccc');
+  // Removing the program on air is a deliberate change: the next one comes on.
+  await shorts.locator('.tv-programs li', { hasText: 'Short two' }).locator('[data-tv="remove"]').click();
+  assert.strictEqual(await onAirTitle(page, 3), 'Short three');
+  assert.strictEqual(await text(page, '#tubeProgTitle'), 'Morning report', 'the set should still be on channel 1');
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+test('tv: the program on air stays put when other programs are added, removed or reordered (weekly)', async ({ browser, base }) => {
+  // A weekly channel anchored three weeks ago on program A: this week it shows D (A, B, C, D, E → +3).
+  const tv = JSON.parse(JSON.stringify(TV));
+  const WEEK = 7 * 864e5, MONDAY0 = 4 * 864e5;
+  const monday = new Date(MONDAY0 + (Math.floor((Date.now() - MONDAY0) / WEEK) - 3) * WEEK).toISOString().slice(0, 10);
+  tv.channels[3] = { id: 'shorts', name: 'Shorts', enabled: true, rotation: 'weekly', onAir: 'p-aaaaaa', since: monday, programs: [program(ID.a, 'A'), program(ID.b, 'B'), program(ID.c, 'C'), program(ID.d, 'D'), program(ID.e, 'E')] };
+  const { ctx: ctx2, page: p, errors: errors2 } = await tvPage(browser, base, { owner: true, tv });
+  await p.waitForSelector('#tvEditor .tv-channel');
+  assert.strictEqual(await onAirTitle(p, 3), 'D');
+  const shorts = p.locator('#tvEditor .tv-channel[data-ch="3"]');
+  await shorts.locator('.tv-programs li').filter({ has: p.locator('strong', { hasText: /^A$/ }) }).locator('[data-tv="remove"]').click();
+  assert.strictEqual(await onAirTitle(p, 3), 'D', 'removing another program changed this week\'s program');
+  await shorts.locator('[data-tv="add"]').click();
+  await p.fill('#tvProgramForm [name=url]', 'https://youtu.be/FFFFFFFFFFF'); await p.fill('#tvProgramForm [name=title]', 'F');
+  await p.click('#tvProgramForm [type=submit]');
+  await p.waitForSelector('#tvProgramDialog', { state: 'hidden' });
+  assert.strictEqual(await onAirTitle(p, 3), 'D', 'adding a program changed this week\'s program');
+  // Next Monday it moves on to the program after D, in the channel's order.
+  const later = await p.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('fitm.tv.v1')).channels[3];
+    const { programIndex, mondayOf } = window.Tube._test;
+    const next = new Date(Date.parse(`${mondayOf()}T00:00:00Z`) + 7 * 864e5);
+    return { now: d.programs[programIndex(d)].title, next: d.programs[programIndex(d, next)].title, since: d.since, monday: mondayOf() };
+  });
+  assert.deepStrictEqual([later.now, later.next], ['D', 'E']);
+  assert.strictEqual(later.since, later.monday, 'the re-anchored channel should count from this week');
+  // Reordering the list (pure function, as the three-way merge or a hand edit can do) keeps this week's program too.
+  const reordered = await p.evaluate(() => {
+    const { keepOnAir, showing, programIndex } = window.Tube._test;
+    const ch = JSON.parse(localStorage.getItem('fitm.tv.v1')).channels[3];
+    const was = showing([ch]);
+    ch.programs.reverse();
+    keepOnAir(was, [ch]);
+    return ch.programs[programIndex(ch)].title;
+  });
+  assert.strictEqual(reordered, 'D');
+  // Switching the rotation keeps the program too.
+  await p.selectOption('[data-tv-rotation="3"]', 'manual');
+  assert.strictEqual(await onAirTitle(p, 3), 'D');
+  // A new (weekly) channel starts its first program this week, anchored, so the published file passes the checks.
+  await p.click('[data-tv="add-channel"]');
+  await p.locator('#tvEditor .tv-channel[data-ch="4"] [data-tv="add"]').click();
+  await p.fill('#tvProgramForm [name=url]', 'https://youtu.be/GGGGGGGGGGG'); await p.fill('#tvProgramForm [name=title]', 'First');
+  await p.click('#tvProgramForm [type=submit]');
+  await p.waitForSelector('#tvProgramDialog', { state: 'hidden' });
+  const fresh = await p.evaluate(() => { const c = JSON.parse(localStorage.getItem('fitm.tv.v1')).channels[4]; return [c.rotation, c.onAir === c.programs[0].id, c.since === window.Tube._test.mondayOf()]; });
+  assert.deepStrictEqual(fresh, ['weekly', true, true], 'a new weekly channel was not anchored to this week');
+  assert.strictEqual(await onAirTitle(p, 4), 'First');
+  assert.deepStrictEqual(errors2, [], errors2.join(' | '));
+  await ctx2.close();
+});
+
+test('tv: after a merged publish the TV takes what was actually committed, and keeps only unpublished work as a draft', async ({ browser, base }) => {
+  const live = JSON.parse(JSON.stringify(TV));
+  live.channels[1].enabled = true;                  // live only: Hidden was switched on elsewhere
+  const files = repoFiles();
+  files['data/tv.json'] = JSON.stringify(live, null, 2) + '\n';
+  const gh = mockGitHub(files);
+  const { ctx, page, errors } = await tvPage(browser, base, { owner: true, gh });
+  await page.waitForSelector('#tvEditor .tv-channel');
+  await rename(page, 3, 'Clips');
+  const row = await reviewTv(page, base);
+  assert.strictEqual(await row.locator('.pr-warn').count(), 0);
+  assert.match(await publishReviewed(page), /Published/);
+  const out = JSON.parse(gh.lastCommit.files['data/tv.json']);
+  assert.deepStrictEqual(out.channels.map(c => [c.name, c.enabled]), [['News', true], ['Hidden', true], ['Empty', true], ['Clips', true]]);
+  // The TV's own state is the committed file, merge included, not the unmerged draft (which still had Hidden off).
+  const d = await draftOf(page);
+  assert.deepStrictEqual(d.channels, out.channels, 'the TV kept the unmerged draft instead of what was published');
+  assert.ok(d.publishedAt, 'a fully published draft should wait for the live file and then go');
+  await page.goto(`${base}#youtube`); await page.waitForSelector('#tubePlay');
+  const labels = await page.$$eval('#tubePresets [data-preset]', b => b.map(x => x.getAttribute('aria-label')));
+  assert.deepStrictEqual(labels, ['Channel 1: News', 'Channel 2: Hidden', 'Channel 3: Clips']);
+  await page.click('[data-tv="toggle-live"]');
+  assert.deepStrictEqual(await page.$$eval('#tubePresets [data-preset]', b => b.map(x => x.getAttribute('aria-label'))), labels, 'the live view does not match the commit');
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+test('tv: an older publishing record kept by owner mode cannot override the record of the current draft', async ({ browser, base }) => {
+  const files = repoFiles();
+  files['data/tv.json'] = JSON.stringify(TV, null, 2) + '\n';
+  const gh = mockGitHub(files);
+  // Owner mode remembers a much older tv.json (published from this browser long ago).
+  const ancient = JSON.parse(JSON.stringify(TV));
+  ancient.channels[3].name = 'Ancient shorts'; ancient.channels[0].name = 'Old news';
+  const { ctx, page, errors } = await tvPage(browser, base, { owner: true, gh, storage: { 'fitm.owner.base': JSON.stringify({ 'data/tv.json': JSON.stringify(ancient, null, 2) + '\n' }) } });
+  await page.waitForSelector('#tvEditor .tv-channel');
+  await rename(page, 3, 'Clips');                    // the draft starts from the current live file
+  const row = await reviewTv(page, base);
+  assert.strictEqual(await row.locator('.pr-warn').count(), 0, 'the old record was used: a change made from the current version is shown as a conflict');
+  assert.strictEqual(await row.locator('input[data-pr-file]').isChecked(), true);
+  assert.match(await publishReviewed(page), /Published/);
+  assert.deepStrictEqual(JSON.parse(gh.lastCommit.files['data/tv.json']).channels.map(c => c.name), ['News', 'Hidden', 'Empty', 'Clips']);
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+test('tv: edits made in another tab while the review is open are kept for the next publish', async ({ browser, base }) => {
+  const files = repoFiles();
+  files['data/tv.json'] = JSON.stringify(TV, null, 2) + '\n';
+  const gh = mockGitHub(files);
+  const { ctx, page, errors } = await tvPage(browser, base, { owner: true, gh });
+  await page.waitForSelector('#tvEditor .tv-channel');
+  await rename(page, 0, 'Headlines');
+  await reviewTv(page, base);                        // the review holds Headlines only
+  // A second tab of the same browser edits the draft meanwhile.
+  const tab = await ctx.newPage();
+  const errors2 = watchErrors(tab);
+  await tab.goto(`${base}#youtube`);
+  await tab.waitForSelector('#tvEditor .tv-channel');
+  assert.strictEqual(await tab.inputValue('#tvName0'), 'Headlines');
+  await rename(tab, 3, 'Clips');
+  assert.match(await publishReviewed(page), /Published/);
+  assert.deepStrictEqual(JSON.parse(gh.lastCommit.files['data/tv.json']).channels.map(c => c.name), ['Headlines', 'Hidden', 'Empty', 'Shorts'], 'the commit should be exactly what was reviewed');
+  const d = await draftOf(page);
+  assert.deepStrictEqual(d.channels.map(c => c.name), ['Headlines', 'Hidden', 'Empty', 'Clips'], 'the edit made during the review was lost');
+  assert.ok(!d.publishedAt, 'the draft was marked as published although it holds an unpublished edit');
+  // The next review offers it, without a conflict, and publishes it.
+  const row = await reviewTv(page, base);
+  assert.strictEqual(await row.locator('.pr-warn').count(), 0);
+  assert.match(await publishReviewed(page), /Published/);
+  assert.deepStrictEqual(JSON.parse(gh.lastCommit.files['data/tv.json']).channels.map(c => c.name), ['Headlines', 'Hidden', 'Empty', 'Clips']);
+  assert.deepStrictEqual([...errors, ...errors2], []);
+  await ctx.close();
+});
+
+test('tv: two owner browsers editing at once: separate changes merge, a shared one is flagged, nothing is lost', async ({ browser, base }) => {
+  const files = repoFiles();
+  files['data/tv.json'] = JSON.stringify(TV, null, 2) + '\n';
+  const gh = mockGitHub(files);                      // one GitHub for both browsers
+  const A = await tvPage(browser, base, { owner: true, gh });
+  const B = await tvPage(browser, base, { owner: true, gh });
+  await A.page.waitForSelector('#tvEditor .tv-channel'); await B.page.waitForSelector('#tvEditor .tv-channel');
+  await rename(A.page, 0, 'A news');
+  await rename(B.page, 0, 'B news');                 // both rename channel 1
+  await rename(B.page, 3, 'B shorts');               // only B renames channel 4
+  await reviewTv(A.page, base);
+  assert.match(await publishReviewed(A.page), /Published/);
+  const row = await reviewTv(B.page, base);
+  assert.match(await row.locator('.pr-warn').textContent(), /channels: B news/, 'the channel both browsers changed is not flagged');
+  assert.match(await publishReviewed(B.page), /Published/);
+  const out = JSON.parse(gh.lastCommit.files['data/tv.json']);
+  assert.deepStrictEqual(out.channels.map(c => c.name), ['A news', 'Hidden', 'Empty', 'B shorts'], 'A\'s change was overwritten or B\'s was lost');
+  // B keeps its declined rename as a draft; its live view shows the commit, A's rename included.
+  assert.deepStrictEqual((await draftOf(B.page)).channels.map(c => c.name), ['B news', 'Hidden', 'Empty', 'B shorts']);
+  await B.page.goto(`${base}#youtube`); await B.page.waitForSelector('#tubePlay');
+  await B.page.click('[data-tv="toggle-live"]');
+  await B.page.click('[data-preset="0"]'); await waitScreen(B.page);
+  assert.strictEqual(await text(B.page, '#tubeHandle'), 'CH 01 · A news');
+  assert.deepStrictEqual([...A.errors, ...B.errors], []);
+  await A.ctx.close(); await B.ctx.close();
+});
+
+test('tv: when browser storage is full nothing claims to be saved, and nothing typed or archived is lost', async ({ browser, base }) => {
+  const { ctx, page, errors, dialogs } = await tvPage(browser, base, { owner: true });
+  await page.waitForSelector('#tvEditor .tv-channel');
+  const fill = key => page.evaluate(k => {
+    const real = Storage.prototype.setItem;
+    window.__realSet = window.__realSet || real;
+    Storage.prototype.setItem = function (name, v) { if (name === k) throw new DOMException('full', 'QuotaExceededError'); return window.__realSet.call(this, name, v); };
+  }, key);
+  const unfill = () => page.evaluate(() => { Storage.prototype.setItem = window.__realSet; });
+  const toast = () => text(page, '#toast');
+  // A rename that cannot be stored is undone on screen and reported; no draft appears.
+  await fill('fitm.tv.v1');
+  await rename(page, 0, 'Headlines');
+  assert.match(await toast(), /NOT saved/);
+  assert.strictEqual(await page.inputValue('#tvName0'), 'News', 'the editor shows a change that was not saved');
+  assert.strictEqual(await text(page, '#tubeHandle'), 'CH 01 · News');
+  assert.strictEqual(await page.isVisible('#tubePreviewNote'), false);
+  assert.strictEqual(await draftOf(page), null);
+  // A new program that cannot be stored: the dialog stays open with everything typed in it.
+  const shorts = page.locator('#tvEditor .tv-channel[data-ch="3"]');
+  await shorts.locator('[data-tv="add"]').click();
+  await page.fill('#tvProgramForm [name=url]', W(ID.d)); await page.fill('#tvProgramForm [name=title]', 'Typed title'); await page.fill('#tvProgramForm [name=description]', 'Typed words');
+  await page.click('#tvProgramForm [type=submit]');
+  assert.match(await text(page, '#tvProgramError'), /Not saved: browser storage is full/);
+  assert.strictEqual(await page.isVisible('#tvProgramDialog'), true);
+  assert.deepStrictEqual([await page.inputValue('#tvProgramForm [name=title]'), await page.inputValue('#tvProgramForm [name=description]')], ['Typed title', 'Typed words']);
+  assert.ok(!/Saved in this browser/.test(await toast()), 'a toast claimed the program was saved');
+  assert.strictEqual(await shorts.locator('.tv-programs li').count(), 2);
+  // Space is freed: pressing Save again works.
+  await unfill();
+  await page.click('#tvProgramForm [type=submit]');
+  await page.waitForSelector('#tvProgramDialog', { state: 'hidden' });
+  assert.match(await toast(), /Saved in this browser/);
+  assert.strictEqual((await draftOf(page)).channels[3].programs.length, 3);
+  // The archive cannot be written: a program is not removed or replaced, because it would be lost.
+  await fill('fitm.tv.archive');
+  await shorts.locator('.tv-programs li', { hasText: 'Short one' }).locator('[data-tv="remove"]').click();
+  assert.strictEqual(dialogs.length, 1);
+  assert.match(await toast(), /archive could not keep that program/);
+  assert.strictEqual(await shorts.locator('.tv-programs li', { hasText: 'Short one' }).count(), 1, 'a program was removed without an archived copy');
+  await shorts.locator('.tv-programs li', { hasText: 'Short two' }).locator('[data-tv="edit"]').click();
+  await page.fill('#tvProgramForm [name=url]', W(ID.e));
+  await page.click('#tvProgramForm [type=submit]');
+  assert.match(await text(page, '#tvProgramError'), /could not be archived/);
+  await page.click('#tvProgramCancel');
+  assert.strictEqual((await draftOf(page)).channels[3].programs.find(x => x.title === 'Short two').url, W(ID.c), 'a program was replaced without an archived copy');
+  // Restoring an archive from a backup that cannot be stored reports it and counts nothing.
+  const n = await page.evaluate(() => window.Tube.importBackup([{ url: 'https://youtu.be/FFFFFFFFFFF', title: 'From backup' }]));
+  assert.strictEqual(n, 0);
+  assert.match(await toast(), /NOT restored/);
+  await unfill();
   assert.deepStrictEqual(errors, [], errors.join(' | '));
   await ctx.close();
 });

@@ -8,9 +8,14 @@
       "name": "Live",
       "enabled": true,
       "rotation": "manual",
-      "onAir": 0,
+      "onAir": "live-broadcast",
       "programs": [
-        { "id": "live-broadcast", "url": "https://www.youtube.com/watch?v=mBsE7Adyyms", "title": "Live broadcast", "description": "" }
+        {
+          "id": "live-broadcast",
+          "url": "https://www.youtube.com/watch?v=mBsE7Adyyms",
+          "title": "Live broadcast",
+          "description": ""
+        }
       ]
     },
     {
@@ -18,10 +23,21 @@
       "name": "Shorts",
       "enabled": true,
       "rotation": "weekly",
-      "onAir": 0,
+      "onAir": "short-1",
+      "since": "2026-12-21",
       "programs": [
-        { "id": "short-1", "url": "https://www.youtube.com/watch?v=P5FYQjhy_qA", "title": "Short #1", "description": "" },
-        { "id": "short-2", "url": "https://www.youtube.com/watch?v=39dlVZIMNAc", "title": "Short #2", "description": "" }
+        {
+          "id": "short-1",
+          "url": "https://www.youtube.com/watch?v=P5FYQjhy_qA",
+          "title": "Short #1",
+          "description": ""
+        },
+        {
+          "id": "short-2",
+          "url": "https://www.youtube.com/watch?v=39dlVZIMNAc",
+          "title": "Short #2",
+          "description": ""
+        }
       ]
     }
   ]
