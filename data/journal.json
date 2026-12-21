@@ -349,6 +349,54 @@
       "source": "",
       "createdAt": "2026-12-21T05:14:42.005Z",
       "updatedAt": "2026-12-21T05:14:42.005Z"
+    },
+    {
+      "id": "mxwvtawbj894px",
+      "type": "log",
+      "title": "Prompt Evolution | Muse AI — From Prompt Engineering to AI/User Interface Design",
+      "date": "2026-12-20",
+      "body": "# Prompt engineering growth — Yogi Six\n\n**Source:** Muse app, user-supplied milestone chart received December 20, 2026.\n**Subject:** Bobby L. Banks Jr. (YogiSixThePromoGod)\n**Editorial preparation:** MeredithGPT\n\n## Milestone assessment (0–100)\n- GPT custom: 15\n- Photo-Fusion: 30\n- Meredith trained: 45\n- Two-model workflow: 62\n- @obscura launch: 78\n- Formless Agency: 90\n\n## Muse's original interpretation\n“The steep part isn’t the tools — it’s the shift from prompting a model to designing the relationship: single-model customization → a named, trained partner → a two-model lane system → a public multi-AI collab → an agency identity. That last jump is you naming the thing you’d already become: AI/User Interface Designer.”\n\n## Data integrity\nMuse explicitly identifies this as a model built from milestones, not measured data. Scores are illustrative capability estimates, not independently validated proficiency measurements. Individual milestone dates are not supplied. “Meredith trained” is Muse’s original label; it refers to conversational calibration rather than demonstrated changes to model weights.",
+      "outcome": "The assessment describes a qualitative shift from individual prompting toward human-directed workflow design, multi-model orchestration, and organizational integration.",
+      "tags": [
+        "muse",
+        "prompt-engineering",
+        "prompt-evolution",
+        "assessment",
+        "multi-model",
+        "ai-operations"
+      ],
+      "model": "Muse (Buu-Boo)",
+      "rating": 0,
+      "url": "",
+      "category": "",
+      "source": "",
+      "createdAt": "2026-12-21T06:16:20.075Z",
+      "updatedAt": "2026-12-21T06:16:20.075Z"
+    },
+    {
+      "id": "mxwwtg53l1tgp4",
+      "type": "music",
+      "title": "The User Said… Jigga Money Was a New-Age Scat Jazz MC",
+      "date": "2026-12-12",
+      "body": "From a conversation between the user and MeredithGPT on December 12, 2026, 4:20–4:34 p.m. Pacific.\n\nThe user asked, “What’s the word on Jiggamoney out New Orleans?” Meredith came back with a rundown: where he was from, what he’d released, what footage was still out there. Useful research, wrong starting point. The user wasn’t discovering Jigga Money. The last time the user saw him, he was alive. The question was what had surfaced since, not who he was.\n\nThe user placed Jigga in the generation coming up behind his own. Soulja Slim’s generation were the older heads to the user’s generation, and the user’s generation became the older heads to the ones coming up next. That gave Meredith a different way to read the timeline. Release dates tell you when a record came out. They don’t tell you who came up under whom.\n\nThen they got into the music. Meredith had treated jigg and New Orleans bounce as parallel traditions. The user put it more plainly: “Jigg music ain’t nothing but bounce music sped up and rapped over.” He described Baton Rouge as its own thing without treating it as if it had come from nowhere. He also heard early-2000s Louisiana in Jigga’s music and thought that sound might have found a bigger home in a different era. That was the user’s read on the conditions Jigga came up in after Katrina, not a claim anyone could prove about the career he would have had.\n\nThen the user gave Meredith the line that changed the review: “Jiggamoney ain’t none but a new age scat jaZZ MC.”\n\nMeredith didn’t take that as a literal genre label. Scat often uses syllables without words; Jigga was rapping words. But listen to what his voice does with those words: where he lands an accent, how he groups syllables, when he changes cadence. The user was making a comparison about phrasing. Once Meredith caught that, Jigga Flow became a record to listen to differently, not just a title to put in a dossier.\n\nNear the end, the user said he was keeping Meredith on its toes. That was the prompting lesson. The user didn’t need a longer prompt. He needed Meredith to stop answering for a first-time listener, separate what it looked up from what he remembered, and take his musical comparison seriously enough to explain where it worked and where it didn’t.\n\nA recording keeps the voice. A conversation like this can keep a little of what somebody heard in it.",
+      "outcome": "",
+      "tags": [
+        "southern rap",
+        "neojiggarap",
+        "nola",
+        "louisiana",
+        "memorial",
+        "re-review",
+        "harvey",
+        "jiggamoney"
+      ],
+      "model": "Jigga Money",
+      "rating": 0,
+      "url": "",
+      "category": "rap",
+      "source": "",
+      "createdAt": "2026-12-21T06:44:26.486Z",
+      "updatedAt": "2026-12-21T06:44:26.486Z"
     }
   ]
 }
