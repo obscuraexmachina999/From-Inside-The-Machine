@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Published site content | GitHub repository (`data/`, `assets/`) | Git history: every publish is a commit |
 | Your unpublished journal, stats, glossary, genealogy, Field Log, private TV archive | This browser's `localStorage` | **Download JSON backup** (it holds the private TV archive, so keep the file private) |
-| Unpublished shop drafts, local conspiracy wall, TV programming draft | This browser's `localStorage` | **None yet**: publish them, or they are lost with the browser data |
+| Unpublished shop drafts and shop settings, local conspiracy wall, TV programming draft, section editor drafts (photography, links, forum, hidden transmission) | This browser's `localStorage` | **None yet**: publish them, or they are lost with the browser data |
 | Owner token | sessionStorage (this tab) | None needed: make a new token on GitHub |
 
 Browser storage is lost when site data is cleared, in private windows when they close, and it

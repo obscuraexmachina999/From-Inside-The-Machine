@@ -3,6 +3,21 @@
 Semantic versioning; see [docs/MAINTENANCE.md](docs/MAINTENANCE.md#versioning). The site stays
 `0.x` until the owner declares it production-ready.
 
+## 0.11.0: owner editors for every section (branch `claude/owner-editors`, not on main, awaiting review)
+
+### Owner mode
+- Photography (gear, Stats numbers, film recipes with their settings, cookbook link), Support and
+  social links (Substack, Ko-fi, Cash App, social icons, YouTube channel, On Air fallback videos),
+  the Forum (boards, pinned posts, events) and the hidden thank-you transmission get form editors.
+  Fields are checked as you type; valid changes are saved as a draft, previewed in the section,
+  and published through the review. The raw JSON editor stays as an advanced option.
+- The Bazaar gets **Shop settings** (PayPal and contact links).
+- The social icons now follow `links.json` (unchanged links, so visitors see no difference).
+- Shop drafts record the live file they started from, so a first shop change in a browser is not
+  treated as a conflict.
+- Tests: `tests/browser/pageedit.test.js` (8 tests). The CSP test now uses its own TV programming
+  instead of the live one.
+
 ## 0.10.2: programmable television, final review fix (same branch, not on main)
 
 ### On Air

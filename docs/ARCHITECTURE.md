@@ -26,7 +26,8 @@ Loaded in this order at the end of `index.html`. Each file is an IIFE that publi
 | `js/extras.js` | `Extras` | Stats datasets, glossary, genealogy |
 | `js/photo.js`, `js/support.js` | | Photography, Support sections |
 | `js/tube.js` | `Tube` | On Air television: channels, weekly rotation, video link checks, the owner's programming editor, draft and private archive |
-| `js/shop.js` | `Shop` | The Bazaar storefront |
+| `js/shop.js` | `Shop` | The Bazaar storefront; owner product editor and shop settings |
+| `js/pageedit.js` | `PageEdit` | Owner editors for Photography, Support and social links, the Forum and the hidden transmission: forms built from field lists that mirror the schemas, drafts, previews and reconciliation after publishing |
 | `js/forum.js` | | Forum boards and pinned posts (read-only) |
 | `js/secret.js` | | Hidden terminal game and the conspiracy wall |
 | `js/quickfill.js` | | Quick journal entry |
@@ -66,7 +67,8 @@ All under `localStorage` unless noted.
 | `fitm.extras.v1` | Stats datasets, glossary, genealogy | yes |
 | `fitm.fieldlog.v1` | Field Log | yes |
 | `fitm.journal.hidden` | Ids of published entries deleted here | no |
-| `fitm.shop.v1` | Owner's unpublished shop drafts | **no** |
+| `fitm.shop.v1` | Owner's unpublished shop drafts (products, shop settings, and the live file the draft started from) | **no** |
+| `fitm.pages.v1` | Owner's unpublished drafts from the section editors (photo, links, forum, hidden transmission), each with the live file it started from | **no** (publish them) |
 | `fitm.conspiracy.v1` | Owner's local conspiracy wall | **no** |
 | `fitm.tv.v1` | Owner's unpublished TV programming draft, with the live version it started from | **no** (publish it) |
 | `fitm.tv.archive` | Owner's private archive of replaced or removed programs (never published) | yes (`tvArchive`) |

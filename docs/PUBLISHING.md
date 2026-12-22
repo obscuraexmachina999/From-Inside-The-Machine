@@ -97,6 +97,16 @@ archive is never part of it.
 - Publishing does not remove anything from Git history: see the privacy notes in the
   [README](../README.md#on-air-television).
 
+## Section editors (Photography, links, Forum, hidden transmission) and shop settings
+
+These work like the TV programming. A draft remembers the live file it started from; the review
+compares against that record (an older one kept by owner mode does not override it); after a
+publish the editor takes what was committed and keeps, key by key and item by item, only this
+browser's unpublished work, including anything changed in another tab while the review was
+open. A fully published draft stays as a preview for a few minutes while the live site catches
+up, then goes. Shop drafts now record the live `shop.json` they started from too, so adding an
+item or changing the shop settings in a fresh browser is an ordinary change, not a conflict.
+
 ## Inspecting everything
 
 Nothing in the review is shortened. Each entry shows its whole text, and **Every field, exactly as

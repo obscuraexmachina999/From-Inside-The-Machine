@@ -15,10 +15,10 @@ check needs no extra package.
 | `data/shop.json` | `shop.schema.json` | `js/shop.js` | yes |
 | `data/conspiracy.json` | `conspiracy.schema.json` | `js/secret.js` | yes |
 | `data/tv.json` | `tv.schema.json` | `js/tube.js` | yes |
-| `data/links.json` | `links.schema.json` | shop, support, YouTube | settings editor |
-| `data/photo.json` | `photo.schema.json` | `js/photo.js` | settings editor |
-| `data/forum.json` | `forum.schema.json` | `js/forum.js` | settings editor |
-| `data/secret.json` | `secret.schema.json` | `js/secret.js` | settings editor |
+| `data/links.json` | `links.schema.json` | shop, support, YouTube | yes (section editor) |
+| `data/photo.json` | `photo.schema.json` | `js/photo.js` | yes (section editor) |
+| `data/forum.json` | `forum.schema.json` | `js/forum.js` | yes (section editor) |
+| `data/secret.json` | `secret.schema.json` | `js/secret.js` | yes (section editor) |
 
 ## Rules the schemas enforce
 

@@ -113,6 +113,32 @@ are ever published. The owner publishes from the site itself in owner mode (a fi
 GitHub token, a review of every change, one commit per publish, no overwriting newer commits).
 Visitors load the published files on every visit. See [docs/PUBLISHING.md](docs/PUBLISHING.md).
 
+### What owner mode can edit
+
+Every section's content can be changed from the site itself, without touching code or JSON:
+
+| Section | Where to edit it |
+| --- | --- |
+| Progress Log, Prompt Library, References, Conversations, Music, Creative Writing | The entry editor (+ New entry, or Edit on an entry) |
+| Stats, Glossary, Genealogy, Field Log | Their own add and edit controls |
+| On Air | The programming editor under the TV |
+| Bazaar | + Add an item, Edit on a listing, and **Shop settings** (PayPal and contact links) |
+| Photography | The editor under the section: gear, the Stats numbers, film recipes, the cookbook link |
+| Support | The editor under the section: Substack, Ko-fi, Cash App, the social icons, the YouTube channel and On Air's fallback videos |
+| Forum | The editor under the section: boards, pinned posts (policies and notices included) and events |
+| The hidden thank-you transmission | Import / Export, in the Owner mode panel |
+| Conspiracy wall | Inside the hidden room |
+
+The Dashboard is worked out from the journal, so it has nothing of its own to edit.
+
+The section editors check every field as you type (links must be https and, where it matters,
+of the right kind: a Ko-fi page, a Cash App link, a YouTube video; ids must be unique, and posts
+must point at a board that exists). A change is saved as a **draft** in this browser as soon as
+it is valid, and the section shows it as a preview, with a switch to see the live version. Press
+⇪ Publish to review and send it. If the browser's storage is full, the editor says the change was
+not saved and keeps what you typed. The old raw JSON editor is still in the Owner mode panel, for
+anything the forms don't cover; it publishes straight away, without the review.
+
 Fonts are in `fonts/` (open licensed, see `fonts/README.md`).
 
 ## Running it
