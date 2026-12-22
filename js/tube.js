@@ -520,5 +520,5 @@
     });
     return load();
   }
-  window.Tube = { init, render, exportForPublish, exportBackup, importBackup, _test: { videoId, programIndex, weekNumber, mondayOf, normChannels, keepOnAir, showing, setOnAir, reconcile } };
+  window.Tube = { init, render, exportForPublish, exportBackup, importBackup, videoId, _test: { videoId, programIndex, weekNumber, mondayOf, normChannels, keepOnAir, showing, setOnAir, reconcile } };
 })();

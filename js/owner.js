@@ -152,11 +152,15 @@
     files['data/genealogy.json'] = { lineage: ex.lineage };
     if (window.Shop) {
       const shop = window.Shop.exportForPublish();
-      if (shop) { files['data/shop.json'] = shop.json; Object.assign(images, shop.images); after['data/shop.json'] = shop.done; }
+      if (shop) { files['data/shop.json'] = shop.json; Object.assign(images, shop.images); after['data/shop.json'] = shop.done; if (shop.base) bases['data/shop.json'] = shop.base; }
     }
     if (window.Tube) {
       const tv = window.Tube.exportForPublish();
       if (tv) { files['data/tv.json'] = tv.json; after['data/tv.json'] = tv.done; if (tv.base) bases['data/tv.json'] = tv.base; }
+    }
+    if (window.PageEdit) {
+      // Photography, links, forum and the hidden transmission: drafts from their section editors (js/pageedit.js).
+      for (const x of window.PageEdit.exportForPublish()) { files[x.path] = x.json; after[x.path] = x.done; if (x.base) bases[x.path] = x.base; }
     }
     if (window.Secret) {
       const wall = window.Secret.exportForPublish();
@@ -367,7 +371,7 @@
         const cur = parseOrNull(texts[path]);
         if (cur && cur.about && obj.about) obj.about = cur.about;
         if (cur && same(cur, obj)) { setBase(path, texts[path]); continue; }   // already matches: remember it as this browser's base
-        // A draft that keeps its own record of the live version it came from (TV programming) is the authority for it:
+        // A draft that keeps its own record of the live version it came from (TV, shop, section editors) is the authority for it:
         // an older record kept here must not override it. Other files use the record kept here.
         const base = other.bases[path] || parseOrNull(known[path]) || null;
         const t = cur ? threeWay(base, cur, obj) : { keep: obj, over: obj, conflicts: [], stale: [] };   // not on the live site yet: nothing to lose

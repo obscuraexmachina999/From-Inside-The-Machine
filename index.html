@@ -391,6 +391,7 @@
       <p class="hint">Things made, found and used: straight from the operator, no middleman.</p>
       <div class="row shop-owner" id="shopOwnerBar" hidden>
         <button class="btn primary" type="button" id="shopAdd">+ Add an item</button>
+        <button class="btn" type="button" id="shopSettings">Shop settings</button>
         <span class="muted" id="shopLocalNote" hidden>Changes are saved in this browser. Tap ⇪ Publish to put them in the shop.</span>
       </div>
       <div class="listing-grid" id="shopGrid"></div>
@@ -420,7 +421,8 @@
           <p class="muted">Make one at github.com → Settings → Developer settings → Fine-grained tokens: repository access “Only select repositories” → the_users_room; permissions “Contents: Read and write” (Metadata: read-only is added automatically) and nothing else; expiry 90 days or less. Classic tokens are refused. The token is sent only to api.github.com.</p>
         </details>
         <details class="owner-details">
-          <summary>Edit page settings (photography, support links)</summary>
+          <summary>Advanced: edit a page file as raw JSON</summary>
+          <p class="muted">Photography, the links, the forum and the hidden transmission have their own editors (in their sections, and above). This publishes straight away, without the review: use it only for what those editors do not cover.</p>
           <div class="row owner-row">
             <select id="ownerFile" aria-label="Settings file">
               <option value="data/photo.json">Photography (gear, stats, cookbook link)</option>
@@ -827,6 +829,22 @@
     </form>
   </dialog>
 
+  <dialog id="shopSettingsDialog" aria-labelledby="shopSettingsTitle">
+    <form id="shopSettingsForm" method="dialog" novalidate>
+      <h2 id="shopSettingsTitle">Shop settings</h2>
+      <label class="field">PayPal.me link (empty for no PayPal buttons)
+        <input type="url" name="paypal" placeholder="https://paypal.me/NAME" autocomplete="off"></label>
+      <label class="field">Contact for offers and questions
+        <input type="text" name="contact" placeholder="mailto:you@example.com" autocomplete="off"></label>
+      <p class="tv-error" id="shopSettingsError" role="alert"></p>
+      <p class="muted small">The Cash App link is in the Support section's editor. Both of these are public once published.</p>
+      <div class="row end">
+        <button class="btn" type="button" id="shopSettingsCancel">Cancel</button>
+        <button class="btn primary" type="submit">Save in this browser</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="tvProgramDialog" aria-labelledby="tvProgramTitle">
     <form id="tvProgramForm" method="dialog" novalidate>
       <h2 id="tvProgramTitle">Program</h2>
@@ -864,6 +882,7 @@
   <script src="js/forum.js"></script>
   <script src="js/secret.js"></script>
   <script src="js/tube.js"></script>
+  <script src="js/pageedit.js"></script>
   <script src="js/extras.js"></script>
   <script src="js/preview.js"></script>
   <script src="js/quickfill.js"></script>

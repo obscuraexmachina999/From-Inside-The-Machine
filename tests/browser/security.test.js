@@ -5,6 +5,9 @@ const { test, assert, isolate, watchErrors } = require('./harness');
 test('security: CSP present and no violations while using embeds and previews', async ({ browser, base }) => {
   const ctx = await browser.newContext();
   await isolate(ctx);
+  // The TV gets its own programming: the owner's live programming may be empty at any time.
+  const tv = { version: 1, channels: [{ id: 'test', name: 'Test', enabled: true, rotation: 'manual', onAir: 'p1', programs: [{ id: 'p1', url: 'https://www.youtube.com/watch?v=AAAAAAAAAAA', title: 'Test program' }] }] };
+  await ctx.route(u => u.hostname !== 'api.github.com' && u.pathname.endsWith('/data/tv.json'), r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(tv) }));
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   const violations = [];

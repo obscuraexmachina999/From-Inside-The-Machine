@@ -56,9 +56,17 @@
     };
   }
   const products = () => (local ? local.products : published.products);
+  let publishedFile = null;    // the live shop.json as loaded: a new draft records it, so the publish review can tell its changes from live ones
+  const startDraft = () => ({ products: published.products.map(x => ({ ...x })), updatedAt: '', ...(publishedFile ? { base: JSON.parse(JSON.stringify(publishedFile)) } : {}) });
+  /** The shop's PayPal and contact links: the owner's unpublished ones while there is a draft, else the live ones. */
+  const shopSettings = () => ({ ...settings, ...(local && local.settings ? local.settings : {}) });
 
   function loadLocal() {
-    try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); return d && Array.isArray(d.products) ? { products: d.products.map(norm).filter(Boolean), updatedAt: String(d.updatedAt || '') } : null; }
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      const st = d && d.settings && typeof d.settings === 'object' ? { paypal: String(d.settings.paypal || ''), contact: String(d.settings.contact || '') } : null;
+      return d && Array.isArray(d.products) ? { products: d.products.map(norm).filter(Boolean), updatedAt: String(d.updatedAt || ''), ...(st ? { settings: st } : {}), ...(d.base && typeof d.base === 'object' ? { base: d.base } : {}) } : null;
+    }
     catch (e) { return null; }
   }
   function saveLocal() {
@@ -74,7 +82,7 @@
         const [s, links] = await Promise.all([fetch('data/shop.json', { cache: 'no-cache' }), window.SiteData.fetchJson('data/links.json').catch(() => null)]);
         if (!s.ok) throw new Error(`HTTP ${s.status}`);
         failed = false;
-        if (s.ok) { const d = await s.json(); published = { products: (d.products || []).map(norm).filter(Boolean), updatedAt: String(d.updatedAt || '') }; settings.paypal = d.paypal || ''; settings.contact = d.contact || ''; }
+        if (s.ok) { const d = await s.json(); publishedFile = d; published = { products: (d.products || []).map(norm).filter(Boolean), updatedAt: String(d.updatedAt || '') }; settings.paypal = d.paypal || ''; settings.contact = d.contact || ''; }
         if (links) settings.cashapp = links.cashapp || '';
       } catch (e) { failed = true; console.warn('Could not load the shop', e); }
     }
@@ -94,7 +102,7 @@
   }
   function buyButtons(p) {
     if (p.soldOut) return '<span class="badge sold">Sold</span>';
-    const out = [], ct = cashtag(settings.cashapp), pp = paypalMe(settings.paypal);
+    const out = [], ct = cashtag(settings.cashapp), pp = paypalMe(shopSettings().paypal);
     const bl = buyLink(p.buy);
     if (bl) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(bl[0])}">Buy on ${esc(bl[1])} ↗</a>`);
     if (p.stripe) out.push(`<a class="btn${bl ? '' : ' primary'}" target="_blank" rel="noopener noreferrer" href="${esc(p.stripe)}">Pay by card / Apple Pay</a>`);
@@ -112,11 +120,11 @@
     f.reset();
     $('#offerItem').textContent = `${p.name} · asking ${money(p.price)}`;
     f.dataset.id = id;
-    $('#offerNote').textContent = contactUrl(settings.contact) ? '' : 'Offers open once the shop has a contact link.';
+    $('#offerNote').textContent = contactUrl(shopSettings().contact) ? '' : 'Offers open once the shop has a contact link.';
     $('#offerDialog').showModal();
   }
   function sendOffer() {
-    const f = $('#offerForm'), p = products().find(x => x.id === f.dataset.id), c = contactUrl(settings.contact);
+    const f = $('#offerForm'), p = products().find(x => x.id === f.dataset.id), c = contactUrl(shopSettings().contact);
     if (!p || !c) return;
     const amount = parseFloat(f.amount.value);
     if (!(amount > 0)) { $('#offerNote').textContent = 'Type the amount you want to offer.'; return; }
@@ -146,9 +154,9 @@
         ${p.offers && !p.soldOut ? '<span class="listing-offer">or best offer</span>' : ''}
       </button>`).join('');
     const ct = cashtag(settings.cashapp);
-    $('#shopHow').innerHTML = `<strong>How buying works:</strong> tap Pay by card for Stripe's secure checkout (card, Apple Pay, Google Pay) where an item offers it, or tap Pay to open ${ct ? 'Cash App' : ''}${ct && paypalMe(settings.paypal) ? ' or ' : ''}${paypalMe(settings.paypal) ? 'PayPal' : ''} with the total (item + shipping) filled in, and put the item's name in the payment note. Shipping is paid by the buyer and shown on each listing.
+    $('#shopHow').innerHTML = `<strong>How buying works:</strong> tap Pay by card for Stripe's secure checkout (card, Apple Pay, Google Pay) where an item offers it, or tap Pay to open ${ct ? 'Cash App' : ''}${ct && paypalMe(shopSettings().paypal) ? ' or ' : ''}${paypalMe(shopSettings().paypal) ? 'PayPal' : ''} with the total (item + shipping) filled in, and put the item's name in the payment note. Shipping is paid by the buyer and shown on each listing.
       Physical items: send your shipping address after paying. Digital items are sent to you after the payment comes through.
-      Used items take offers: tap “Make an offer”. By buying you agree to the <a href="#forum" data-fineprint>shipping, returns, payment and terms policies</a>.${contactUrl(settings.contact) ? ` Questions: <a href="${esc(contactUrl(settings.contact))}" target="_blank" rel="noopener noreferrer">get in touch</a>.` : ''}`;
+      Used items take offers: tap “Make an offer”. By buying you agree to the <a href="#forum" data-fineprint>shipping, returns, payment and terms policies</a>.${contactUrl(shopSettings().contact) ? ` Questions: <a href="${esc(contactUrl(shopSettings().contact))}" target="_blank" rel="noopener noreferrer">get in touch</a>.` : ''}`;
   }
 
   /* ---------- one listing ---------- */
@@ -224,7 +232,7 @@
     if (f.buy.value.trim() && !p.buy) { ctx.toast('The buy link has to be a Ko-fi, Gumroad, Payhip or itch.io page (https)'); return; }
     if (f.stripe.value.trim() && !p.stripe) { ctx.toast('That card link should start with https://buy.stripe.com/'); return; }
     if (!p) return;
-    if (!local) local = { products: published.products.map(x => ({ ...x })), updatedAt: '' };
+    if (!local) local = startDraft();
     const i = local.products.findIndex(x => x.id === p.id);
     if (i < 0) local.products.unshift(p); else local.products[i] = p;
     if (saveLocal()) { $('#productDialog').close(); ctx && ctx.toast('Saved in this browser. Tap Publish to put it in the shop.'); }
@@ -232,9 +240,29 @@
   }
   function deleteProduct() {
     if (!editing || !confirm('Remove this item from the shop?')) return;
-    if (!local) local = { products: published.products.map(x => ({ ...x })), updatedAt: '' };
+    if (!local) local = startDraft();
     local.products = local.products.filter(x => x.id !== editing);
     saveLocal(); $('#productDialog').close(); render();
+  }
+
+  /* ---------- owner: shop settings (PayPal and contact links; Cash App is in the Support links) ---------- */
+  function openSettings() {
+    const f = $('#shopSettingsForm'), st = shopSettings();
+    f.paypal.value = st.paypal; f.contact.value = st.contact;
+    $('#shopSettingsError').textContent = '';
+    $('#shopSettingsDialog').showModal();
+  }
+  function saveSettings() {
+    const f = $('#shopSettingsForm'), paypal = f.paypal.value.trim(), contact = f.contact.value.trim(), fail = m => { $('#shopSettingsError').textContent = m; };
+    if (paypal && !paypalMe(paypal)) { fail('The PayPal link should look like https://paypal.me/NAME'); f.paypal.focus(); return; }
+    if (contact && !contactUrl(contact)) { fail('The contact should be mailto:you@example.com or an https:// link'); f.contact.focus(); return; }
+    const before = local ? JSON.parse(JSON.stringify(local)) : null;
+    if (!local) local = startDraft();
+    local.settings = { paypal, contact };
+    if (!saveLocal()) { local = before; fail('Not saved: browser storage is full. What you typed is still here.'); return; }
+    $('#shopSettingsDialog').close();
+    ctx && ctx.toast('Saved in this browser. Tap ⇪ Publish to put it in the shop.');
+    render();
   }
 
   /* ---------- owner: publish ---------- */
@@ -252,9 +280,11 @@
       }),
     }));
     const updatedAt = new Date().toISOString();
-    return { json: { name: "YogiSix's Bizarre Bazaar", paypal: settings.paypal, contact: settings.contact, updatedAt, products: prods }, images, done: () => {
+    const json = { name: "YogiSix's Bizarre Bazaar", paypal: shopSettings().paypal, contact: shopSettings().contact, updatedAt, products: prods };
+    return { json, images, base: local.base || null, done: () => {
         // Keep showing this browser's copy (with its photos) until the live site has the new version.
         local.updatedAt = updatedAt;
+        local.base = JSON.parse(JSON.stringify(json));   // what is live now, as far as this draft is concerned
         try { localStorage.setItem(KEY, JSON.stringify(local)); } catch (e) { /* storage full: the live copy takes over */ }
         render();
       } };
@@ -265,6 +295,9 @@
     $('#shopGrid').addEventListener('click', e => { const l = e.target.closest('[data-listing]'); if (l) openListing(l.dataset.listing); });
     $('#listingClose').addEventListener('click', () => $('#listingDialog').close());
     $('#shopAdd').addEventListener('click', () => openEditor(null));
+    $('#shopSettings').addEventListener('click', openSettings);
+    $('#shopSettingsForm').addEventListener('submit', e => { e.preventDefault(); saveSettings(); });
+    $('#shopSettingsCancel').addEventListener('click', () => $('#shopSettingsDialog').close());
     $('#productForm').addEventListener('submit', e => { e.preventDefault(); saveProduct(); });
     $('#productForm').condition.addEventListener('change', e => { $('#productForm').offers.checked = e.target.value === 'used'; });
     $('#productCancel').addEventListener('click', () => $('#productDialog').close());

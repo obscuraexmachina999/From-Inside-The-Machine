@@ -13,30 +13,39 @@
   const dateLabel = v => (isDate(v) ? new Date(v + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
   const slug = v => String(v || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
 
+  let live = null, draft = null;   // the published file, and the owner's draft shown as a preview (js/pageedit.js)
+  function use(d) {
+    data = {
+      engine: d.engine && typeof d.engine === 'object' ? d.engine : {},
+      boards: (Array.isArray(d.boards) ? d.boards : []).filter(b => b && b.id && b.name).map(b => ({
+        id: slug(b.id), name: String(b.name).slice(0, 60), tag: String(b.tag || '').slice(0, 60), blurb: String(b.blurb || '').slice(0, 400),
+        access: ['owner', 'gated'].includes(b.access) ? b.access : 'open',
+      })),
+      posts: (Array.isArray(d.posts) ? d.posts : []).filter(p => p && p.title && p.board).map(p => ({
+        id: slug(p.id || p.title), board: slug(p.board), title: String(p.title).slice(0, 140), body: String(p.body || '').slice(0, 20000),
+        date: isDate(p.date) ? p.date : '', pinned: !!p.pinned,
+      })),
+      events: (Array.isArray(d.events) ? d.events : []).filter(e => e && e.title && isDate(e.date)).map(e => ({
+        date: e.date, title: String(e.title).slice(0, 140), where: String(e.where || '').slice(0, 140), note: String(e.note || '').slice(0, 2000),
+      })).sort((a, b) => a.date.localeCompare(b.date)),
+    };
+  }
+  function apply() {
+    if (draft || live) use(draft || live);
+    if ($('#view-forum').classList.contains('active')) render();
+  }
   async function load() {
     if (location.protocol === 'file:') return;
     try {
       const res = await fetch('data/forum.json', { cache: 'no-cache' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const d = await res.json();
-      data = {
-        engine: d.engine && typeof d.engine === 'object' ? d.engine : {},
-        boards: (Array.isArray(d.boards) ? d.boards : []).filter(b => b && b.id && b.name).map(b => ({
-          id: slug(b.id), name: String(b.name).slice(0, 60), tag: String(b.tag || '').slice(0, 60), blurb: String(b.blurb || '').slice(0, 400),
-          access: ['owner', 'gated'].includes(b.access) ? b.access : 'open',
-        })),
-        posts: (Array.isArray(d.posts) ? d.posts : []).filter(p => p && p.title && p.board).map(p => ({
-          id: slug(p.id || p.title), board: slug(p.board), title: String(p.title).slice(0, 140), body: String(p.body || '').slice(0, 20000),
-          date: isDate(p.date) ? p.date : '', pinned: !!p.pinned,
-        })),
-        events: (Array.isArray(d.events) ? d.events : []).filter(e => e && e.title && isDate(e.date)).map(e => ({
-          date: e.date, title: String(e.title).slice(0, 140), where: String(e.where || '').slice(0, 140), note: String(e.note || '').slice(0, 2000),
-        })).sort((a, b) => a.date.localeCompare(b.date)),
-      };
+      live = await res.json();
       failed = false;
     } catch (e) { failed = true; console.warn('Could not load data/forum.json', e); }
-    if ($('#view-forum').classList.contains('active')) render();
+    apply();
   }
+  /** Owner mode: show a draft (or null for the live version). */
+  function preview(d) { draft = d && typeof d === 'object' ? d : null; apply(); }
 
   const postsFor = id => data.posts.filter(p => p.board === id).sort((a, b) => (b.pinned - a.pinned) || b.date.localeCompare(a.date));
   const acked = () => localStorage.getItem(ACK) === '1';
@@ -114,5 +123,5 @@
     const a = ev.target.closest('[data-fineprint]');
     if (a) { board = 'fine-print'; if (location.hash === '#forum') { ev.preventDefault(); render(); } }
   });
-  window.Forum = { init, render, open };
+  window.Forum = { init, render, open, preview };
 })();

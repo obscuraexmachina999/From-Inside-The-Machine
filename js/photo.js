@@ -8,24 +8,33 @@
   let tab = 'gear';
   let failed = false;
 
+  let live = null, draft = null;   // the published file, and the owner's draft shown as a preview (js/pageedit.js)
+  function use(d) {
+    data = {
+      cookbook: (() => { try { const u = new URL(String(d.cookbook || '')); return u.protocol === 'https:' ? u.href : ''; } catch (e) { return ''; } })(),
+      since: /^\d{4}-\d{2}$/.test(d.since) ? d.since : '',
+      images: Number.isFinite(+d.images) && d.images !== null && d.images !== '' ? +d.images : null,
+      recipesMade: Number.isFinite(+d.recipesMade) && d.recipesMade !== null && d.recipesMade !== '' ? +d.recipesMade : null,
+      gear: (Array.isArray(d.gear) ? d.gear : []).filter(g => g && g.body).map(g => ({ brand: String(g.brand || ''), body: String(g.body), status: g.status === 'current' ? 'current' : 'sold', note: String(g.note || '') })),
+      recipes: (Array.isArray(d.recipes) ? d.recipes : []).filter(r => r && r.name).map(r => ({ name: String(r.name), base: String(r.base || ''), note: String(r.note || ''), settings: r.settings && typeof r.settings === 'object' ? Object.entries(r.settings).map(([k, v]) => [String(k), String(v)]) : [] })),
+    };
+  }
+  function apply() {
+    if (draft || live) use(draft || live);
+    if ($('#view-photo').classList.contains('active')) render();
+  }
   async function load() {
     if (location.protocol === 'file:') return;
     try {
       const res = await fetch('data/photo.json', { cache: 'no-cache' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const d = await res.json();
-      data = {
-        cookbook: (() => { try { const u = new URL(String(d.cookbook || '')); return u.protocol === 'https:' ? u.href : ''; } catch (e) { return ''; } })(),
-        since: /^\d{4}-\d{2}$/.test(d.since) ? d.since : '',
-        images: Number.isFinite(+d.images) ? +d.images : null,
-        recipesMade: Number.isFinite(+d.recipesMade) ? +d.recipesMade : null,
-        gear: (Array.isArray(d.gear) ? d.gear : []).filter(g => g && g.body).map(g => ({ brand: String(g.brand || ''), body: String(g.body), status: g.status === 'current' ? 'current' : 'sold', note: String(g.note || '') })),
-        recipes: (Array.isArray(d.recipes) ? d.recipes : []).filter(r => r && r.name).map(r => ({ name: String(r.name), base: String(r.base || ''), note: String(r.note || ''), settings: r.settings && typeof r.settings === 'object' ? Object.entries(r.settings).map(([k, v]) => [String(k), String(v)]) : [] })),
-      };
+      live = await res.json();
       failed = false;
     } catch (e) { failed = true; console.warn('Could not load data/photo.json', e); }
-    if ($('#view-photo').classList.contains('active')) render();
+    apply();
   }
+  /** Owner mode: show a draft (or null for the live version). */
+  function preview(d) { draft = d && typeof d === 'object' ? d : null; apply(); }
 
   function months() {
     if (!data.since) return null;
@@ -84,6 +93,7 @@
       box.dataset.src = data.cookbook;
       return;
     }
+    delete box.dataset.src;   // the cookbook is gone (a preview without it): load it afresh if it comes back
     box.innerHTML = (cards ? `<div class="recipe-grid">${cards}</div>` : '') +
       (pending > 0 ? `<p class="empty">${pending} of ${made} custom film simulations, built for Fujifilm X-Trans sensors, are still to be written up here.</p>` : '');
   }
@@ -98,5 +108,5 @@
     document.querySelectorAll('[data-photo]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.photo)));
     return load();
   }
-  window.Photo = { init, render, setTab };
+  window.Photo = { init, render, setTab, preview };
 })();
