@@ -30,6 +30,9 @@
       return store ? [u.href, STORES[store]] : null;
     } catch (e) { return null; }
   };
+  // Photos this tab has just published, by their new path: shown from memory until the live site serves them.
+  const pendingPhotos = new Map();
+  const shown = src => pendingPhotos.get(src) || src;
   const safeImg = v => (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) || /^assets\/shop\/[\w.-]+\.jpg$/.test(v) ? v : '');
   function contactUrl(v) {
     const s = String(v || '').trim();
@@ -56,9 +59,17 @@
     };
   }
   const products = () => (local ? local.products : published.products);
+  let publishedFile = null;    // the live shop.json as loaded: a new draft records it, so the publish review can tell its changes from live ones
+  const startDraft = () => ({ products: published.products.map(x => ({ ...x })), updatedAt: '', ...(publishedFile ? { base: JSON.parse(JSON.stringify(publishedFile)) } : {}) });
+  /** The shop's PayPal and contact links: the owner's unpublished ones while there is a draft, else the live ones. */
+  const shopSettings = () => ({ ...settings, ...(local && local.settings ? local.settings : {}) });
 
   function loadLocal() {
-    try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); return d && Array.isArray(d.products) ? { products: d.products.map(norm).filter(Boolean), updatedAt: String(d.updatedAt || '') } : null; }
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      const st = d && d.settings && typeof d.settings === 'object' ? { paypal: String(d.settings.paypal || ''), contact: String(d.settings.contact || '') } : null;
+      return d && Array.isArray(d.products) ? { products: d.products.map(norm).filter(Boolean), updatedAt: String(d.updatedAt || ''), ...(st ? { settings: st } : {}), ...(d.base && typeof d.base === 'object' ? { base: d.base } : {}) } : null;
+    }
     catch (e) { return null; }
   }
   function saveLocal() {
@@ -74,7 +85,7 @@
         const [s, links] = await Promise.all([fetch('data/shop.json', { cache: 'no-cache' }), window.SiteData.fetchJson('data/links.json').catch(() => null)]);
         if (!s.ok) throw new Error(`HTTP ${s.status}`);
         failed = false;
-        if (s.ok) { const d = await s.json(); published = { products: (d.products || []).map(norm).filter(Boolean), updatedAt: String(d.updatedAt || '') }; settings.paypal = d.paypal || ''; settings.contact = d.contact || ''; }
+        if (s.ok) { const d = await s.json(); publishedFile = d; published = { products: (d.products || []).map(norm).filter(Boolean), updatedAt: String(d.updatedAt || '') }; settings.paypal = d.paypal || ''; settings.contact = d.contact || ''; }
         if (links) settings.cashapp = links.cashapp || '';
       } catch (e) { failed = true; console.warn('Could not load the shop', e); }
     }
@@ -94,7 +105,7 @@
   }
   function buyButtons(p) {
     if (p.soldOut) return '<span class="badge sold">Sold</span>';
-    const out = [], ct = cashtag(settings.cashapp), pp = paypalMe(settings.paypal);
+    const out = [], ct = cashtag(settings.cashapp), pp = paypalMe(shopSettings().paypal);
     const bl = buyLink(p.buy);
     if (bl) out.push(`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(bl[0])}">Buy on ${esc(bl[1])} ↗</a>`);
     if (p.stripe) out.push(`<a class="btn${bl ? '' : ' primary'}" target="_blank" rel="noopener noreferrer" href="${esc(p.stripe)}">Pay by card / Apple Pay</a>`);
@@ -112,11 +123,11 @@
     f.reset();
     $('#offerItem').textContent = `${p.name} · asking ${money(p.price)}`;
     f.dataset.id = id;
-    $('#offerNote').textContent = contactUrl(settings.contact) ? '' : 'Offers open once the shop has a contact link.';
+    $('#offerNote').textContent = contactUrl(shopSettings().contact) ? '' : 'Offers open once the shop has a contact link.';
     $('#offerDialog').showModal();
   }
   function sendOffer() {
-    const f = $('#offerForm'), p = products().find(x => x.id === f.dataset.id), c = contactUrl(settings.contact);
+    const f = $('#offerForm'), p = products().find(x => x.id === f.dataset.id), c = contactUrl(shopSettings().contact);
     if (!p || !c) return;
     const amount = parseFloat(f.amount.value);
     if (!(amount > 0)) { $('#offerNote').textContent = 'Type the amount you want to offer.'; return; }
@@ -138,7 +149,7 @@
     $('#shopEmpty').textContent = failed ? 'The Bazaar could not load. Check your connection, then reload the page.' : 'The shelves are empty for now. Check back soon.';
     $('#shopGrid').innerHTML = list.map(p => `
       <button type="button" class="listing${p.soldOut ? ' sold-out' : ''}" data-listing="${esc(p.id)}">
-        <span class="listing-photo">${p.images.length ? `<img src="${esc(p.images[0])}" alt="" loading="lazy">` : '<span class="no-photo">No photo yet</span>'}${p.soldOut ? '<span class="badge sold">Sold</span>' : ''}</span>
+        <span class="listing-photo">${p.images.length ? `<img src="${esc(shown(p.images[0]))}" alt="" loading="lazy">` : '<span class="no-photo">No photo yet</span>'}${p.soldOut ? '<span class="badge sold">Sold</span>' : ''}</span>
         <span class="listing-name">${esc(p.name)}</span>
         <span class="listing-meta">${p.condition === 'used' ? 'Used' : 'New'} · ${p.kind === 'digital' ? 'Digital' : 'Physical'}</span>
         <span class="price">${money(p.price)}</span>
@@ -146,9 +157,9 @@
         ${p.offers && !p.soldOut ? '<span class="listing-offer">or best offer</span>' : ''}
       </button>`).join('');
     const ct = cashtag(settings.cashapp);
-    $('#shopHow').innerHTML = `<strong>How buying works:</strong> tap Pay by card for Stripe's secure checkout (card, Apple Pay, Google Pay) where an item offers it, or tap Pay to open ${ct ? 'Cash App' : ''}${ct && paypalMe(settings.paypal) ? ' or ' : ''}${paypalMe(settings.paypal) ? 'PayPal' : ''} with the total (item + shipping) filled in, and put the item's name in the payment note. Shipping is paid by the buyer and shown on each listing.
+    $('#shopHow').innerHTML = `<strong>How buying works:</strong> tap Pay by card for Stripe's secure checkout (card, Apple Pay, Google Pay) where an item offers it, or tap Pay to open ${ct ? 'Cash App' : ''}${ct && paypalMe(shopSettings().paypal) ? ' or ' : ''}${paypalMe(shopSettings().paypal) ? 'PayPal' : ''} with the total (item + shipping) filled in, and put the item's name in the payment note. Shipping is paid by the buyer and shown on each listing.
       Physical items: send your shipping address after paying. Digital items are sent to you after the payment comes through.
-      Used items take offers: tap “Make an offer”. By buying you agree to the <a href="#forum" data-fineprint>shipping, returns, payment and terms policies</a>.${contactUrl(settings.contact) ? ` Questions: <a href="${esc(contactUrl(settings.contact))}" target="_blank" rel="noopener noreferrer">get in touch</a>.` : ''}`;
+      Used items take offers: tap “Make an offer”. By buying you agree to the <a href="#forum" data-fineprint>shipping, returns, payment and terms policies</a>.${contactUrl(shopSettings().contact) ? ` Questions: <a href="${esc(contactUrl(shopSettings().contact))}" target="_blank" rel="noopener noreferrer">get in touch</a>.` : ''}`;
   }
 
   /* ---------- one listing ---------- */
@@ -158,8 +169,8 @@
     const own = owner();
     $('#listingBody').innerHTML = `
       <div class="listing-gallery">
-        <div class="gallery-main">${p.images.length ? `<img id="galleryMain" src="${esc(p.images[0])}" alt="${esc(p.name)}">` : '<div class="no-photo">No photo yet</div>'}</div>
-        ${p.images.length > 1 ? `<div class="gallery-thumbs">${p.images.map((src, i) => `<button type="button" data-photo-i="${i}" aria-label="Photo ${i + 1}"><img src="${esc(src)}" alt=""></button>`).join('')}</div>` : ''}
+        <div class="gallery-main">${p.images.length ? `<img id="galleryMain" src="${esc(shown(p.images[0]))}" alt="${esc(p.name)}">` : '<div class="no-photo">No photo yet</div>'}</div>
+        ${p.images.length > 1 ? `<div class="gallery-thumbs">${p.images.map((src, i) => `<button type="button" data-photo-i="${i}" aria-label="Photo ${i + 1}"><img src="${esc(shown(src))}" alt=""></button>`).join('')}</div>` : ''}
       </div>
       <div class="listing-detail">
         <h2>${esc(p.name)}</h2>
@@ -169,7 +180,7 @@
         <div class="row product-buy">${buyButtons(p)}${own ? `<button class="btn small" type="button" data-edit-product="${esc(p.id)}">Edit</button>` : ''}</div>
         <div class="md product-desc">${ctx ? ctx.markdown(p.description) : esc(p.description)}</div>
       </div>`;
-    const photos = p.images;
+    const photos = p.images.map(shown);
     $('#listingBody').onclick = e => {
       const t = e.target.closest('[data-photo-i]'); if (t) { $('#galleryMain').src = photos[+t.dataset.photoI]; return; }
       const o = e.target.closest('[data-offer]'); if (o) { $('#listingDialog').close(); openOffer(o.dataset.offer); return; }
@@ -194,7 +205,7 @@
     $('#productDialog').showModal();
   }
   function drawDraft() {
-    $('#productPhotos').innerHTML = draftImages.map((src, i) => `<span class="draft-photo"><img src="${esc(src)}" alt=""><button type="button" class="btn small" data-rm-photo="${i}" aria-label="Remove photo">×</button></span>`).join('');
+    $('#productPhotos').innerHTML = draftImages.map((src, i) => `<span class="draft-photo"><img src="${esc(shown(src))}" alt=""><button type="button" class="btn small" data-rm-photo="${i}" aria-label="Remove photo">×</button></span>`).join('');
   }
   function shrink(file) {
     return new Promise((resolve, reject) => {
@@ -224,7 +235,7 @@
     if (f.buy.value.trim() && !p.buy) { ctx.toast('The buy link has to be a Ko-fi, Gumroad, Payhip or itch.io page (https)'); return; }
     if (f.stripe.value.trim() && !p.stripe) { ctx.toast('That card link should start with https://buy.stripe.com/'); return; }
     if (!p) return;
-    if (!local) local = { products: published.products.map(x => ({ ...x })), updatedAt: '' };
+    if (!local) local = startDraft();
     const i = local.products.findIndex(x => x.id === p.id);
     if (i < 0) local.products.unshift(p); else local.products[i] = p;
     if (saveLocal()) { $('#productDialog').close(); ctx && ctx.toast('Saved in this browser. Tap Publish to put it in the shop.'); }
@@ -232,32 +243,88 @@
   }
   function deleteProduct() {
     if (!editing || !confirm('Remove this item from the shop?')) return;
-    if (!local) local = { products: published.products.map(x => ({ ...x })), updatedAt: '' };
+    if (!local) local = startDraft();
     local.products = local.products.filter(x => x.id !== editing);
     saveLocal(); $('#productDialog').close(); render();
   }
 
+  /* ---------- owner: shop settings (PayPal and contact links; Cash App is in the Support links) ---------- */
+  function openSettings() {
+    const f = $('#shopSettingsForm'), st = shopSettings();
+    f.paypal.value = st.paypal; f.contact.value = st.contact;
+    $('#shopSettingsError').textContent = '';
+    $('#shopSettingsDialog').showModal();
+  }
+  function saveSettings() {
+    const f = $('#shopSettingsForm'), paypal = f.paypal.value.trim(), contact = f.contact.value.trim(), fail = m => { $('#shopSettingsError').textContent = m; };
+    if (paypal && !paypalMe(paypal)) { fail('The PayPal link should look like https://paypal.me/NAME'); f.paypal.focus(); return; }
+    if (contact && !contactUrl(contact)) { fail('The contact should be mailto:you@example.com or an https:// link'); f.contact.focus(); return; }
+    const before = local ? JSON.parse(JSON.stringify(local)) : null;
+    if (!local) local = startDraft();
+    local.settings = { paypal, contact };
+    if (!saveLocal()) { local = before; fail('Not saved: browser storage is full. What you typed is still here.'); return; }
+    $('#shopSettingsDialog').close();
+    ctx && ctx.toast('Saved in this browser. Tap ⇪ Publish to put it in the shop.');
+    render();
+  }
+
   /* ---------- owner: publish ---------- */
+  /** The parts of shop.json a draft decides, in the form they are published (photo paths, not data: copies). */
+  const fileOf = (d, photoPath = x => x) => ({
+    paypal: d.settings ? d.settings.paypal : settings.paypal,
+    contact: d.settings ? d.settings.contact : settings.contact,
+    products: d.products.map(p => ({ ...p, images: p.images.map(photoPath) })),
+  });
+  const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   /** For Owner.publish: the shop file plus any new photos (base64), or null when nothing changed here. */
   function exportForPublish() {
     if (!local) return null;
-    const images = {}, stamp = Date.now().toString(36);
-    const prods = local.products.map(p => ({
+    const images = {}, stamp = Date.now().toString(36), photoMap = new Map();
+    const draft = JSON.parse(JSON.stringify(local)), startedFrom = local.base ? JSON.parse(JSON.stringify(local.base)) : null;
+    const prods = draft.products.map(p => ({
       ...p,
       images: p.images.map((src, i) => {
         if (!src.startsWith('data:')) return src;
+        if (photoMap.has(src)) return photoMap.get(src);
         const path = `assets/shop/${p.id}-${stamp}-${i}.jpg`;
         images[path] = src.split(',')[1];
+        photoMap.set(src, path);
         return path;
       }),
     }));
     const updatedAt = new Date().toISOString();
-    return { json: { name: "YogiSix's Bizarre Bazaar", paypal: settings.paypal, contact: settings.contact, updatedAt, products: prods }, images, done: () => {
-        // Keep showing this browser's copy (with its photos) until the live site has the new version.
-        local.updatedAt = updatedAt;
-        try { localStorage.setItem(KEY, JSON.stringify(local)); } catch (e) { /* storage full: the live copy takes over */ }
-        render();
-      } };
+    const sub = fileOf(draft);
+    const json = { name: "YogiSix's Bizarre Bazaar", paypal: sub.paypal, contact: sub.contact, updatedAt, products: prods };
+    const submitted = { paypal: json.paypal, contact: json.contact, products: prods };
+    /* After the commit: merge what was committed with the draft as it is now, the way the TV and section editors do
+       (js/pageedit.js reconcile). What changed in another tab during the review stays as it is now; what went live,
+       or was never changed here, is taken from the commit; a conflict left on the live version stays in the draft. */
+    const done = ({ committed, base: next } = {}) => {
+      const live = committed && typeof committed === 'object' ? committed : json;
+      const C = { paypal: live.paypal || '', contact: live.contact || '', products: (live.products || []).map(norm).filter(Boolean) };
+      const B = startedFrom ? { paypal: startedFrom.paypal || '', contact: startedFrom.contact || '', products: (startedFrom.products || []).map(norm).filter(Boolean) } : undefined;
+      // Read again: another tab may have changed the draft while the review was open. A copy in this tab that is newer
+      // than the stored one (a save that failed for lack of space) is the newer work.
+      const stored = loadLocal();
+      const nowDraft = stored && (!local || (stored.updatedAt || '') >= (local.updatedAt || '')) ? stored : local;
+      for (const [src, path] of photoMap) pendingPhotos.set(path, src);
+      if (!nowDraft) { render(); return ''; }
+      const N = fileOf(nowDraft, src => photoMap.get(src) || src);
+      const R = window.PageEdit && window.PageEdit.reconcile ? window.PageEdit.reconcile(B, C, N, submitted) : C;
+      const base = next && typeof next === 'object' ? JSON.parse(JSON.stringify(next)) : JSON.parse(JSON.stringify(live));
+      if (sameJson(R, C)) {
+        // Everything is live: show the published version until the live site serves it, then the draft goes (see load()).
+        local = { products: C.products, settings: { paypal: C.paypal, contact: C.contact }, updatedAt: live.updatedAt || updatedAt, base };
+      } else {
+        local = { products: (R.products || []).map(norm).filter(Boolean), settings: { paypal: String(R.paypal || ''), contact: String(R.contact || '') }, updatedAt: new Date().toISOString(), base };
+      }
+      render();
+      try { localStorage.setItem(KEY, JSON.stringify(local)); }
+      catch (e) { return 'This browser could not update its shop draft (storage is full): the rest of your shop changes are kept in this tab only. Free up space, then publish again before closing it.'; }
+      return '';
+    };
+    done.reconciles = true;
+    return { json, images, base: startedFrom, done };
   }
 
   function init(context) {
@@ -265,6 +332,9 @@
     $('#shopGrid').addEventListener('click', e => { const l = e.target.closest('[data-listing]'); if (l) openListing(l.dataset.listing); });
     $('#listingClose').addEventListener('click', () => $('#listingDialog').close());
     $('#shopAdd').addEventListener('click', () => openEditor(null));
+    $('#shopSettings').addEventListener('click', openSettings);
+    $('#shopSettingsForm').addEventListener('submit', e => { e.preventDefault(); saveSettings(); });
+    $('#shopSettingsCancel').addEventListener('click', () => $('#shopSettingsDialog').close());
     $('#productForm').addEventListener('submit', e => { e.preventDefault(); saveProduct(); });
     $('#productForm').condition.addEventListener('change', e => { $('#productForm').offers.checked = e.target.value === 'used'; });
     $('#productCancel').addEventListener('click', () => $('#productDialog').close());
@@ -273,6 +343,8 @@
     $('#productPhotos').addEventListener('click', e => { const b = e.target.closest('[data-rm-photo]'); if (b) { draftImages.splice(+b.dataset.rmPhoto, 1); drawDraft(); } });
     $('#offerForm').addEventListener('submit', e => { e.preventDefault(); sendOffer(); });
     $('#offerCancel').addEventListener('click', () => $('#offerDialog').close());
+    // Another tab changed the draft: show it here too, so this tab's next save or publish starts from it.
+    window.addEventListener('storage', e => { if (e.key === KEY) { local = loadLocal(); render(); } });
     return load();
   }
   window.Shop = { init, render, exportForPublish };

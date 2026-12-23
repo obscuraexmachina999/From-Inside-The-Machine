@@ -93,6 +93,41 @@ committed file; an older owner-mode record against the draft's own; an edit made
 during the review; two owner browsers publishing against one repository; full browser storage.
 The earlier visitor test that expected cross-channel playback now checks the opposite.
 
+## Owner editors: review of `1e82cbd`
+
+A separate feature branch (`claude/owner-editors`, version 0.11.0), reviewed on its own. The
+review held it with three findings. All are fixed in 0.11.1. The regression tests in
+`tests/browser/oe-review.test.js` were written first and run against `1e82cbd`: 7 of the 9
+failed, one for each problem; the other 2 already passed and stay as guards. Each fix was then
+checked by undoing it: the matching test fails without it (12 reverts, all caught).
+
+| # | Finding | Status | Change |
+| --- | --- | --- | --- |
+| OE-01 | **The advanced (raw JSON) editor published straight away**, without the review, schema or rule checks, or the three-way merge, and offered `shop.json` | RESOLVED | It no longer commits. **Load** reads the unpublished draft if there is one, otherwise the live file. **Check and save as a draft** parses the JSON, checks it against the file's schema, the section editor's rules and for duplicate ids, refuses top-level keys that are neither in the schema nor already in the file, and saves it as that section's draft, recording the version it started from. It goes out only through ⇪ Publish: the review (the owner's explicit confirmation), the three-way merge with stale-base and conflict detection, the checks again, and a commit with `force: false`. Only `photo`, `links`, `secret` and `forum` can be chosen; any other path (journal, shop, code, workflows, `..`) is refused before anything is read or saved. The shop is edited only with its own tools |
+| OE-02 | **The shop assumed its draft was committed unchanged** | RESOLVED | `js/shop.js` now reconciles like the TV and the section editors: owner mode passes it the JSON actually committed and the item-level record. It re-reads the draft (another tab may have changed it during the review), maps the photos it just uploaded to their new paths, and merges with `PageEdit.reconcile`: what changed in another tab during the review stays (edits, deletions, reverts, order); what went live, or was never changed here, comes from the commit; a conflict left on the live version stays in the draft and is still a conflict at the next review. A published photo is not kept as a `data:` copy, so it is never uploaded twice; this tab shows it from memory until the live site serves it. Tabs follow each other's shop edits through the `storage` event. If the draft cannot be stored after publishing, the status line says so and stays (a toast could be replaced by the "Published" one); the section editors report the same way now |
+| OE-03 | **Forum integrity after merging was not checked** | RESOLVED | Owner mode checks every file as it would be committed, after the merge and with the owner's choices: schema (`js/schemacheck.js`, the checker the tests use, now shared), duplicate ids in lists, and the section editor's rules (a post must point at a board that exists, ids unique). A file that fails is shown in the review with the problems, where they are, and where to fix them, and cannot be ticked. A last check runs on the exact files just before the commit; if any fails, nothing is published |
+| OE-04 | **Review of `71813a7`: a newer unpublished draft could be silently replaced.** The advanced editor saved over the draft whatever had happened to it since Load; a section form saved over, or on a storage event replaced what was typed with, a draft changed elsewhere | RESOLVED (0.11.2) | Both editors record the exact stored draft (data, base, timestamps, published mark) when they load it and after each of their own saves. Before writing, they compare it with the stored draft now. If it differs (edited, discarded, reverted or published, in another tab, in the other editor or by a publish in the same tab), nothing is replaced without an explicit choice: the advanced editor asks, and if declined says so and keeps the typed JSON; a form keeps what was typed, says the draft changed elsewhere, and offers **Use the newer draft** or **Replace it with this form**. Discard names the newer work before throwing it away. A form with nothing unsaved follows other tabs as before. Regression tests in `tests/browser/oe04.test.js` (4), written first: all 4 failed on `71813a7`; 9 reverts of the fix, each caught |
+
+New tests (9): the advanced editor never commits by itself and its edit is reviewed; schema,
+rule, JSON and path refusals; a load older than a live change; the shop draft after the other
+tab edited, deleted and reverted during the review, with the photo uploaded once and the order
+kept; a shop conflict left on the live version; full storage after publishing; a forum post on a
+board removed on the live site (blocked in the review, and blocked again with the box forced on);
+boards added on both sides under one id; a schema failure from a draft written elsewhere.
+
+Limitations that remain:
+- The checks run in the owner's browser. GitHub does not enforce them; the Validate workflow
+  checks the data against the schemas after each push, as a backstop that reports but does not
+  undo.
+- Schemas are read from the live site (the deployed `main`), not from the commit under review.
+  Owner mode cannot change schemas, so the two only differ for the minute after a deploy.
+- Below the top level, the advanced editor accepts any key the schema allows; several schemas
+  allow extra keys inside items. Such keys are published as data, never run.
+- A photo the shop has just published is shown from this tab's memory. If the page is reloaded
+  before the live site serves it (about a minute), the listing shows a broken image until then.
+- Tab-to-tab reconciliation covers tabs of the same browser. Two different browsers are kept
+  apart by the three-way merge and the commit's conflict check, not by reconciliation.
+
 ## Findings
 
 Severity: **Critical / High / Medium / Low / Info.**

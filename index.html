@@ -391,6 +391,7 @@
       <p class="hint">Things made, found and used: straight from the operator, no middleman.</p>
       <div class="row shop-owner" id="shopOwnerBar" hidden>
         <button class="btn primary" type="button" id="shopAdd">+ Add an item</button>
+        <button class="btn" type="button" id="shopSettings">Shop settings</button>
         <span class="muted" id="shopLocalNote" hidden>Changes are saved in this browser. Tap ⇪ Publish to put them in the shop.</span>
       </div>
       <div class="listing-grid" id="shopGrid"></div>
@@ -420,17 +421,17 @@
           <p class="muted">Make one at github.com → Settings → Developer settings → Fine-grained tokens: repository access “Only select repositories” → the_users_room; permissions “Contents: Read and write” (Metadata: read-only is added automatically) and nothing else; expiry 90 days or less. Classic tokens are refused. The token is sent only to api.github.com.</p>
         </details>
         <details class="owner-details">
-          <summary>Edit page settings (photography, support links)</summary>
+          <summary>Advanced: edit a page file as raw JSON</summary>
+          <p class="muted">Photography, the links, the forum and the hidden transmission have their own editors (in their sections, and above); use this only for what they do not cover. Load the file, edit it, then save it as a draft: it is checked against the file's schema and rules, and goes out only through ⇪ Publish, with the usual review. The shop is edited with its own tools.</p>
           <div class="row owner-row">
             <select id="ownerFile" aria-label="Settings file">
               <option value="data/photo.json">Photography (gear, stats, cookbook link)</option>
               <option value="data/links.json">Links (Substack, Ko-fi, Cash App, socials, YouTube featured videos)</option>
               <option value="data/secret.json">Thank-you transmission (hidden message)</option>
               <option value="data/forum.json">Forum (boards, announcements, policies, events)</option>
-              <option value="data/shop.json">Bazaar settings (contact, PayPal)</option>
             </select>
             <button class="btn" type="button" id="ownerLoad">Load</button>
-            <button class="btn primary" type="button" id="ownerSaveFile">Publish this file</button>
+            <button class="btn primary" type="button" id="ownerSaveFile">Check and save as a draft</button>
           </div>
           <textarea id="ownerJson" rows="14" spellcheck="false" aria-label="Settings JSON"></textarea>
         </details>
@@ -827,6 +828,22 @@
     </form>
   </dialog>
 
+  <dialog id="shopSettingsDialog" aria-labelledby="shopSettingsTitle">
+    <form id="shopSettingsForm" method="dialog" novalidate>
+      <h2 id="shopSettingsTitle">Shop settings</h2>
+      <label class="field">PayPal.me link (empty for no PayPal buttons)
+        <input type="url" name="paypal" placeholder="https://paypal.me/NAME" autocomplete="off"></label>
+      <label class="field">Contact for offers and questions
+        <input type="text" name="contact" placeholder="mailto:you@example.com" autocomplete="off"></label>
+      <p class="tv-error" id="shopSettingsError" role="alert"></p>
+      <p class="muted small">The Cash App link is in the Support section's editor. Both of these are public once published.</p>
+      <div class="row end">
+        <button class="btn" type="button" id="shopSettingsCancel">Cancel</button>
+        <button class="btn primary" type="submit">Save in this browser</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="tvProgramDialog" aria-labelledby="tvProgramTitle">
     <form id="tvProgramForm" method="dialog" novalidate>
       <h2 id="tvProgramTitle">Program</h2>
@@ -859,11 +876,13 @@
   <script src="js/fieldlog.js"></script>
   <script src="js/support.js"></script>
   <script src="js/photo.js"></script>
+  <script src="js/schemacheck.js"></script>
   <script src="js/owner.js"></script>
   <script src="js/shop.js"></script>
   <script src="js/forum.js"></script>
   <script src="js/secret.js"></script>
   <script src="js/tube.js"></script>
+  <script src="js/pageedit.js"></script>
   <script src="js/extras.js"></script>
   <script src="js/preview.js"></script>
   <script src="js/quickfill.js"></script>

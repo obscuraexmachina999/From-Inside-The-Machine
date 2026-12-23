@@ -1147,6 +1147,7 @@
   window.Forum.init({ markdown });
   window.QuickFill.init({ toast, change: toggleEditorFields });
   window.Tube.init({ toast });
+  window.PageEdit.init({ toast });
   window.Secret.init({ show, toast, markdown, channels: CHANNELS, names: CHANNEL_NAMES });
   window.Extras.init({
     getEntries: () => entries, toast, safeUrl, markdown, download, logImport, show,

@@ -3,6 +3,47 @@
 Semantic versioning; see [docs/MAINTENANCE.md](docs/MAINTENANCE.md#versioning). The site stays
 `0.x` until the owner declares it production-ready.
 
+## 0.11.2: owner editors, stale draft protection (same branch, not on main, awaiting review)
+
+### Owner mode
+- OE-04: the advanced JSON editor and the section forms record the exact draft they loaded and
+  compare it before every write. A draft edited, discarded, reverted or published elsewhere since
+  is not replaced without an explicit choice, and what was typed is kept. Forms offer "Use the
+  newer draft" or "Replace it with this form"; Discard warns about newer work.
+- Tests: `tests/browser/oe04.test.js` (4).
+
+## 0.11.1: owner editors, review fixes (same branch, not on main, awaiting review)
+
+### Owner mode
+- OE-01: the advanced (raw JSON) editor no longer publishes straight away. It checks the file
+  (schema, rules, duplicate ids, no new top-level keys) and saves it as that section's draft,
+  which goes out through the review with the usual merge and conflict protection. It opens only
+  the photo, links, secret and forum files.
+- OE-02: the shop reconciles its draft with what was actually committed, keeping edits,
+  deletions and reverts made in another tab during the review and conflicts left on the live
+  version. Published photos are not uploaded twice. Storage failures after publishing stay in
+  the status line (also for the section editors).
+- OE-03: every file is checked against its schema and rules after the three-way merge, in the
+  review and again just before the commit; a file that fails (such as a forum post on a board
+  removed elsewhere) is not published.
+- `js/schemacheck.js`: the schema checker, now shared by the site and the tests.
+- Tests: `tests/browser/oe-review.test.js` (9).
+
+## 0.11.0: owner editors for every section (branch `claude/owner-editors`, not on main, awaiting review)
+
+### Owner mode
+- Photography (gear, Stats numbers, film recipes with their settings, cookbook link), Support and
+  social links (Substack, Ko-fi, Cash App, social icons, YouTube channel, On Air fallback videos),
+  the Forum (boards, pinned posts, events) and the hidden thank-you transmission get form editors.
+  Fields are checked as you type; valid changes are saved as a draft, previewed in the section,
+  and published through the review. The raw JSON editor stays as an advanced option.
+- The Bazaar gets **Shop settings** (PayPal and contact links).
+- The social icons now follow `links.json` (unchanged links, so visitors see no difference).
+- Shop drafts record the live file they started from, so a first shop change in a browser is not
+  treated as a conflict.
+- Tests: `tests/browser/pageedit.test.js` (8 tests). The CSP test now uses its own TV programming
+  instead of the live one.
+
 ## 0.10.2: programmable television, final review fix (same branch, not on main)
 
 ### On Air

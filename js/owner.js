@@ -152,11 +152,15 @@
     files['data/genealogy.json'] = { lineage: ex.lineage };
     if (window.Shop) {
       const shop = window.Shop.exportForPublish();
-      if (shop) { files['data/shop.json'] = shop.json; Object.assign(images, shop.images); after['data/shop.json'] = shop.done; }
+      if (shop) { files['data/shop.json'] = shop.json; Object.assign(images, shop.images); after['data/shop.json'] = shop.done; if (shop.base) bases['data/shop.json'] = shop.base; }
     }
     if (window.Tube) {
       const tv = window.Tube.exportForPublish();
       if (tv) { files['data/tv.json'] = tv.json; after['data/tv.json'] = tv.done; if (tv.base) bases['data/tv.json'] = tv.base; }
+    }
+    if (window.PageEdit) {
+      // Photography, links, forum and the hidden transmission: drafts from their section editors (js/pageedit.js).
+      for (const x of window.PageEdit.exportForPublish()) { files[x.path] = x.json; after[x.path] = x.done; if (x.base) bases[x.path] = x.base; }
     }
     if (window.Secret) {
       const wall = window.Secret.exportForPublish();
@@ -260,6 +264,38 @@
     return out;
   }
 
+  /* ---------- checks before committing ----------
+     Every file is checked as it will be committed (after the three-way merge, with the owner's choices): against
+     its schema in schemas/, against the section editor's rules where it has one (a forum post must point at a
+     board that exists, ids are unique), and for duplicate ids in its lists. A file that fails is not published. */
+  const schemaCache = {};
+  async function schemaFor(path) {
+    const m = /^data\/([a-z]+)\.json$/.exec(path);
+    if (!m) return null;
+    if (!schemaCache[path]) schemaCache[path] = fetch(`schemas/${m[1]}.schema.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+    try { return await schemaCache[path]; } catch (e) { delete schemaCache[path]; throw e; }
+  }
+  /** Readable problems with this file as it would be committed; empty when it can go out. */
+  async function problemsOf(path, obj) {
+    let schema;
+    try { schema = await schemaFor(path); } catch (e) { return [`Its schema could not be loaded (${e.message}), so it cannot be checked. Try again.`]; }
+    if (!schema) return ['This file has no schema, so it cannot be published from here.'];
+    const out = window.SchemaCheck.validate(schema, obj).map(m => m.replace(/^\$\.?/, '').replace(/^: /, '').replace(/^([^:]*)\[(\d+)\]/, (x, k, i) => `${k} #${+i + 1}`));
+    for (const [k, v] of Object.entries(obj && typeof obj === 'object' ? obj : {})) {
+      if (!Array.isArray(v)) continue;
+      const seen = new Set();
+      for (const x of v) if (x && typeof x === 'object' && typeof x.id === 'string') { if (seen.has(x.id)) out.push(`${k}: two items use the id "${x.id}"`); seen.add(x.id); }
+    }
+    if (window.PageEdit && window.PageEdit.covers(path)) out.push(...(window.PageEdit.check(path, obj) || []));
+    return [...new Set(out)];
+  }
+  const listProblems = list => `${list.slice(0, 6).map(esc).join('; ')}${list.length > 6 ? `; and ${list.length - 6} more` : ''}`;
+  function fixHint(path) {
+    if (window.PageEdit && window.PageEdit.covers(path)) return `Fix it in the ${esc(window.PageEdit.titleOf(path))} editor, then press Publish again.`;
+    if (path === 'data/shop.json') return 'Fix it with the Bazaar\'s owner tools, then press Publish again.';
+    return 'Fix it where it is edited, then press Publish again.';
+  }
+
   /* ---------- commit ---------- */
   /** One commit for all files, so the site redeploys once. Refuses to overwrite anything that changed on GitHub since `base`. */
   async function commit(files, message, images, base) {
@@ -304,6 +340,8 @@
     return side === 'live' ? (review.texts[f.path] || '(not on the live site yet)') : text(chosen(f));
   }
   const chosen = f => (f.overwrite ? f.over : f.keep);
+  const badOf = f => (f.overwrite ? f.problems.over : f.problems.keep);
+  const canPublish = f => (!f.remoteObj || !same(f.remoteObj, chosen(f))) && !badOf(f).length;
   const KIND = { add: ['New on the site', 'pr-add'], change: ['Changed', 'pr-change'], remove: ['Taken off the site', 'pr-remove'] };
   const WHY = { private: 'marked private', draft: 'marked draft', deleted: 'deleted in this browser' };
   const when = s => (s ? esc(String(s).replace('T', ' ').slice(0, 16)) : 'an unknown time');
@@ -329,7 +367,9 @@
     if (files.length) {
       parts.push(`<h3>Other pages (${files.length})</h3><ul class="pr-list">${files.map((f, i) => {
         const items = itemDiff(f.remoteObj, chosen(f));
-        return `<li${f.conflicts.length ? ' class="pr-conflict"' : ''}><label class="pr-pick"><input type="checkbox" data-pr-file="${i}"${f.on ? ' checked' : ''}${f.publishable ? '' : ' disabled'}> <strong>${esc(f.path.replace('data/', ''))}</strong></label>
+        const bad = badOf(f);
+        return `<li class="${f.conflicts.length ? 'pr-conflict' : ''}${bad.length ? ' pr-invalid' : ''}"><label class="pr-pick"><input type="checkbox" data-pr-file="${i}"${f.on ? ' checked' : ''}${f.publishable ? '' : ' disabled'}> <strong>${esc(f.path.replace('data/', ''))}</strong></label>
+        ${bad.length ? `<div class="pr-bad" role="alert">⛔ Cannot be published as it stands: ${listProblems(bad)}.${f.conflicts.length || f.stale.length ? ' The live site changed too, and the merged file does not hold together.' : ''} ${fixHint(f.path)}</div>` : ''}
         ${f.conflicts.length ? `<p class="pr-warn" role="note">⚠ ${f.hasBase ? 'Changed both here and on the live site since this browser last published it' : 'This browser has no record of the live version it started from, so it cannot tell which side is newer'}: ${f.conflicts.map(esc).join('; ')}. The live version of ${f.conflicts.length === 1 ? 'this item' : 'these items'} is kept.</p>
           <label class="pr-pick pr-over"><input type="checkbox" data-pr-over="${i}"${f.overwrite ? ' checked' : ''}> Replace the live version of ${f.conflicts.length === 1 ? 'it' : `all ${f.conflicts.length}`} with this browser's</label>` : ''}
         ${f.stale.length ? `<p class="muted">Newer on the live site, kept as it is there: ${f.stale.map(esc).join('; ')}.</p>` : ''}
@@ -367,12 +407,14 @@
         const cur = parseOrNull(texts[path]);
         if (cur && cur.about && obj.about) obj.about = cur.about;
         if (cur && same(cur, obj)) { setBase(path, texts[path]); continue; }   // already matches: remember it as this browser's base
-        // A draft that keeps its own record of the live version it came from (TV programming) is the authority for it:
+        // A draft that keeps its own record of the live version it came from (TV, shop, section editors) is the authority for it:
         // an older record kept here must not override it. Other files use the record kept here.
         const base = other.bases[path] || parseOrNull(known[path]) || null;
         const t = cur ? threeWay(base, cur, obj) : { keep: obj, over: obj, conflicts: [], stale: [] };   // not on the live site yet: nothing to lose
         const f = { path, keep: t.keep, over: t.over, conflicts: t.conflicts, stale: t.stale, hasBase: !!base, base, local: obj, remoteObj: cur, overwrite: false };
-        f.publishable = !cur || !same(cur, t.keep);
+        const pk = await problemsOf(path, t.keep);
+        f.problems = { keep: pk, over: t.conflicts.length ? await problemsOf(path, t.over) : pk };
+        f.publishable = canPublish(f);
         f.on = f.publishable;
         files.push(f);
       }
@@ -395,6 +437,16 @@
     const images = files['data/shop.json'] ? r.images : {};
     const names = Object.keys(files);
     if (!names.length) return;
+    // The last check, on exactly what would be committed: nothing goes out if any file fails it.
+    busy(true); status('Checking the files…');
+    const failed = [];
+    for (const n of names) { const p = await problemsOf(n, JSON.parse(files[n])); if (p.length) failed.push(`${n.replace('data/', '')}: ${p.slice(0, 3).join('; ')}`); }
+    busy(false);
+    if (failed.length) {
+      review = null; $('#publishReview').close();
+      status(`Nothing was published: ${failed.join(' | ')}. Your changes are still in this browser; fix them, then press Publish again.`, false);
+      return;
+    }
     const replacing = pickedJournal.filter(c => c.conflict).length + r.files.filter(f => f.on && f.overwrite).reduce((n, f) => n + f.conflicts.length, 0);
     if (replacing && !confirm(`${replacing} of the ticked items ${replacing === 1 ? 'is' : 'are'} newer on the live site than the copy in this browser. Publishing replaces or removes ${replacing === 1 ? 'it' : 'them'} using this browser's version. Continue?`)) return;
     const nImg = Object.keys(images).length;
@@ -411,16 +463,20 @@
       r.files.filter(f => f.on).forEach(f => { nextBase[f.path] = rebase(f.base, chosen(f), f.local); setBase(f.path, text(nextBase[f.path])); });
       // A file whose conflicts were left on the live version keeps this browser's draft, so nothing of it is lost.
       // A module that reconciles its own draft gets what was actually committed and the new record, whatever was kept.
+      // A module reports what it could not keep (browser storage full) by returning it; that stays in the status line.
+      const warnings = [];
       names.forEach(n => {
         const f = r.files.find(x => x.path === n), after = r.after[n];
         if (!after) return;
-        if (after.reconciles) after({ committed: JSON.parse(files[n]), base: nextBase[n] || null });
-        else if (!(f && f.conflicts.length && !f.overwrite)) after();
+        let w;
+        if (after.reconciles) w = after({ committed: JSON.parse(files[n]), base: nextBase[n] || null });
+        else if (!(f && f.conflicts.length && !f.overwrite)) w = after();
+        if (typeof w === 'string' && w) warnings.push(w);
       });
       review = null;
       $('#publishReview').close();
-      status(`Published (${sha.slice(0, 7)}). The live site updates in about a minute.`);
-      ctx.toast('Published. Live in about a minute.');
+      status(`Published (${sha.slice(0, 7)}). The live site updates in about a minute.${warnings.length ? ` But: ${warnings.join(' ')}` : ''}`, warnings.length ? false : undefined);
+      ctx.toast(warnings.length ? 'Published, with a warning: see Import / Export.' : 'Published. Live in about a minute.');
     } catch (e) {
       if (e instanceof Conflict) {
         review = null; $('#publishReview').close();
@@ -439,35 +495,58 @@
     finally { busy(false); }
   }
 
-  /* ---------- page settings editor ---------- */
-  let loaded = null;   // { path, sha, text } of the file in the editor, for the conflict check
+  /* ---------- advanced editor: a section file as raw JSON ----------
+     For what the section forms do not cover. It never commits by itself: a checked edit becomes that section's
+     draft, starting from the version it loaded (the draft, if there is one, else the live file), and goes out
+     through the review above, with the same conflict protection and the same checks before committing. */
+  const RAW_FILES = ['data/photo.json', 'data/links.json', 'data/secret.json', 'data/forum.json'];
+  const rawAllowed = path => RAW_FILES.includes(path) && !!(window.PageEdit && window.PageEdit.covers(path));
+  let loaded = null;   // { path, base, draft } of the file in the editor
   async function loadSetting() {
     const path = $('#ownerFile').value;
+    if (!rawAllowed(path)) { loaded = null; status('That file cannot be edited here.', false); return; }
     busy(true);
     try {
-      const sha = await headSha();
-      const t = await remoteText(path, sha);
-      loaded = { path, sha, text: t };
-      $('#ownerJson').value = t || '{\n}\n';
-      status(`Loaded ${path.replace('data/', '')} from the live site.`);
+      const d = window.PageEdit.draftOf(path), snap = window.PageEdit.recordOf(path);
+      if (d) {
+        loaded = { path, base: d.base, draft: true, snap };
+        $('#ownerJson').value = text(d.data);
+        status(`Loaded your unpublished draft of ${path.replace('data/', '')} (it is not on the live site yet).`);
+      } else {
+        const t = await remoteText(path, await headSha());
+        loaded = { path, base: parseOrNull(t), draft: false, snap };
+        $('#ownerJson').value = t || '{\n}\n';
+        status(`Loaded ${path.replace('data/', '')} from the live site.`);
+      }
     } catch (e) { status(`Could not load: ${e.message}.`, false); }
     finally { busy(false); }
   }
   async function saveSetting() {
     const path = $('#ownerFile').value;
-    if (!loaded || loaded.path !== path) { status('Press Load first, so your edit starts from the live version.', false); return; }
+    if (!rawAllowed(path)) { status('That file cannot be edited here.', false); return; }
+    if (!loaded || loaded.path !== path) { status('Press Load first, so your edit starts from the current version.', false); return; }
     let obj;
-    try { obj = JSON.parse($('#ownerJson').value); } catch (e) { status(`That isn't valid JSON: ${e.message}`, false); return; }
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) { status('The file must be one JSON object, like { … }.', false); return; }
-    if (!confirm(`Publish ${path.replace('data/', '')} to the live site? Everything in it is public.`)) return;
-    busy(true); status('Publishing…');
+    try { obj = JSON.parse($('#ownerJson').value); } catch (e) { status(`Not saved: that isn't valid JSON (${e.message}).`, false); return; }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) { status('Not saved: the file must be one JSON object, like { … }.', false); return; }
+    busy(true); status('Checking…');
+    let problems;
     try {
-      const sha = await commit({ [path]: text(obj) }, `Owner update: ${path.replace('data/', '')}`, {}, { sha: loaded.sha, texts: { [path]: loaded.text } });
-      loaded = { path, sha, text: text(obj) };
-      status(`Published (${sha.slice(0, 7)}). Live in about a minute.`);
-    } catch (e) {
-      status(e instanceof Conflict ? `Nothing was published: ${e.message}. Press Load to get the newer version, then make your edit again.` : `Could not publish: ${e.message}.`, false);
+      problems = await problemsOf(path, obj);
+      // No new top-level settings: only keys the schema describes, or that the file already had.
+      const schema = await schemaFor(path).catch(() => null), known = new Set([...Object.keys((schema && schema.properties) || {}), ...Object.keys(loaded.base || {})]);
+      for (const k of Object.keys(obj)) if (!known.has(k)) problems.push(`unexpected property "${k}" (this file has no such setting)`);
     } finally { busy(false); }
+    if (problems.length) { status(`Not saved: ${problems.slice(0, 6).join('; ')}${problems.length > 6 ? `; and ${problems.length - 6} more` : ''}.`, false); return; }
+    // The draft must still be exactly the one loaded (or last saved) here: edited, discarded, reverted or published in
+    // another tab or in the section's form since then, it holds work this box has not seen, replaced only by choice.
+    if (window.PageEdit.recordOf(path) !== loaded.snap
+      && !confirm(`The ${window.PageEdit.titleOf(path)} draft has changed since you loaded it here (edited, discarded, reverted or published, in another tab or in the section's form), so it holds newer work than this box. Replace that newer work with your JSON?\n\nCancel keeps both: the newer draft stays, and your JSON stays in the box.`)) {
+      status(`Not saved: the ${window.PageEdit.titleOf(path)} draft changed since you loaded it. Your JSON is still in the box. Copy it if you need it, then press Load to see the newer draft; or save again and choose to replace it.`, false);
+      return;
+    }
+    if (!window.PageEdit.adopt(path, obj, loaded.base)) { status('Not saved: browser storage is full. Your JSON is still in the box.', false); return; }
+    loaded = { ...loaded, draft: true, snap: window.PageEdit.recordOf(path) };
+    status(`Saved as a draft of ${window.PageEdit.titleOf(path)}. Nothing is published yet: press ⇪ Publish to review it and send it.`);
   }
 
   function refresh() {
@@ -513,7 +592,7 @@
       if (t.dataset.prOver != null) {
         const f = review.files[+t.dataset.prOver];
         f.overwrite = t.checked;
-        f.publishable = !f.remoteObj || !same(f.remoteObj, chosen(f));
+        f.publishable = canPublish(f);
         f.on = f.publishable;
         renderReview();
         return;

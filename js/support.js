@@ -34,17 +34,38 @@
     return m ? `https://cash.app/$${m[1]}` : '';
   }
 
-  async function load() {
-    if (location.protocol === 'file:') { loaded = true; return; }
-    try {
-      {
-        const d = await window.SiteData.fetchJson('data/links.json');
-        links = { substack: substackUrl(d.substack), kofi: kofiName(d.kofi) ? d.kofi.trim().replace(/\/$/, '') : '', kofiGoal: kofiGoal(d.kofiGoal), cashapp: cashApp(d.cashapp) };
-      }
-    } catch (e) { console.warn('Could not load data/links.json', e); }
-    loaded = true;
+  let live = null, draft = null;   // the published links, and the owner's draft shown as a preview (js/pageedit.js)
+  const httpsUrl = v => { try { const u = new URL(String(v || '').trim()); return u.protocol === 'https:' && !u.username && !u.password ? u.href : ''; } catch (e) { return ''; } };
+  const SOCIALS = { github: ['social-gh', 'GitHub'], substackPage: ['social-ss', 'Substack'], tumblr: ['social-tb', 'Tumblr'], youtube: ['social-yt', 'YouTube'] };
+  /** The social icons (in the room and on this page) follow links.json; a missing or malformed link keeps the built-in one. */
+  function socials(d) {
+    for (const [key, [cls, service]] of Object.entries(SOCIALS)) {
+      const url = httpsUrl(d[key]);
+      document.querySelectorAll(`a.${cls}`).forEach(a => {
+        if (!a.dataset.builtin) a.dataset.builtin = a.href;
+        const to = url || a.dataset.builtin;
+        a.href = to;
+        const handle = (new URL(to).pathname.split('/').filter(Boolean).pop() || '').slice(0, 60);
+        a.setAttribute('aria-label', handle && service !== 'Substack' ? `${service}: ${handle}` : service);
+      });
+    }
+  }
+  function use(d) {
+    links = { substack: substackUrl(d.substack), kofi: kofiName(d.kofi) ? d.kofi.trim().replace(/\/$/, '') : '', kofiGoal: kofiGoal(d.kofiGoal), cashapp: cashApp(d.cashapp) };
+    socials(d);
+  }
+  function apply() {
+    if (draft || live) use(draft || live);
     if ($('#view-support').classList.contains('active')) render();
   }
+  async function load() {
+    if (location.protocol === 'file:') { loaded = true; return; }
+    try { live = await window.SiteData.fetchJson('data/links.json'); } catch (e) { console.warn('Could not load data/links.json', e); }
+    loaded = true;
+    apply();
+  }
+  /** Owner mode: show a draft (or null for the live version). */
+  function preview(d) { draft = d && typeof d === 'object' ? d : null; apply(); }
 
   function frame(box, src, title, height) {
     if (box.dataset.src === src) return;   // keep an already-loaded embed
@@ -95,5 +116,5 @@
     return load();
   }
 
-  window.Support = { init, render, setTab };
+  window.Support = { init, render, setTab, preview };
 })();
