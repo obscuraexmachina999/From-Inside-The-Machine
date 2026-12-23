@@ -138,7 +138,8 @@ it is valid, and the section shows it as a preview, with a switch to see the liv
 ⇪ Publish to review and send it. If the browser's storage is full, the editor says the change was
 not saved and keeps what you typed. For anything the forms don't cover there is an advanced raw
 JSON editor in the Owner mode panel: it checks the file and saves it as a draft, which goes out
-through the same review. Every file is checked against its schema and rules after merging and
+through the same review. Neither editor replaces a draft that changed elsewhere (another tab, the
+other editor, a publish) without asking; what you typed is kept. Every file is checked against its schema and rules after merging and
 again just before the commit; a file that fails is not published.
 
 Fonts are in `fonts/` (open licensed, see `fonts/README.md`).

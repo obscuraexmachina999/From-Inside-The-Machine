@@ -131,6 +131,13 @@ keys) and saves it as that section's draft, starting from the version you loaded
 other change. Only Photography, the links, the hidden transmission and the forum can be chosen;
 the shop has its own tools, and the journal, code and configuration cannot be edited here.
 
+Neither editor replaces newer unpublished work without asking. Each records the exact stored
+draft when it loads it and after its own saves, and compares before writing. If the draft was
+edited, discarded, reverted or published since (in another tab, in the other editor, or by a
+publish), the advanced editor asks before replacing it and, if you decline, keeps your JSON in
+the box; a section form keeps what you typed and offers **Use the newer draft** or **Replace it
+with this form**. Discard says so too before throwing newer work away.
+
 ## Inspecting everything
 
 Nothing in the review is shortened. Each entry shows its whole text, and **Every field, exactly as

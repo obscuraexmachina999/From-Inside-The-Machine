@@ -3,6 +3,15 @@
 Semantic versioning; see [docs/MAINTENANCE.md](docs/MAINTENANCE.md#versioning). The site stays
 `0.x` until the owner declares it production-ready.
 
+## 0.11.2: owner editors, stale draft protection (same branch, not on main, awaiting review)
+
+### Owner mode
+- OE-04: the advanced JSON editor and the section forms record the exact draft they loaded and
+  compare it before every write. A draft edited, discarded, reverted or published elsewhere since
+  is not replaced without an explicit choice, and what was typed is kept. Forms offer "Use the
+  newer draft" or "Replace it with this form"; Discard warns about newer work.
+- Tests: `tests/browser/oe04.test.js` (4).
+
 ## 0.11.1: owner editors, review fixes (same branch, not on main, awaiting review)
 
 ### Owner mode
