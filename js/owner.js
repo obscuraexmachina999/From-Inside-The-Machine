@@ -507,14 +507,14 @@
     if (!rawAllowed(path)) { loaded = null; status('That file cannot be edited here.', false); return; }
     busy(true);
     try {
-      const d = window.PageEdit.draftOf(path);
+      const d = window.PageEdit.draftOf(path), snap = window.PageEdit.recordOf(path);
       if (d) {
-        loaded = { path, base: d.base, draft: true };
+        loaded = { path, base: d.base, draft: true, snap };
         $('#ownerJson').value = text(d.data);
         status(`Loaded your unpublished draft of ${path.replace('data/', '')} (it is not on the live site yet).`);
       } else {
         const t = await remoteText(path, await headSha());
-        loaded = { path, base: parseOrNull(t), draft: false };
+        loaded = { path, base: parseOrNull(t), draft: false, snap };
         $('#ownerJson').value = t || '{\n}\n';
         status(`Loaded ${path.replace('data/', '')} from the live site.`);
       }
@@ -537,8 +537,15 @@
       for (const k of Object.keys(obj)) if (!known.has(k)) problems.push(`unexpected property "${k}" (this file has no such setting)`);
     } finally { busy(false); }
     if (problems.length) { status(`Not saved: ${problems.slice(0, 6).join('; ')}${problems.length > 6 ? `; and ${problems.length - 6} more` : ''}.`, false); return; }
+    // The draft must still be exactly the one loaded (or last saved) here: edited, discarded, reverted or published in
+    // another tab or in the section's form since then, it holds work this box has not seen, replaced only by choice.
+    if (window.PageEdit.recordOf(path) !== loaded.snap
+      && !confirm(`The ${window.PageEdit.titleOf(path)} draft has changed since you loaded it here (edited, discarded, reverted or published, in another tab or in the section's form), so it holds newer work than this box. Replace that newer work with your JSON?\n\nCancel keeps both: the newer draft stays, and your JSON stays in the box.`)) {
+      status(`Not saved: the ${window.PageEdit.titleOf(path)} draft changed since you loaded it. Your JSON is still in the box. Copy it if you need it, then press Load to see the newer draft; or save again and choose to replace it.`, false);
+      return;
+    }
     if (!window.PageEdit.adopt(path, obj, loaded.base)) { status('Not saved: browser storage is full. Your JSON is still in the box.', false); return; }
-    loaded = { ...loaded, draft: true };
+    loaded = { ...loaded, draft: true, snap: window.PageEdit.recordOf(path) };
     status(`Saved as a draft of ${window.PageEdit.titleOf(path)}. Nothing is published yet: press ⇪ Publish to review it and send it.`);
   }
 

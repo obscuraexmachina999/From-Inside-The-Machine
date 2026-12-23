@@ -177,6 +177,28 @@
   const readAll = () => { try { const d = JSON.parse(localStorage.getItem(K) || '{}'); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch (e) { return {}; } };
   function writeAll(all) { try { localStorage.setItem(K, JSON.stringify(all)); return true; } catch (e) { return false; } }
   function putDraft(path, d) { const all = readAll(); if (d) all[path] = d; else delete all[path]; return writeAll(all); }
+  /** The exact stored draft of a file, as text ("null" for none): what an editor saw when it loaded or last wrote it. */
+  const recordOf = path => JSON.stringify(readAll()[path] || null);
+  const CONFLICT = 'Not saved: this draft was changed elsewhere (another tab, the advanced editor, a discard or a publish) since this form loaded it. What you typed is still here. Choose: use the newer draft, or replace it with this form.';
+  /** Write a form's draft only if the stored draft is still the one the form last saw (`st.snap`), unless `force`
+   *  (the owner chose to replace newer work). Returns true, false (storage full) or 'conflict'. */
+  function writeDraft(path, d, force) {
+    const st = state[path];
+    if (!force && st && recordOf(path) !== st.snap) return 'conflict';
+    if (!putDraft(path, d)) return false;
+    if (st) st.snap = recordOf(path);
+    return true;
+  }
+  /** Show another editor's draft in this form, unless something typed here is not saved yet: then keep it and ask. */
+  function follow(path) {
+    const file = byPath(path), st = state[path];
+    if (!st || !st.live || recordOf(path) === st.snap) return;
+    if (st.dirty) { st.conflict = true; status(path, CONFLICT, false); renderHead(path); return; }
+    const d = readAll()[path];
+    st.work = unpack(file.fields, d && d.data ? d.data : st.live);
+    st.snap = recordOf(path); st.conflict = false;
+    render(path); previewFor(path);
+  }
 
   const state = {};   // path → { live, liveFailed, work, showLive, status, ok }
   const owner = () => !!(window.Owner && window.Owner.isOn());
@@ -190,15 +212,18 @@
   }
 
   /** The form changed: check it, and save it as the draft if it is valid. */
-  function commitWork(path) {
+  function commitWork(path, force) {
     const file = byPath(path), st = state[path];
     const errs = errorsOf(file, st.work);
     showErrors(path, errs);
-    if (Object.keys(errs).length) { status(path, `Not saved yet: fix the ${Object.keys(errs).length === 1 ? 'highlighted field' : `${Object.keys(errs).length} highlighted fields`}. The last saved draft is unchanged.`, false); return false; }
+    if (Object.keys(errs).length) { st.dirty = true; status(path, st.conflict ? CONFLICT :  `Not saved yet: fix the ${Object.keys(errs).length === 1 ? 'highlighted field' : `${Object.keys(errs).length} highlighted fields`}. The last saved draft is unchanged.`, false); return false; }
     const data = pack(file.fields, st.work);
     const old = readAll()[path];
     const next = same(data, st.live) ? null : { data, base: old && old.base !== undefined ? old.base : clone(st.live), editedAt: new Date().toISOString() };
-    if (!putDraft(path, next)) { status(path, 'NOT saved: browser storage is full. What you typed is still in the form. Free up space or download a JSON backup, then change any field to save again.', false); return false; }
+    const w = writeDraft(path, next, force);
+    if (w === 'conflict') { st.dirty = true; st.conflict = true; status(path, CONFLICT, false); renderHead(path); return false; }
+    if (!w) { st.dirty = true; status(path, 'NOT saved: browser storage is full. What you typed is still in the form. Free up space or download a JSON backup, then change any field to save again.', false); return false; }
+    st.dirty = false; st.conflict = false;
     status(path, next ? 'Saved in this browser as a draft. The section shows it as a preview; press ⇪ Publish to send it to the live site.' : 'Matches the live site: there is no draft.', true);
     renderHead(path); previewFor(path);
     return true;
@@ -251,7 +276,9 @@
     if (!head) return;
     head.innerHTML = `${d ? `<p class="tube-preview" role="note">${byPath(path).view ? (st.showLive ? 'Showing the live version in this section. Your draft is kept.' : 'PREVIEW: this section shows your draft, not published') : 'Draft saved in this browser, not published'}</p>` : ''}
       <div class="row">${d ? `${byPath(path).view ? `<button class="btn small" type="button" data-pe="toggle-live" aria-pressed="${st.showLive}">${st.showLive ? 'Show my draft in the section' : 'Show the live version in the section'}</button>` : ''}
-        <button class="btn small" type="button" data-pe="discard">Discard draft</button>` : ''}</div>`;
+        <button class="btn small" type="button" data-pe="discard">Discard draft</button>` : ''}</div>
+      ${st.conflict ? `<div class="row pe-conflict" role="group" aria-label="The draft changed elsewhere"><button class="btn small" type="button" data-pe="take-newer">Use the newer draft (drop what is typed here)</button>
+        <button class="btn small" type="button" data-pe="keep-mine">Replace it with this form</button></div>` : ''}`;
   }
   function render(path) {
     const b = box(path), file = byPath(path), st = state[path];
@@ -330,12 +357,24 @@
       case 'add-pair': list.push({ k: '', v: '' }); break;
       case 'remove-pair': list.splice(i, 1); break;
       case 'toggle-live': st.showLive = !st.showLive; renderHead(path); previewFor(path); return;
-      case 'discard':
-        if (!confirm('Throw away the draft for this section? The live version stays as it is.')) return;
-        if (!putDraft(path, null)) { status(path, 'Could not change browser storage, so the draft is still there.', false); return; }
+      case 'discard': {
+        const newer = recordOf(path) !== st.snap;
+        if (!confirm(newer ? 'This draft was changed elsewhere since this form loaded it, so it holds newer work than you see here. Throw that away too? The live version stays as it is.' : 'Throw away the draft for this section? The live version stays as it is.')) return;
+        if (!writeDraft(path, null, true)) { status(path, 'Could not change browser storage, so the draft is still there.', false); return; }
+        st.dirty = false; st.conflict = false;
         st.work = unpack(file.fields, st.live); st.showLive = false; render(path); previewFor(path);
         status(path, 'Draft discarded. The form shows the live version.', true);
         return;
+      }
+      case 'take-newer': {
+        const d = readAll()[path];
+        st.dirty = false; st.conflict = false;
+        st.work = unpack(file.fields, d && d.data ? d.data : st.live); st.snap = recordOf(path);
+        render(path); previewFor(path);
+        status(path, d ? 'The form shows the newer draft. What was typed here was dropped.' : 'There is no draft any more: the form shows the live version.', true);
+        return;
+      }
+      case 'keep-mine': commitWork(path, true); return;
       default: return;
     }
     render(path);
@@ -354,6 +393,7 @@
     if (d && (same(d.data, st.live) || (d.publishedAt && Date.now() - Date.parse(d.publishedAt) > SETTLE))) { delete all[file.path]; writeAll(all); }
     const kept = readAll()[file.path];
     st.work = unpack(file.fields, kept ? kept.data : st.live);
+    st.snap = recordOf(file.path); st.dirty = false; st.conflict = false;
     render(file.path); previewFor(file.path);
   }
 
@@ -396,7 +436,8 @@
     if (!file) return false;
     const next = same(obj, base) ? null : { data: clone(obj), base: clone(base), editedAt: new Date().toISOString() };
     if (!putDraft(path, next)) return false;
-    if (st && st.live) { st.work = unpack(file.fields, next ? next.data : st.live); render(path); previewFor(path); }
+    // The section's form follows, unless something typed there is not saved: it keeps that and asks (see follow()).
+    if (st && st.live) follow(path);
     return true;
   }
   const covers = path => !!byPath(path);
@@ -453,7 +494,8 @@
             : { data, base: next && typeof next === 'object' ? clone(next) : clone(live), editedAt: now.editedAt };
         }
         const saved = putDraft(f.path, after);
-        if (st) { st.work = unpack(f.fields, after ? after.data : live); render(f.path); previewFor(f.path); }
+        if (st && saved) follow(f.path);   // what is typed in this tab's form and not saved yet is kept
+        else if (st) { st.work = unpack(f.fields, after ? after.data : live); render(f.path); previewFor(f.path); }
         return saved ? '' : `This browser could not update its ${f.title} draft (storage is full): what is left of it is in the form in this tab only. Free up space, then change any field to save it.`;
       };
       done.reconciles = true;
@@ -465,7 +507,7 @@
     ctx = context || null;
     // Editors go at the end of their section; the hidden transmission's goes in the owner panel (its room is hidden).
     for (const f of FILES) {
-      state[f.path] = { live: null, liveFailed: false, work: null, showLive: false, status: '', ok: null };
+      state[f.path] = { live: null, liveFailed: false, work: null, showLive: false, status: '', ok: null, snap: 'null', dirty: false, conflict: false };
       const el = document.createElement('section');
       el.className = 'panel owner-only page-edit';
       el.dataset.peFile = f.path;
@@ -479,9 +521,9 @@
     if (!owner()) return Promise.resolve();
     window.addEventListener('storage', ev => {
       if (ev.key !== K) return;
-      for (const f of FILES) { const st = state[f.path]; if (!st.live) continue; const d = readAll()[f.path]; st.work = unpack(f.fields, d ? d.data : st.live); render(f.path); previewFor(f.path); }
+      for (const f of FILES) follow(f.path);
     });
     return Promise.all(FILES.map(loadLive));
   }
-  window.PageEdit = { init, exportForPublish, check, adopt, covers, titleOf, draftOf, reconcile, _test: { reconcile, FILES } };
+  window.PageEdit = { init, exportForPublish, check, adopt, covers, titleOf, draftOf, recordOf, reconcile, _test: { reconcile, FILES } };
 })();
