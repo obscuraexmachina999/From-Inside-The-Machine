@@ -357,6 +357,53 @@
     render(file.path); previewFor(file.path);
   }
 
+  /* ---------- checks for owner.js (the review, the advanced editor) ---------- */
+  /** "Pinned posts › Hello lobby › Board" for the dot path "posts.14.board". */
+  function labelOf(fields, w, p) {
+    const out = [];
+    let fs = fields, o = w;
+    const ks = p.split('.');
+    for (let i = 0; i < ks.length; i++) {
+      const f = (fs || []).find(x => x.key === ks[i]);
+      if (!f) { out.push(ks[i]); break; }
+      if (f.label) out.push(f.label);
+      if (f.type === 'list' && i + 1 < ks.length) {
+        const item = o && o[f.key] && o[f.key][+ks[i + 1]];
+        out.push(item ? `"${f.title ? f.title(item) : ks[i + 1]}"` : `#${+ks[i + 1] + 1}`);
+        fs = f.fields; o = item; i++;
+      } else if (f.type === 'group') { fs = f.fields; o = o && o[f.key]; }
+      else break;
+    }
+    return out.join(' › ');
+  }
+  /** The editor's field and file rules applied to a whole file (a merged one, or one typed as JSON): a list of
+   *  readable problems, empty when it passes. Paths these editors do not cover give null. */
+  function check(path, obj) {
+    const file = byPath(path);
+    if (!file) return null;
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return ['The file must be one JSON object'];
+    const w = unpack(file.fields, obj);
+    const errs = errorsOf(file, w);
+    return Object.entries(errs).map(([p, m]) => {
+      const v = getAt(w, p);
+      return `${labelOf(file.fields, w, p)}: ${m}${typeof v === 'string' && v && m === 'That board does not exist' ? ` ("${v}")` : ''}`;
+    });
+  }
+  /** The advanced editor saves a whole file as this section's draft, starting from `base` (the live version it
+   *  loaded). The caller has already checked it. Returns false if browser storage is full. */
+  function adopt(path, obj, base) {
+    const file = byPath(path), st = state[path];
+    if (!file) return false;
+    const next = same(obj, base) ? null : { data: clone(obj), base: clone(base), editedAt: new Date().toISOString() };
+    if (!putDraft(path, next)) return false;
+    if (st && st.live) { st.work = unpack(file.fields, next ? next.data : st.live); render(path); previewFor(path); }
+    return true;
+  }
+  const covers = path => !!byPath(path);
+  /** The unpublished draft of a section file ({ data, base }), or null. */
+  const draftOf = path => { const d = byPath(path) && readAll()[path]; return d && d.data && !d.publishedAt ? { data: clone(d.data), base: clone(d.base) } : null; };
+  const titleOf = path => (byPath(path) ? byPath(path).title : path);
+
   /* ---------- publishing ---------- */
   /** Merge the draft with what was committed, key by key (and item by item in lists of things with ids). A value
    *  changed since it was submitted for review is kept as it is now; one that went live, or that this browser never
@@ -405,8 +452,9 @@
           after = same(data, live) ? { data: clone(live), base: clone(live), editedAt: now.editedAt, publishedAt: new Date().toISOString() }
             : { data, base: next && typeof next === 'object' ? clone(next) : clone(live), editedAt: now.editedAt };
         }
-        if (!putDraft(f.path, after) && ctx) ctx.toast(`Published, but this browser could not update its ${f.title} draft (storage is full).`);
+        const saved = putDraft(f.path, after);
         if (st) { st.work = unpack(f.fields, after ? after.data : live); render(f.path); previewFor(f.path); }
+        return saved ? '' : `This browser could not update its ${f.title} draft (storage is full): what is left of it is in the form in this tab only. Free up space, then change any field to save it.`;
       };
       done.reconciles = true;
       return { path: f.path, json: submitted, base: startedFrom && typeof startedFrom === 'object' ? startedFrom : null, done };
@@ -435,5 +483,5 @@
     });
     return Promise.all(FILES.map(loadLive));
   }
-  window.PageEdit = { init, exportForPublish, _test: { reconcile, FILES } };
+  window.PageEdit = { init, exportForPublish, check, adopt, covers, titleOf, draftOf, reconcile, _test: { reconcile, FILES } };
 })();

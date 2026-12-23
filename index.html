@@ -422,17 +422,16 @@
         </details>
         <details class="owner-details">
           <summary>Advanced: edit a page file as raw JSON</summary>
-          <p class="muted">Photography, the links, the forum and the hidden transmission have their own editors (in their sections, and above). This publishes straight away, without the review: use it only for what those editors do not cover.</p>
+          <p class="muted">Photography, the links, the forum and the hidden transmission have their own editors (in their sections, and above); use this only for what they do not cover. Load the file, edit it, then save it as a draft: it is checked against the file's schema and rules, and goes out only through ⇪ Publish, with the usual review. The shop is edited with its own tools.</p>
           <div class="row owner-row">
             <select id="ownerFile" aria-label="Settings file">
               <option value="data/photo.json">Photography (gear, stats, cookbook link)</option>
               <option value="data/links.json">Links (Substack, Ko-fi, Cash App, socials, YouTube featured videos)</option>
               <option value="data/secret.json">Thank-you transmission (hidden message)</option>
               <option value="data/forum.json">Forum (boards, announcements, policies, events)</option>
-              <option value="data/shop.json">Bazaar settings (contact, PayPal)</option>
             </select>
             <button class="btn" type="button" id="ownerLoad">Load</button>
-            <button class="btn primary" type="button" id="ownerSaveFile">Publish this file</button>
+            <button class="btn primary" type="button" id="ownerSaveFile">Check and save as a draft</button>
           </div>
           <textarea id="ownerJson" rows="14" spellcheck="false" aria-label="Settings JSON"></textarea>
         </details>
@@ -877,6 +876,7 @@
   <script src="js/fieldlog.js"></script>
   <script src="js/support.js"></script>
   <script src="js/photo.js"></script>
+  <script src="js/schemacheck.js"></script>
   <script src="js/owner.js"></script>
   <script src="js/shop.js"></script>
   <script src="js/forum.js"></script>
