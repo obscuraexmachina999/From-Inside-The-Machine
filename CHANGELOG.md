@@ -3,6 +3,23 @@
 Semantic versioning; see [docs/MAINTENANCE.md](docs/MAINTENANCE.md#versioning). The site stays
 `0.x` until the owner declares it production-ready.
 
+## 0.11.1: owner editors, review fixes (same branch, not on main, awaiting review)
+
+### Owner mode
+- OE-01: the advanced (raw JSON) editor no longer publishes straight away. It checks the file
+  (schema, rules, duplicate ids, no new top-level keys) and saves it as that section's draft,
+  which goes out through the review with the usual merge and conflict protection. It opens only
+  the photo, links, secret and forum files.
+- OE-02: the shop reconciles its draft with what was actually committed, keeping edits,
+  deletions and reverts made in another tab during the review and conflicts left on the live
+  version. Published photos are not uploaded twice. Storage failures after publishing stay in
+  the status line (also for the section editors).
+- OE-03: every file is checked against its schema and rules after the three-way merge, in the
+  review and again just before the commit; a file that fails (such as a forum post on a board
+  removed elsewhere) is not published.
+- `js/schemacheck.js`: the schema checker, now shared by the site and the tests.
+- Tests: `tests/browser/oe-review.test.js` (9).
+
 ## 0.11.0: owner editors for every section (branch `claude/owner-editors`, not on main, awaiting review)
 
 ### Owner mode

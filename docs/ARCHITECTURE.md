@@ -27,6 +27,7 @@ Loaded in this order at the end of `index.html`. Each file is an IIFE that publi
 | `js/photo.js`, `js/support.js` | | Photography, Support sections |
 | `js/tube.js` | `Tube` | On Air television: channels, weekly rotation, video link checks, the owner's programming editor, draft and private archive |
 | `js/shop.js` | `Shop` | The Bazaar storefront; owner product editor and shop settings |
+| `js/schemacheck.js` | `SchemaCheck` | JSON Schema checker for the files in `schemas/`, used by owner mode before committing and by the tests |
 | `js/pageedit.js` | `PageEdit` | Owner editors for Photography, Support and social links, the Forum and the hidden transmission: forms built from field lists that mirror the schemas, drafts, previews and reconciliation after publishing |
 | `js/forum.js` | | Forum boards and pinned posts (read-only) |
 | `js/secret.js` | | Hidden terminal game and the conspiracy wall |

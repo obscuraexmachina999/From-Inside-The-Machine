@@ -58,6 +58,9 @@ page. Expect a reply within 7 days. Only the latest version on the `main` branch
     slug ids, known boards. Section modules still normalise what they load, so a hand-edited file
     is held to the same rules. The social icons take only https links from `links.json`, and keep
     the built-in ones otherwise.
+  - Owner mode checks every file against its schema and the editors' rules after merging and again
+    just before committing, and publishes nothing if one fails. The advanced JSON editor can only
+    open the four section files, never commits by itself, and refuses new top-level keys.
   - TV programs accept only YouTube video links (`https` on youtube.com, m.youtube.com, youtu.be or
     youtube-nocookie.com, no credentials or odd ports, an 11-character id). The id is extracted
     and the player URL is rebuilt from it on `youtube-nocookie.com`; the original link is never

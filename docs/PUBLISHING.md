@@ -106,6 +106,30 @@ browser's unpublished work, including anything changed in another tab while the 
 open. A fully published draft stays as a preview for a few minutes while the live site catches
 up, then goes. Shop drafts now record the live `shop.json` they started from too, so adding an
 item or changing the shop settings in a fresh browser is an ordinary change, not a conflict.
+The shop reconciles its draft with the commit the same way, and maps the photos it just
+uploaded to their published paths, so a photo is never uploaded twice.
+
+## Checks before committing
+
+Every file is checked as it would be committed, after the three-way merge and with the owner's
+choices: against its schema in `schemas/` (with `js/schemacheck.js`, the same checker the tests
+use), for duplicate ids in its lists, and against the section editor's rules where there is one
+(a forum post must point at a board that exists). A file that fails is shown in the review with
+what is wrong, where, and where to fix it, and cannot be ticked. This catches merges that do not
+hold together, such as a new post on a board that was removed on the live site at the same time.
+The check runs again on the exact files just before the commit; if any fails, nothing is
+published. If a module cannot update its draft after publishing (storage full), the status line
+says so and stays.
+
+## Advanced editor (raw JSON)
+
+For what the section forms do not cover, in the Owner mode panel. It never commits by itself.
+**Load** shows your unpublished draft of the file if there is one, otherwise the live file.
+**Check and save as a draft** checks the JSON (schema, rules, duplicate ids, no new top-level
+keys) and saves it as that section's draft, starting from the version you loaded. Press
+⇪ Publish to review and send it, with the same merge, conflict protection and checks as any
+other change. Only Photography, the links, the hidden transmission and the forum can be chosen;
+the shop has its own tools, and the journal, code and configuration cannot be edited here.
 
 ## Inspecting everything
 

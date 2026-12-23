@@ -136,8 +136,10 @@ of the right kind: a Ko-fi page, a Cash App link, a YouTube video; ids must be u
 must point at a board that exists). A change is saved as a **draft** in this browser as soon as
 it is valid, and the section shows it as a preview, with a switch to see the live version. Press
 ⇪ Publish to review and send it. If the browser's storage is full, the editor says the change was
-not saved and keeps what you typed. The old raw JSON editor is still in the Owner mode panel, for
-anything the forms don't cover; it publishes straight away, without the review.
+not saved and keeps what you typed. For anything the forms don't cover there is an advanced raw
+JSON editor in the Owner mode panel: it checks the file and saves it as a draft, which goes out
+through the same review. Every file is checked against its schema and rules after merging and
+again just before the commit; a file that fails is not published.
 
 Fonts are in `fonts/` (open licensed, see `fonts/README.md`).
 
