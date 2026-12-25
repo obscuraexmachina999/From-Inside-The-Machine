@@ -174,6 +174,10 @@
       const a=link('Browse my Flickr archive','https://flickr.com/photos/204411237@N06');
       a.target='_blank';a.rel='noopener noreferrer';box.append(a);
     }
+    if(active==='experiments'){
+      const a=link('Browse my AI-generated work on Instagram','https://www.instagram.com/filius_caliginis_aeternae/');
+      a.target='_blank';a.rel='noopener noreferrer';box.append(a);
+    }
     if(active==='recipes' && /^https:\/\/[^\s]+$/.test(photo.cookbook||'')) {
       const a=link('Open The JPEG Alchemist Cookbook',photo.cookbook);a.target='_blank';a.rel='noopener noreferrer';box.append(a);
     }

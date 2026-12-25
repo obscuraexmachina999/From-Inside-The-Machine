@@ -51,6 +51,12 @@ test('darkroom: safelight reveals an optional local discovery, and mobile conten
   assert.equal(await archive.getAttribute('href'),'https://flickr.com/photos/204411237@N06');
   assert.equal(await archive.getAttribute('target'),'_blank');
   assert.equal(await archive.getAttribute('rel'),'noopener noreferrer');
+  await page.tap('#darkroomClose');await page.tap('#darkroomIndex');
+  await page.getByRole('button',{name:'Experiments',exact:true}).tap();
+  const generated=page.getByRole('link',{name:'Browse my AI-generated work on Instagram'});
+  assert.equal(await generated.getAttribute('href'),'https://www.instagram.com/filius_caliginis_aeternae/');
+  assert.equal(await generated.getAttribute('target'),'_blank');
+  assert.equal(await generated.getAttribute('rel'),'noopener noreferrer');
   await page.tap('#darkroomClose');
   await page.locator('[data-darkroom="light"]').scrollIntoViewIfNeeded();await page.tap('[data-darkroom="light"]');
   await page.locator('[data-darkroom="secret"]').scrollIntoViewIfNeeded();await page.tap('[data-darkroom="secret"]');
