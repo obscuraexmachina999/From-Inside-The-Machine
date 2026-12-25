@@ -1,5 +1,6 @@
-/* Outside the room: the Exit leads to the hallway; each door says where it leads (under construction for now);
- * the hidden fuse box reveals a riddle game and a thank-you note; the Stats page counts this visitor's finds. */
+/* The house: the Exit leads to the hallway; each door says where it leads (under construction for now); the hidden
+ * fuse box reveals a riddle game and a thank-you note; the Stats page counts this visitor's finds; keys, routing, focus
+ * and loading stay with the active room. */
 'use strict';
 const { test, assert, isolate, watchErrors } = require('./harness');
 
@@ -15,10 +16,10 @@ const shown = (page, sel) => page.locator(sel).isVisible();
 
 test('hallway: the exit leads out to the hallway and every way back returns to the room', async ({ browser, base }) => {
   const { ctx, page, errors } = await open(browser, base, { viewport: { width: 1280, height: 800 } });
-  const exit = page.locator('.hotspot[data-action="exit"]');
+  const exit = page.locator('.hotspot[data-house-door="hallway"]');
   assert.strictEqual((await page.textContent('.exit-sign')).trim(), 'EXIT');
   const box = await exit.boundingBox();
-  assert.strictEqual(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('.hotspot').dataset.action, { x: box.x + box.width / 2, y: box.y + box.height / 2 }), 'exit', 'the exit sits under another object');
+  assert.strictEqual(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest(".hotspot").dataset.houseDoor, { x: box.x + box.width / 2, y: box.y + box.height / 2 }), "hallway", 'the exit sits under another object');
   for (const how of ['button', 'escape', 'history']) {
     await exit.click();
     await page.waitForSelector('#outside:not([hidden])');
@@ -30,7 +31,7 @@ test('hallway: the exit leads out to the hallway and every way back returns to t
     else await page.goBack();
     await page.waitForSelector('#outside', { state: 'hidden' });
     assert.ok(!new URL(page.url()).hash && page.url().startsWith(base), `${how}: did not return to the room`);
-    assert.ok(await page.evaluate(() => document.activeElement.matches('.hotspot[data-action="exit"]')), `${how}: focus did not return to the exit`);
+    assert.ok(await page.evaluate(() => document.activeElement.matches('.hotspot[data-house-door="hallway"]')), `${how}: focus did not return to the exit`);
     assert.ok(await page.locator('#terminal').isHidden(), `${how}: a section opened`);
   }
   await page.click('.hotspot[data-view="dashboard"]');
@@ -112,7 +113,7 @@ test('hallway: before anything is found, the Stats page names nothing hidden', a
 test('hallway: it fits a phone, pans sideways, and the riddle card fits the screen', async ({ browser, base }) => {
   const { ctx, page, errors } = await open(browser, base, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await page.evaluate(() => { const r = document.getElementById('room'); r.scrollLeft = r.scrollWidth; });
-  await page.tap('.hotspot[data-action="exit"]');
+  await page.tap('.hotspot[data-house-door="hallway"]');
   await page.waitForSelector('#outside:not([hidden])');
   assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await page.evaluate(() => { const h = document.getElementById('hall'); h.scrollLeft = h.scrollWidth; });
@@ -125,6 +126,99 @@ test('hallway: it fits a phone, pans sideways, and the riddle card fits the scre
   await page.tap('#riddleClose');
   await page.tap('#hallBack');
   await page.waitForSelector('#outside', { state: 'hidden' });
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+test('house: in the hallway, the room\'s keyboard shortcuts stay with the room behind it', async ({ browser, base }) => {
+  const { ctx, page, errors } = await open(browser, base, { viewport: { width: 1280, height: 800 } });
+  await page.click('.hotspot[data-house-door="hallway"]');
+  await page.waitForSelector('#outside:not([hidden])');
+  const labelsBefore = await page.getAttribute('#room', 'class');
+  for (const key of ['/', 'l', 'L', '`']) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(120);
+    assert.ok(await page.locator('#terminal').isHidden(), `${key} opened the room's TV behind the hallway`);
+    assert.ok(!(await page.evaluate(() => !!document.querySelector('dialog[open]'))), `${key} opened a dialog behind the hallway`);
+    assert.ok(page.url().endsWith('#hallway'), `${key} changed the address: ${page.url()}`);
+    assert.ok(await page.evaluate(() => document.getElementById('outside').contains(document.activeElement)), `${key} moved focus out of the hallway`);
+  }
+  assert.strictEqual(await page.getAttribute('#room', 'class'), labelsBefore, 'L toggled the room\'s labels');
+  assert.ok(await page.evaluate(() => window.House.owns('hallway') && !window.House.owns('room')));
+  // back home, the room's shortcuts work again
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#outside', { state: 'hidden' });
+  await page.keyboard.press('/');
+  await page.waitForSelector('#view-dashboard.active');
+  assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'globalSearch');
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+test('house: routing and focus between the hallway and the TV\'s sections, both ways and back again', async ({ browser, base }) => {
+  const { ctx, page, errors } = await open(browser, base, { viewport: { width: 1280, height: 800 } });
+  const state = () => page.evaluate(() => ({
+    hall: !document.getElementById('outside').hidden,
+    tv: !document.getElementById('terminal').hidden,
+    roomInert: document.getElementById('room').inert,
+    hash: location.hash,
+    focusIn: document.getElementById('outside').contains(document.activeElement) ? 'hallway'
+      : document.getElementById('terminal').contains(document.activeElement) ? 'tv'
+      : document.getElementById('room').contains(document.activeElement) ? 'room' : document.activeElement.tagName,
+  }));
+  // hallway -> a section by its address: the hallway closes, the TV opens with focus on it, the room stays behind
+  await page.click('.hotspot[data-house-door="hallway"]');
+  await page.waitForSelector('#outside:not([hidden])');
+  await page.evaluate(() => { location.hash = '#dashboard'; });
+  await page.waitForSelector('#view-dashboard.active');
+  assert.deepStrictEqual(await state(), { hall: false, tv: true, roomInert: true, hash: '#dashboard', focusIn: 'tv' });
+  // Back returns to the hallway: the TV closes, nothing of it is left behind
+  await page.goBack();
+  await page.waitForSelector('#outside:not([hidden])');
+  assert.deepStrictEqual(await state(), { hall: true, tv: false, roomInert: true, hash: '#hallway', focusIn: 'hallway' });
+  // Forward to the section again
+  await page.goForward();
+  await page.waitForSelector('#terminal:not([hidden]) #view-dashboard.active');
+  assert.deepStrictEqual(await state(), { hall: false, tv: true, roomInert: true, hash: '#dashboard', focusIn: 'tv' });
+  // a section -> the hallway by its address: the TV closes first
+  await page.evaluate(() => { location.hash = '#hallway'; });
+  await page.waitForSelector('#outside:not([hidden])');
+  assert.deepStrictEqual(await state(), { hall: true, tv: false, roomInert: true, hash: '#hallway', focusIn: 'hallway' });
+  // Esc from a hallway opened by address goes home, not back into the section
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#outside', { state: 'hidden' });
+  assert.deepStrictEqual(await state(), { hall: false, tv: false, roomInert: false, hash: '', focusIn: 'room' });
+  assert.ok(await page.evaluate(() => document.activeElement.matches('[data-house-door="hallway"]')));
+  // the room's sections still open and close normally afterwards
+  await page.click('.hotspot[data-view="stats"]');
+  await page.waitForSelector('#view-stats.active');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#terminal', { state: 'hidden' });
+  assert.ok(!(await state()).hash);
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+test('house: the hallway photo is not loaded with the room, only on the way in', async ({ browser, base }) => {
+  const { ctx, page, errors } = await open(browser, base, { viewport: { width: 1280, height: 800 } });
+  const asked = [];
+  page.on('request', r => asked.push(new URL(r.url()).pathname));
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  assert.ok(!asked.some(p => p.endsWith('/assets/hallway.jpg')), 'the room loaded the hallway photo');
+  assert.ok(asked.some(p => p.endsWith('/assets/room.jpg')) || await page.evaluate(() => document.querySelector('#scene .scene-img').complete));
+  await page.click('.hotspot[data-house-door="hallway"]');
+  await page.waitForFunction(() => { const i = document.querySelector('#hall .scene-img'); return i.complete && i.naturalWidth === 1600; });
+  assert.ok(asked.some(p => p.endsWith('/assets/hallway.jpg')));
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+test('house: a room must register with an id, an address and an element', async ({ browser, base }) => {
+  const { ctx, page, errors } = await open(browser, base, { viewport: { width: 1280, height: 800 } });
+  const err = await page.evaluate(() => { try { window.House.register({ id: 'nowhere' }); return ''; } catch (e) { return e.message; } });
+  assert.match(err, /required/);
+  assert.ok(await page.evaluate(() => !window.House.isRoomAddress('nowhere') && window.House.isRoomAddress('hallway')));
   assert.deepStrictEqual(errors, [], errors.join(' | '));
   await ctx.close();
 });

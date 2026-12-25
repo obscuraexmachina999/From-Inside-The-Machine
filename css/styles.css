@@ -1013,7 +1013,7 @@ body.notfound { min-height: 100vh; display: grid; place-items: center; backgroun
 .notfound-screen h1 { font: 600 2.4rem/1.1 var(--font-dot, monospace); color: var(--accent); letter-spacing: .05em; }
 .notfound-ch { color: var(--accent-2); font-family: var(--font-mono, monospace); letter-spacing: .2em; }
 
-/* ---------- the way out of the room (js/outside.js) ---------- */
+/* ---------- the house: the way out of the room and the hallway (js/house.js, js/rooms/hallway.js) ---------- */
 .exit-sign {
   position: absolute; left: 8%; right: 8%; top: 2%; padding: .05em 0; text-align: center; pointer-events: none;
   font: 700 clamp(9px, 1.05cqw, 18px)/1.2 var(--font-dot); letter-spacing: .12em; color: #ff4b3a;

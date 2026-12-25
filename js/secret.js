@@ -344,6 +344,7 @@
     $('#thanksClose').addEventListener('click', () => $('#thanksDialog').close());
     document.addEventListener('keydown', ev => {
       const tag = (ev.target.tagName || '').toLowerCase();
+      if (window.House && !window.House.owns('room')) return;
       if (ev.key === '`' && !['input', 'textarea', 'select'].includes(tag) && !ev.target.isContentEditable) { ev.preventDefault(); openTerminal(); }
     });
     $('#globalSearch').addEventListener('input', ev => { if (ev.target.value.trim().toLowerCase() === 'sudo') { ev.target.value = ''; openTerminal(); } });

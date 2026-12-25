@@ -1004,6 +1004,7 @@
       if (go) show(go.dataset.go);
     });
     document.addEventListener('keydown', ev => {
+      if (window.House && !window.House.owns('room')) return; // another room of the house is active: its keys, not ours
       if (ev.key === 'Enter' && ev.target.matches('.card[data-open]')) openViewer(ev.target.dataset.open);
       const typing = ev.target.matches('input, textarea, select') || document.querySelector('dialog[open]');
       if (ev.key === '/' && !typing) {
@@ -1129,6 +1130,14 @@
       if (v && v !== currentView && ROUTABLE.includes(v)) show(v);
       else if (!v && currentView !== 'room') show('room');
     };
+    // The house (js/house.js): leaving for another room closes the TV; coming home by a #section's address opens it.
+    document.addEventListener('house:away', () => { if (currentView !== 'room') { currentView = 'room'; setMenu(false); closeTerminal(); } });
+    document.addEventListener('house:home', ev => {
+      const v = ev.detail && ev.detail.address;
+      if (!ROUTABLE.includes(v)) { if (currentView !== 'room') show('room'); return; }
+      show(v);
+      $('#menuBtn').focus({ preventScroll: true });
+    });
     window.addEventListener('hashchange', route);
     window.addEventListener('popstate', route);
     window.addEventListener('storage', ev => { if (ev.key === STORE_KEY) { entries = load(); refresh(); } });
