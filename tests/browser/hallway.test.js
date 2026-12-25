@@ -332,3 +332,31 @@ test('house: the hallway leads back into The User\'s Room, from the scene, the H
   assert.deepStrictEqual(errors, [], errors.join(' | '));
   await ctx.close();
 });
+
+test('house: on a phone the way out of the room is always in view, and coming back returns to it', async ({ browser, base }) => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    const { ctx, page, errors } = await open(browser, base, { viewport, isMobile: true, hasTouch: true });
+    const exit = page.locator('#hudExit');
+    for (const scroll of ['start', 'end']) { // wherever the room is panned to
+      await page.evaluate(s => { const r = document.getElementById('room'); r.scrollLeft = s === 'end' ? r.scrollWidth : 0; }, scroll);
+      assert.ok(await exit.isVisible(), `${viewport.width}x${viewport.height} ${scroll}: no way out in view`);
+      const b = await exit.boundingBox();
+      assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= viewport.width && b.y + b.height <= viewport.height, JSON.stringify(b));
+      assert.ok(b.height >= 24, 'too small to tap');
+      assert.ok(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).closest('#hudExit') !== null, { x: b.x + b.width / 2, y: b.y + b.height / 2 }), 'covered');
+    }
+    await exit.tap();
+    await page.waitForSelector('#outside:not([hidden])');
+    assert.ok(page.url().endsWith('#hallway'));
+    await page.tap('#hallHome');
+    await page.waitForSelector('#outside', { state: 'hidden' });
+    assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'hudExit', 'focus should return to the button used');
+    assert.deepStrictEqual(errors, [], errors.join(' | '));
+    await ctx.close();
+  }
+  // on a wide desktop the whole room fits, the wall's EXIT sign is the way out, and the HUD stays as it was
+  const { ctx, page } = await open(browser, base, { viewport: { width: 1600, height: 900 } });
+  assert.ok(await page.locator('#hudExit').isHidden());
+  assert.ok(await page.locator('.hotspot[data-house-door="hallway"]').isVisible());
+  await ctx.close();
+});
