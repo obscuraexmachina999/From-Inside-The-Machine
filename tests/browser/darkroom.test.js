@@ -121,33 +121,35 @@ test('darkroom: collaborator tabs filter AI learning and experiments, while unas
   await tab('Muse').tap();assert.equal(await cards.count(),1);assert.match(await cards.first().textContent(),/muse-art/);
   assert.deepEqual(errors,[]);await ctx.close();
 });
-test('darkroom: owner imports text and photos as private drafts, edits, and publishes selected photo through fake GitHub',async({browser,base})=>{
+test('darkroom: owner imports and publishes text records; photo imports and photo publishing are off for this release',async({browser,base})=>{
   const root=path.resolve(__dirname,'../..'), files={};
   for(const f of fs.readdirSync(path.join(root,'data')))files['data/'+f]=fs.readFileSync(path.join(root,'data',f),'utf8');
   const gh=mockGitHub(files);
   const {ctx,page,errors}=await open(browser,base,{owner:true,hash:'#darkroom',gh});
   await page.click('#darkroomManage');
   await page.waitForSelector('#darkroomEditor .pe-form');
+  assert.equal(await page.evaluate(()=>Darkroom.photoUploads),false);
+  assert.ok(!/jpe?g|png|webp|image/.test(await page.getAttribute('#darkroomFiles','accept')),'the file picker still offers photos');
+  // text import, with a collaborator, edited afterwards: unchanged
   await page.selectOption('#darkroomCategory','learning');
   await page.selectOption('#darkroomCollaborator','meredith');
   await page.fill('#darkroomPaste',JSON.stringify([{title:'QA lesson',body:'Example public text',series:'Test'}]));
   await page.click('#darkroomImport');await page.waitForFunction(()=>document.querySelector('#darkroomImportStatus').textContent.includes('imported privately'));
   assert.equal(gh.head,'c0');
-  assert.equal(await page.evaluate(()=>PageEdit.draftOf('data/darkroom.json').data.records[0].collaborator),'meredith');
   await page.locator('#darkroomEditor details[data-pe-item="records.0"] summary').click();
   await page.locator('#darkroomEditor select[data-pe-f="records.0.collaborator"]').selectOption('muse');
   await page.waitForFunction(()=>PageEdit.draftOf('data/darkroom.json').data.records[0].collaborator==='muse');
-  await page.selectOption('#darkroomCollaborator','');
-  await page.selectOption('#darkroomCategory','gallery');
+  // a photo is refused, and nothing of the batch is saved
   const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;c.getContext('2d').fillRect(0,0,16,16);return c.toDataURL().split(',')[1];});
-  await page.setInputFiles('#darkroomFiles',{name:'QA photograph.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
-  await page.click('#darkroomImport');await page.waitForFunction(()=>PageEdit.draftOf('data/darkroom.json').data.records.length===2);
-  const d=await page.evaluate(()=>PageEdit.draftOf('data/darkroom.json').data);
-  assert.match(d.records[1].image,/^data:image\/jpeg;base64,/);
-  assert.ok(d.records[1].asset.startsWith('assets/darkroom/'));
-  await page.click('#darkroomClose');await page.click('#darkroomIndex');await page.getByRole('button',{name:'Exhibitions',exact:true}).click();
-  await page.waitForSelector('#darkroomContent img');
-  assert.match(await page.textContent('#darkroomContent'),/PRIVATE DRAFT PREVIEW/);
+  await page.setInputFiles('#darkroomFiles',[{name:'QA photograph.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')},{name:'more notes.md',mimeType:'text/markdown',buffer:Buffer.from('# More notes\n\nText')}]);
+  await page.click('#darkroomImport');
+  await page.waitForFunction(()=>/switched off/.test(document.querySelector('#darkroomImportStatus').textContent));
+  assert.equal(await page.evaluate(()=>PageEdit.draftOf('data/darkroom.json').data.records.length),1,'a refused batch must save nothing');
+  // a photograph left in an older draft can never be prepared for publishing
+  const refused=await page.evaluate(()=>{try{Darkroom.preparePublish({records:[{id:'x',category:'gallery',title:'Old draft photo',body:'',date:'',source:'',series:'',image:'data:image/jpeg;base64,AAAA',asset:'assets/darkroom/x.jpg'}]});return '';}catch(e){return e.message;}});
+  assert.match(refused,/cannot be published/);
+  assert.ok(Darkroom_checks_photo(await page.evaluate(()=>Darkroom.checkRecords({records:[{id:'x',category:'gallery',title:'Old draft photo',body:'',date:'',source:'',series:'',image:'data:image/jpeg;base64,AAAA',asset:'assets/darkroom/x.jpg'}]}))));
+  // publishing the text record works, and sends no photo
   await page.goto(base+'#import');await page.click('#ownerPublishBtn');await page.waitForSelector('#publishReview[open]');
   for(const x of await page.$$('#prBody input[data-pr-file]')){
     const name=await x.evaluate(n=>n.closest('li').querySelector('strong').textContent);
@@ -156,13 +158,15 @@ test('darkroom: owner imports text and photos as private drafts, edits, and publ
   for(const x of await page.$$('#prBody input[data-pr-entry]'))if(await x.isChecked())await x.uncheck();
   await page.click('#prGo');await page.waitForFunction(()=>/Published/.test(document.querySelector('#ownerStatus').textContent));
   const published=JSON.parse(gh.lastCommit.files[PATH]);
-  assert.equal(published.records.length,2);assert.equal(published.records[1].image,d.records[1].asset);
-  assert.ok(!('asset' in published.records[1]));
+  assert.equal(published.records.length,1);
   assert.equal(published.records[0].collaborator,'muse');
+  assert.equal(published.records[0].image,'');
   const tree=Object.values(gh.trees).at(-1).tree;
-  assert.ok(tree.some(x=>x.path===d.records[1].asset&&!!x.sha));
+  assert.ok(!tree.some(x=>x.path.startsWith('assets/')),'a photo file was committed');
+  assert.ok(!gh.log.some(l=>l.startsWith('POST')&&l.endsWith('/git/blobs')),'a photo was uploaded');
   assert.deepEqual(errors,[]);await ctx.close();
 });
+const Darkroom_checks_photo = issues => issues.some(i => /cannot be published in this release/.test(i));
 
 test('darkroom: the Home button goes straight back into The User\'s Room, and Forward walks back out', async ({ browser, base }) => {
   const { ctx, page, errors } = await open(browser, base);

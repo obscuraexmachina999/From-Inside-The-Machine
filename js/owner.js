@@ -438,7 +438,7 @@
     const images = {};
     const darkroomRefs = new Set(files['data/darkroom.json'] ? JSON.parse(files['data/darkroom.json']).records.map(x => x.image) : []);
     for (const [path, content] of Object.entries(r.images)) {
-      if ((path.startsWith('assets/shop/') && files['data/shop.json']) || (path.startsWith('assets/darkroom/') && darkroomRefs.has(path))) images[path] = content;
+      if ((path.startsWith('assets/shop/') && files['data/shop.json']) || (path.startsWith('assets/darkroom/') && darkroomRefs.has(path) && !!(window.Darkroom && window.Darkroom.photoUploads))) images[path] = content;
     }
     const names = Object.keys(files);
     if (!names.length) return;

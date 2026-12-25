@@ -13,6 +13,12 @@
   const aiSections = ['learning','experiments'];
   const aiTab = {learning:'all',experiments:'all'};
   const validCollaborator = k => k===undefined || k==='' || Object.hasOwn(COLLABORATORS,k);
+  // Photo imports and photo publishing are switched off for this release; text records, editing, collaborator tabs,
+  // portfolio links and the filter lab are unaffected. The upload code stays here for future testing, and the full
+  // upload-enabled version is kept on the branch claude/darkroom-photo-uploads. Turn on only after the controlled
+  // publishing test (Formless-User-Prompt-Studies, branch darkroom-publish-test) has passed.
+  const PHOTO_UPLOADS = false;
+  const PHOTOS_OFF = 'Photo imports and photo publishing are switched off in this release. Import Markdown, text or JSON notes instead.';
   const ASSET = /^assets\/darkroom\/[a-z0-9-]+\.jpg$/;
   const JPEG = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
   // Display-only effects; these are creative approximations, not camera film-simulation recipes.
@@ -41,6 +47,7 @@
   function link(text, href) { const a=el('a',text,'btn small'); a.href=href; return a; }
   function preparePublish(obj) {
     const json = clone(obj), images = {};
+    if(!PHOTO_UPLOADS && (json.records||[]).some(r=>JPEG.test(r.image||''))) throw new Error('Draft photographs cannot be published in this release; remove them from the Darkroom draft first.');
     for(const r of json.records || []) {
       if(JPEG.test(r.image || '')) {
         if(!ASSET.test(r.asset || '')) throw new Error('A draft photograph is missing its asset name; reimport it.');
@@ -70,6 +77,7 @@
         || /app\.notion\.com|notion\.so\/[0-9a-f]{32}|chatgpt\.com\/c\//i.test(content)) issues.push('Remove private links or credentials from '+(r.title||'the record'));
       if(r.image && !imageSrc(r.image,true)) issues.push('Unsupported image reference in '+r.title);
       if(JPEG.test(r.image||'') && !ASSET.test(r.asset||'')) issues.push('Draft image must have its own asset path.');
+      if(!PHOTO_UPLOADS && JPEG.test(r.image||'')) issues.push('Draft photographs cannot be published in this release: remove '+r.title+'.');
     }
     return issues;
   }
@@ -255,6 +263,7 @@
       const additions=[];
       for(const f of files){
         if(/\.(jpe?g|png|webp)$/i.test(f.name)){
+          if(!PHOTO_UPLOADS)throw Error(PHOTOS_OFF);
           const r=record({title:f.name.replace(/\.[^.]+$/,'')},kind,collaborator);
           r.image=await photoData(f);r.asset='assets/darkroom/'+uuid()+'.jpg'; additions.push(r);
         }else if(/\.(md|txt|json)$/i.test(f.name)){
@@ -299,6 +308,10 @@
   $('#darkroomBackup').addEventListener('click',backup);
   for(const [k,v] of Object.entries(SECTIONS)){const o=el('option',v);o.value=k;$('#darkroomCategory').append(o);}
   for(const [k,v] of Object.entries(COLLABORATORS)){const o=el('option',v);o.value=k;$('#darkroomCollaborator').append(o);}
-  window.Darkroom={preview,preparePublish,normalizePublished,checkRecords};
+  if(!PHOTO_UPLOADS){
+    $('#darkroomFiles').accept='.md,.txt,.json,text/markdown,text/plain,application/json';
+    const lab=document.querySelector('label[for="darkroomFiles"]');if(lab)lab.textContent='Import Markdown, text or structured JSON (photo imports are off in this release)';
+  }
+  window.Darkroom={preview,preparePublish,normalizePublished,checkRecords,photoUploads:PHOTO_UPLOADS};
   window.House.register({id:'darkroom',hash:'darkroom',el:page,enter,leave:()=>close(true),escape:()=>close()});
 })();
