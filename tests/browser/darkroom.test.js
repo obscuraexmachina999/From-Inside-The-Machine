@@ -37,6 +37,10 @@ test('darkroom: safelight reveals an optional local discovery, and mobile conten
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
   await page.tap('#darkroomIndex');await page.getByRole('button',{name:'Exhibitions',exact:true}).tap();
   assert.match(await page.textContent('#darkroomContent'),/Nothing has been published/);
+  const portfolio=page.getByRole('link',{name:'View my 500px portfolio'});
+  assert.equal(await portfolio.getAttribute('href'),'https://500px.com/p/aviewfrombelow85?type=brand&theme=dark');
+  assert.equal(await portfolio.getAttribute('target'),'_blank');
+  assert.equal(await portfolio.getAttribute('rel'),'noopener noreferrer');
   await page.tap('#darkroomClose');
   await page.locator('[data-darkroom="light"]').scrollIntoViewIfNeeded();await page.tap('[data-darkroom="light"]');
   await page.locator('[data-darkroom="secret"]').scrollIntoViewIfNeeded();await page.tap('[data-darkroom="secret"]');

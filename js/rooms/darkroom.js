@@ -105,6 +105,10 @@
       if(gear.childElementCount)box.append(el('h3','Camera timeline'),gear);
       if(owner())box.append(link('Edit canonical camera inventory','#photo'));
     }
+    if(active==='gallery'){
+      const a=link('View my 500px portfolio','https://500px.com/p/aviewfrombelow85?type=brand&theme=dark');
+      a.target='_blank';a.rel='noopener noreferrer';box.append(a);
+    }
     if(active==='recipes' && /^https:\/\/[^\s]+$/.test(photo.cookbook||'')) {
       const a=link('Open The JPEG Alchemist Cookbook',photo.cookbook);a.target='_blank';a.rel='noopener noreferrer';box.append(a);
     }
