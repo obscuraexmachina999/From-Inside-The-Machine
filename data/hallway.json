@@ -1,0 +1,27 @@
+{
+  "intro": "Someone slid a note under the door. Answer its riddles to read the rest.",
+  "riddles": [
+    {
+      "question": "I have keys but open no locks. I have space but no room. You can enter, but you can't go inside. What am I?",
+      "choices": ["A piano", "A keyboard", "A map", "A jail cell"],
+      "answer": 1,
+      "hint": "You typed your way into this house on one."
+    },
+    {
+      "question": "I speak without a mouth and hear without ears. I have no body, but I come alive with the wind. What am I?",
+      "choices": ["A radio", "A ghost", "An echo", "A telephone"],
+      "answer": 2,
+      "hint": "Shout down this hallway and wait."
+    },
+    {
+      "question": "The more of me you take, the more you leave behind. What am I?",
+      "choices": ["Time", "Footsteps", "Memories", "Breath"],
+      "answer": 1,
+      "hint": "Look down at the rug."
+    }
+  ],
+  "thanks": {
+    "message": "You found your way through the dark.\n\nThank you for wandering this far into the house: for reading, listening and poking around where most people never look. Every door in this hallway is still being built, and you are one of the reasons they keep getting built.\n\nCome back soon. The doors won't stay shut forever.",
+    "signature": "The User"
+  }
+}

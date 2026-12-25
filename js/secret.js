@@ -318,10 +318,11 @@
   }
 
   function render(view) {
-    if (view === 'static') renderStatic();
+    if (view === 'static') { renderStatic(); if (window.Found) window.Found.mark('channel-00'); }
     if (view === 'conspiracy') {
       if (!theories && !owner()) { ctx.show('room'); return; }
       if (!theories && owner() && todaySet()) { decrypt(todaySet().signal).then(l => { theories = l || []; renderBoard(); }); return; }
+      if (theories && window.Found && !owner()) window.Found.mark('red-string-board');
       renderBoard();
     }
   }
