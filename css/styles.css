@@ -1064,3 +1064,7 @@ body.notfound { min-height: 100vh; display: grid; place-items: center; backgroun
 .hidden-spaces h3 { margin: 0 0 .3rem; }
 .hidden-spaces ul { list-style: none; padding: 0; margin: .3rem 0; }
 .hidden-spaces li.unfound { color: var(--muted); }
+/* On phones and touch screens, and wherever the room pans (so the EXIT sign can be off-screen), the HUD carries a way out that is always in view. */
+.hud-exit { display: none; color: #ff4b3a; border-color: rgba(255, 75, 58, .75); font-family: var(--font-dot); font-weight: 700; letter-spacing: .06em; text-shadow: 0 0 6px rgba(255, 75, 58, .6); }
+.hud-exit:hover, .hud-exit:focus-visible { background: rgba(255, 75, 58, .14); color: #ff7a6c; }
+@media (max-aspect-ratio: 1179/771), (pointer: coarse) { .hud-exit { display: inline-flex; } }
