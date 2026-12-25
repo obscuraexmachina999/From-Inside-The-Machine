@@ -16,9 +16,10 @@
   'use strict';
   const HOME = 'room';
   const rooms = {};
-  let current = HOME, opener = null;
+  let current = HOME, opener = null, settle = null;
   const home = () => document.getElementById('room');
-  const address = () => decodeURIComponent(location.hash.slice(1));
+  // The address after #, decoded. A malformed one (#%E0%A4%A) is used as typed: it names no room, so it leads home.
+  const address = () => { const raw = location.hash.slice(1); try { return decodeURIComponent(raw); } catch (e) { return raw; } };
   const roomAt = hash => Object.values(rooms).find(r => r.hash === hash);
   const setInert = (el, on) => { if (!el) return; el.inert = on; if (on) el.setAttribute('aria-hidden', 'true'); else el.removeAttribute('aria-hidden'); };
 
@@ -29,6 +30,7 @@
   function enter(id, opts = {}) {
     const r = rooms[id];
     if (!r || current === id) return;
+    settle = null;
     if (current === HOME) document.dispatchEvent(new CustomEvent('house:away'));
     else hideRoom(rooms[current]);
     setInert(home(), true);
@@ -46,7 +48,10 @@
     hideRoom(rooms[current]);
     current = HOME;
     setInert(home(), false);
-    if (section) document.dispatchEvent(new CustomEvent('house:home', { detail: { address: section } }));
+    if (section) {
+      document.dispatchEvent(new CustomEvent('house:home', { detail: { address: section } }));
+      settle = document.activeElement; // kept until the browser has finished moving to the new address (below)
+    }
     else {
       const door = (opener && opener.isConnected && home().contains(opener)) ? opener : home().querySelector(`[data-house-door="${left}"]`);
       if (door) door.focus({ preventScroll: true });
@@ -81,6 +86,12 @@
   // Registered before app.js's router, so the house settles which room is active before the TV opens a section.
   window.addEventListener('popstate', follow);
   window.addEventListener('hashchange', follow);
+  // Arriving at an address, the browser scrolls to any element with that id (#stats is also the dashboard's stats box)
+  // and drops focus on the way, after popstate has run. Put focus back where coming home put it.
+  window.addEventListener('hashchange', () => {
+    const f = settle; settle = null;
+    if (f && f.isConnected && current === HOME && (!document.activeElement || document.activeElement === document.body)) f.focus({ preventScroll: true });
+  });
 
   function register(spec) {
     if (!spec || !spec.id || spec.id === HOME || !spec.el || !spec.hash) throw new Error('House.register: id, hash and el are required');

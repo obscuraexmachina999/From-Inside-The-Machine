@@ -222,3 +222,64 @@ test('house: a room must register with an id, an address and an element', async 
   assert.deepStrictEqual(errors, [], errors.join(' | '));
   await ctx.close();
 });
+
+test('house: malformed or encoded #addresses never break the page', async ({ browser, base }) => {
+  const { ctx, page, errors } = await open(browser, base, { viewport: { width: 1280, height: 800 } }, '#%E0%A4%A');
+  await page.waitForTimeout(200);
+  assert.strictEqual(await page.evaluate(() => window.House.current), 'room');
+  assert.ok(await page.locator('#outside').isHidden());
+  // from inside the hallway, a malformed address leads home instead of throwing
+  await page.click('.hotspot[data-house-door="hallway"]');
+  await page.waitForSelector('#outside:not([hidden])');
+  for (const bad of ['#%zz', '#%', '#%E0%A4%A']) {
+    await page.evaluate(h => { location.hash = h; }, bad);
+    await page.waitForTimeout(100);
+    assert.strictEqual(await page.evaluate(() => window.House.current), 'room', bad);
+    assert.ok(await page.locator('#outside').isHidden(), bad);
+    assert.ok(!(await page.evaluate(() => document.getElementById('room').inert)), `${bad}: the room was left inert`);
+    await page.click('.hotspot[data-house-door="hallway"]');
+    await page.waitForSelector('#outside:not([hidden])');
+  }
+  // a correctly encoded address still finds its room
+  await page.evaluate(() => { location.hash = ''; });
+  await page.waitForSelector('#outside', { state: 'hidden' });
+  await page.evaluate(() => { location.hash = '#%68allway'; });
+  await page.waitForSelector('#outside:not([hidden])');
+  // the room's own sections still open after all of it
+  await page.keyboard.press('Escape');
+  await page.click('.hotspot[data-view="dashboard"]');
+  await page.waitForSelector('#view-dashboard.active');
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
+
+test('house: from the hallway, focus lands on the TV for every section, Stats included', async ({ browser, base }) => {
+  const { ctx, page, errors } = await open(browser, base, { viewport: { width: 1280, height: 800 } });
+  const views = await page.$$eval('#channelMenu .tab[data-view]', t => t.map(x => x.dataset.view));
+  assert.ok(views.includes('stats') && views.length > 10, views.join());
+  const focusInTv = () => page.evaluate(() => document.getElementById('terminal').contains(document.activeElement));
+  for (const v of views) {
+    await page.click('.hotspot[data-house-door="hallway"]');
+    await page.waitForSelector('#outside:not([hidden])');
+    await page.evaluate(v => { location.hash = '#' + v; }, v);
+    await page.waitForSelector(`#terminal:not([hidden])`);
+    await page.waitForTimeout(50);
+    assert.ok(await focusInTv(), `${v}: focus is on ${await page.evaluate(() => document.activeElement.id || document.activeElement.tagName)}`);
+    await page.keyboard.press('Escape'); // keyboard still works from where focus landed
+    await page.waitForSelector('#terminal', { state: 'hidden' });
+  }
+  // by Back and Forward too: hallway -> Stats -> Back (hallway) -> Forward (Stats)
+  await page.click('.hotspot[data-house-door="hallway"]');
+  await page.waitForSelector('#outside:not([hidden])');
+  await page.evaluate(() => { location.hash = '#stats'; });
+  await page.waitForSelector('#view-stats.active');
+  await page.goBack();
+  await page.waitForSelector('#outside:not([hidden])');
+  assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'hallTitle');
+  await page.goForward();
+  await page.waitForSelector('#terminal:not([hidden]) #view-stats.active');
+  await page.waitForTimeout(50);
+  assert.ok(await focusInTv(), 'Forward to Stats lost focus');
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
