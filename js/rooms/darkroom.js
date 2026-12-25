@@ -11,6 +11,23 @@
     archive:'Contact sheets and archives', experiments:'Experiments'};
   const ASSET = /^assets\/darkroom\/[a-z0-9-]+\.jpg$/;
   const JPEG = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+  // Display-only effects; these are creative approximations, not camera film-simulation recipes.
+  const FILTERS = {
+    original:['Original','brightness(1)'],
+    mono:['High-contrast monochrome','grayscale(1) contrast(1.45)'],
+    blue:['Blue hour','sepia(.25) hue-rotate(165deg) saturate(.8) brightness(.85)'],
+    dawn:['Pale dawn','contrast(.78) brightness(1.18) saturate(.65)'],
+    warm:['Warm vintage','sepia(.65) contrast(1.1)'],
+    vivid:['Vivid color','saturate(1.65) contrast(1.15)'],
+    negative:['Negative','invert(1)']
+  };
+  const TRIALS = [
+    ['Remove the color and make the blacks deeper.','mono'],
+    ['Make the colors look like a faded morning print.','dawn'],
+    ['Reverse the light and dark values like a film negative.','negative']
+  ];
+  const ROOM_FRAME='room-artwork', effects=new Map();
+  let unlocked=false, frame=ROOM_FRAME, trial=0, feedback='';
   const clone = x => JSON.parse(JSON.stringify(x));
   const owner = () => !!(window.Owner && window.Owner.isOn());
   let live = null, draft = null, loadPromise = null, loadError = false, active = '', opener = null, importing = false;
@@ -74,9 +91,52 @@
     if(!quiet && opener && opener.isConnected)opener.focus({preventScroll:true});
     opener=null;return true;
   }
+  function discovered(){
+    try{return unlocked||!!JSON.parse(localStorage.getItem(window.Found?.KEY||'fitm.found.v1')||'{}')?.['darkroom-frame'];}
+    catch(e){return unlocked;}
+  }
+  function effect(id){return FILTERS[effects.get(id)||'original'][1];}
+  function applyRoomEffect(){room.querySelector('.scene-img').style.setProperty('--darkroom-filter',effect(ROOM_FRAME));}
+  function frames(){
+    return [{id:ROOM_FRAME,title:'Darkroom scene',src:'assets/darkroom.webp'}].concat(records()
+      .map(r=>({id:r.id,title:r.title,section:SECTIONS[r.category],src:imageSrc(r.image,owner()&&!!draft)})).filter(r=>r.src));
+  }
+  function filterLab(box){
+    const images=frames(), current=images.find(r=>r.id===frame)||images[0];
+    frame=current.id;
+    const tools=el('div',null,'darkroom-lab-tools'), choose=el('select'), filter=el('select');
+    choose.id='darkroomFrameSelect'; filter.id='darkroomFilterSelect';
+    for(const r of images){const o=el('option',(r.section?r.section+' — ':'')+r.title);o.value=r.id;choose.append(o);}
+    for(const [key,[label]] of Object.entries(FILTERS)){const o=el('option',label);o.value=key;filter.append(o);}
+    choose.value=frame; filter.value=effects.get(frame)||'original';
+    const label=(text,forId)=>{const n=el('label',text);n.htmlFor=forId;return n;};
+    tools.append(label('Frame','darkroomFrameSelect'),choose,label('Filter','darkroomFilterSelect'),filter);
+    const photo=el('img',null,'darkroom-lab-photo');photo.src=current.src;photo.alt=current.title;
+    const compare=el('button','Show original','btn small');compare.type='button';compare.setAttribute('aria-pressed','false');
+    const reset=el('button','Reset all filters','btn small');reset.type='button';
+    const actions=el('div',null,'row');actions.append(compare,reset);
+    const status=el('p',feedback,'muted');status.setAttribute('role','status');
+    const mission=el('p',trial<TRIALS.length?'Exposure '+(trial+1)+' of '+TRIALS.length+': '+TRIALS[trial][0]:'Contact sheet complete. All three exposures matched!');
+    const submit=el('button',trial<TRIALS.length?'Check exposure':'Play again','btn');submit.type='button';
+    let comparing=false;
+    const refresh=()=>{photo.style.filter=comparing?FILTERS.original[1]:effect(frame);};
+    refresh();
+    choose.addEventListener('change',()=>{frame=choose.value;feedback='';render();$('#darkroomFrameSelect').focus();});
+    filter.addEventListener('change',()=>{effects.set(frame,filter.value);applyRoomEffect();comparing=false;compare.textContent='Show original';compare.setAttribute('aria-pressed','false');refresh();});
+    compare.addEventListener('click',()=>{comparing=!comparing;compare.textContent=comparing?'Show filtered':'Show original';compare.setAttribute('aria-pressed',String(comparing));refresh();});
+    reset.addEventListener('click',()=>{effects.clear();applyRoomEffect();feedback='All frames restored to their original appearance.';render();$('#darkroomFilterSelect').focus();});
+    submit.addEventListener('click',()=>{
+      if(trial===TRIALS.length){trial=0;feedback='';}
+      else if(filter.value===TRIALS[trial][1]){trial++;feedback=trial===TRIALS.length?'Three out of three. Nice work!':'Correct. Next exposure.';}
+      else feedback='Not quite. Try a different filter; you have unlimited attempts.';
+      render();$('#darkroomContent button[data-lab-check]').focus();
+    });
+    submit.dataset.labCheck='';
+    box.append(el('p','Choose any frame and experiment. Effects stay in this visit; nothing changes the original or gets published.','muted'),tools,photo,actions,el('h3','Three-exposure challenge'),mission,submit,status);
+  }
   function recordCard(r) {
     const article=el('article',null,'darkroom-record'), src=imageSrc(r.image,owner() && !!draft);
-    if(src){const img=el('img');img.src=src;img.alt=r.title||'Photograph';img.loading='lazy';article.append(img);}
+    if(src){const img=el('img');img.src=src;img.alt=r.title||'Photograph';img.loading='lazy';img.style.filter=effect(r.id);article.append(img);}
     article.append(el('h3',r.title));
     const meta=[r.series,r.date,r.source].filter(Boolean).join(' · ');
     if(meta)article.append(el('p',meta,'muted small'));
@@ -91,10 +151,11 @@
     if(active==='index'){
       const list=el('div',null,'darkroom-index');
       for(const [k,v] of Object.entries(SECTIONS)){const b=el('button',v,'btn');b.type='button';b.addEventListener('click',()=>{active=k;render();$('#darkroomCardTitle').focus();});list.append(b);}
+      if(discovered()){const b=el('button','The unexposed frame','btn');b.type='button';b.addEventListener('click',()=>{active='secret';render();$('#darkroomCardTitle').focus();});list.append(b);}
       box.append(list);return;
     }
     if(active==='secret'){
-      box.append(el('p','RIGHT//ONCE','muted'),el('p','Not every frame needs to be made. Some are better left unexposed.'));
+      filterLab(box);
       return;
     }
     if(owner() && draft)box.append(el('p','PRIVATE DRAFT PREVIEW — not published.','tube-preview'));
@@ -196,7 +257,7 @@
   }
   function enter(){
     const img=room.querySelector('img[data-src]');if(img){img.src=img.dataset.src;img.removeAttribute('data-src');}
-    room.removeAttribute('data-safelight');room.querySelector('[data-darkroom="secret"]').hidden=true;
+    applyRoomEffect();room.removeAttribute('data-safelight');room.querySelector('[data-darkroom="secret"]').hidden=true;
     requestAnimationFrame(()=>{room.scrollLeft=(room.scrollWidth-room.clientWidth)/2;});
     load();
     window.Photo?.ready?.then(()=>{if(active==='gear'||active==='recipes')render();});
@@ -204,7 +265,7 @@
   room.querySelectorAll('[data-darkroom]').forEach(b=>b.addEventListener('click',()=>{
     const k=b.dataset.darkroom;
     if(k==='light'){const off=room.dataset.safelight!=='off';room.dataset.safelight=off?'off':'on';room.querySelector('[data-darkroom="secret"]').hidden=!off;return;}
-    if(k==='secret')window.Found?.mark('darkroom-frame');
+    if(k==='secret'){unlocked=true;window.Found?.mark('darkroom-frame');}
     open(k,b);
   }));
   $('#darkroomIndex').addEventListener('click',e=>open('index',e.currentTarget));

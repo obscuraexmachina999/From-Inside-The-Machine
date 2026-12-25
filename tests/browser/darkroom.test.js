@@ -2,10 +2,14 @@
 const fs = require('fs'), path = require('path');
 const {test,assert,isolate,watchErrors,mockGitHub}=require('./harness');
 const PATH='data/darkroom.json';
-async function open(browser,base,{owner=false,hash='',gh=null,viewport={width:1280,height:800},mobile=false}={}){
+async function open(browser,base,{owner=false,hash='',gh=null,archive=null,viewport={width:1280,height:800},mobile=false}={}){
   const ctx=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile});
   await isolate(ctx);
   if(gh)await ctx.route('https://api.github.com/**',gh.handler);
+  if(archive){
+    await ctx.route('**/data/darkroom.json',r=>r.fulfill({json:archive}));
+    await ctx.route('**/assets/darkroom/*.jpg',r=>r.fulfill({path:path.resolve(__dirname,'../../assets/darkroom.webp'),contentType:'image/webp'}));
+  }
   if(owner)await ctx.addInitScript(()=>{if(top!==window)return;localStorage.setItem('fitm.owner.on','1');sessionStorage.setItem('fitm.owner.token','github_pat_TEST'+'a'.repeat(30));});
   const page=await ctx.newPage(),errors=watchErrors(page);
   page.on('dialog',d=>d.accept());
@@ -44,8 +48,46 @@ test('darkroom: safelight reveals an optional local discovery, and mobile conten
   await page.tap('#darkroomClose');
   await page.locator('[data-darkroom="light"]').scrollIntoViewIfNeeded();await page.tap('[data-darkroom="light"]');
   await page.locator('[data-darkroom="secret"]').scrollIntoViewIfNeeded();await page.tap('[data-darkroom="secret"]');
-  assert.match(await page.textContent('#darkroomContent'),/RIGHT\/\/ONCE/);
+  const filters=page.locator('#darkroomFilterSelect');
+  assert.equal(await filters.locator('option').count(),7);
+  await filters.selectOption('mono');
+  assert.match(await page.locator('.darkroom-lab-photo').evaluate(n=>n.style.filter),/grayscale/);
+  await page.getByRole('button',{name:'Show original',exact:true}).tap();
+  assert.equal(await page.locator('.darkroom-lab-photo').evaluate(n=>n.style.filter),'brightness(1)');
+  await page.getByRole('button',{name:'Show filtered',exact:true}).tap();
+  await page.getByRole('button',{name:'Check exposure'}).tap();
+  await filters.selectOption('dawn'); await page.getByRole('button',{name:'Check exposure'}).tap();
+  await filters.selectOption('negative'); await page.getByRole('button',{name:'Check exposure'}).tap();
+  assert.match(await page.textContent('#darkroomContent'),/Contact sheet complete/);
+  await page.getByRole('button',{name:'Reset all filters'}).tap();
+  assert.equal(await filters.inputValue(),'original');
   assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('fitm.found.v1'))['darkroom-frame']));
+  assert.deepEqual(errors,[]);await ctx.close();
+});
+test('darkroom: filter lab works on individual photographs across categories without editing originals',async({browser,base})=>{
+  const photo=(id,category)=>({id,category,title:'Frame '+id,body:'',date:'',source:'',series:'',image:'assets/darkroom/'+id+'.jpg'});
+  const archive={records:[photo('one','gallery'),photo('two','studies')]};
+  const {ctx,page,errors}=await open(browser,base,{hash:'#darkroom',archive});
+  await page.click('#darkroomIndex');
+  assert.equal(await page.getByRole('button',{name:'The unexposed frame',exact:true}).count(),0);
+  await page.click('#darkroomClose');
+  await page.click('[data-darkroom="light"]');await page.click('[data-darkroom="secret"]');
+  const choose=page.locator('#darkroomFrameSelect'),filter=page.locator('#darkroomFilterSelect');
+  await choose.locator('option[value=one]').waitFor({state:'attached'});
+  await choose.selectOption('one'); await filter.selectOption('warm');
+  await choose.selectOption('two'); await filter.selectOption('blue');
+  await choose.selectOption('room-artwork'); await filter.selectOption('vivid');
+  await page.click('#darkroomClose'); await page.click('#darkroomIndex');
+  await page.getByRole('button',{name:'Exhibitions',exact:true}).click();
+  const image=page.locator('#darkroomContent img');
+  assert.match(await image.evaluate(n=>n.style.filter),/sepia/);
+  assert.ok((await image.getAttribute('src')).endsWith('/one.jpg'));
+  await page.click('#darkroomClose');await page.click('#darkroomIndex');await page.getByRole('button',{name:'Studies and research',exact:true}).click();
+  assert.match(await image.evaluate(n=>n.style.filter),/hue-rotate/);
+  await page.click('#darkroomClose');await page.click('#darkroomIndex');
+  await page.getByRole('button',{name:'The unexposed frame',exact:true}).click();await page.getByRole('button',{name:'Reset all filters'}).click();
+  assert.equal(await page.locator('#darkroomScene .scene-img').evaluate(n=>n.style.getPropertyValue('--darkroom-filter')),'brightness(1)');
+  await choose.selectOption('one');assert.equal(await filter.inputValue(),'original');
   assert.deepEqual(errors,[]);await ctx.close();
 });
 test('darkroom: owner imports text and photos as private drafts, edits, and publishes selected photo through fake GitHub',async({browser,base})=>{
