@@ -103,7 +103,7 @@
   /* ---------- wiring ---------- */
   $('#doorClose').addEventListener('click', () => closeCard());
   $('#riddleClose').addEventListener('click', () => closeCard());
-  hall.querySelectorAll('.hotspot[data-door]').forEach(b => b.addEventListener('click', () => door(b)));
+  hall.querySelectorAll('.hotspot[data-door]').forEach(b => b.addEventListener('click', () => { if (!b.dataset.houseDoor) door(b); }));
   $('.hotspot[data-hall="fuse"]').addEventListener('click', () => {
     const off = hall.dataset.lamp !== 'off';
     if (off) hall.dataset.lamp = 'off'; else delete hall.dataset.lamp;

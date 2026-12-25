@@ -1,0 +1,81 @@
+'use strict';
+const fs = require('fs'), path = require('path');
+const {test,assert,isolate,watchErrors,mockGitHub}=require('./harness');
+const PATH='data/darkroom.json';
+async function open(browser,base,{owner=false,hash='',gh=null,viewport={width:1280,height:800},mobile=false}={}){
+  const ctx=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile});
+  await isolate(ctx);
+  if(gh)await ctx.route('https://api.github.com/**',gh.handler);
+  if(owner)await ctx.addInitScript(()=>{if(top!==window)return;localStorage.setItem('fitm.owner.on','1');sessionStorage.setItem('fitm.owner.token','github_pat_TEST'+'a'.repeat(30));});
+  const page=await ctx.newPage(),errors=watchErrors(page);
+  page.on('dialog',d=>d.accept());
+  await page.goto(base+hash);
+  return {ctx,page,errors};
+}
+test('darkroom: original room, hallway, darkroom and back without loading either scene too soon',async({browser,base})=>{
+  const {ctx,page,errors}=await open(browser,base);
+  const req=[];page.on('request',r=>req.push(new URL(r.url()).pathname));
+  await page.reload();await page.waitForLoadState('networkidle');
+  assert.ok(!req.some(x=>x.endsWith('/darkroom.webp')));
+  await page.click('[data-house-door="hallway"]');
+  await page.click('[data-house-door="darkroom"]');
+  await page.waitForFunction(()=>document.querySelector('#darkroomScene img').naturalWidth===1776);
+  assert.ok(req.some(x=>x.endsWith('/darkroom.webp')));
+  assert.equal(await page.evaluate(()=>House.current),'darkroom');
+  assert.ok(await page.locator('#outside').isHidden());
+  assert.ok(await page.locator('#darkroomManage').isHidden());
+  await page.click('#darkroomIndex'); await page.getByRole('button',{name:'Gear inventory',exact:true}).click();
+  await page.waitForSelector('#darkroomContent .darkroom-record');
+  assert.match(await page.textContent('#darkroomContent'),/X-T4/);
+  await page.keyboard.press('Escape');await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>House.current==='hallway');
+  await page.keyboard.press('Escape');await page.waitForFunction(()=>House.current==='room');
+  assert.deepEqual(errors,[]);await ctx.close();
+});
+test('darkroom: safelight reveals an optional local discovery, and mobile contents are usable',async({browser,base})=>{
+  const {ctx,page,errors}=await open(browser,base,{hash:'#darkroom',viewport:{width:390,height:844},mobile:true});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+  await page.tap('#darkroomIndex');await page.getByRole('button',{name:'Exhibitions',exact:true}).tap();
+  assert.match(await page.textContent('#darkroomContent'),/Nothing has been published/);
+  await page.tap('#darkroomClose');
+  await page.locator('[data-darkroom="light"]').scrollIntoViewIfNeeded();await page.tap('[data-darkroom="light"]');
+  await page.locator('[data-darkroom="secret"]').scrollIntoViewIfNeeded();await page.tap('[data-darkroom="secret"]');
+  assert.match(await page.textContent('#darkroomContent'),/RIGHT\/\/ONCE/);
+  assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('fitm.found.v1'))['darkroom-frame']));
+  assert.deepEqual(errors,[]);await ctx.close();
+});
+test('darkroom: owner imports text and photos as private drafts, edits, and publishes selected photo through fake GitHub',async({browser,base})=>{
+  const root=path.resolve(__dirname,'../..'), files={};
+  for(const f of fs.readdirSync(path.join(root,'data')))files['data/'+f]=fs.readFileSync(path.join(root,'data',f),'utf8');
+  const gh=mockGitHub(files);
+  const {ctx,page,errors}=await open(browser,base,{owner:true,hash:'#darkroom',gh});
+  await page.click('#darkroomManage');
+  await page.waitForSelector('#darkroomEditor .pe-form');
+  await page.selectOption('#darkroomCategory','learning');
+  await page.fill('#darkroomPaste',JSON.stringify([{title:'QA lesson',body:'Example public text',series:'Test'}]));
+  await page.click('#darkroomImport');await page.waitForFunction(()=>document.querySelector('#darkroomImportStatus').textContent.includes('imported privately'));
+  assert.equal(gh.head,'c0');
+  await page.selectOption('#darkroomCategory','gallery');
+  const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;c.getContext('2d').fillRect(0,0,16,16);return c.toDataURL().split(',')[1];});
+  await page.setInputFiles('#darkroomFiles',{name:'QA photograph.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.click('#darkroomImport');await page.waitForFunction(()=>PageEdit.draftOf('data/darkroom.json').data.records.length===2);
+  const d=await page.evaluate(()=>PageEdit.draftOf('data/darkroom.json').data);
+  assert.match(d.records[1].image,/^data:image\/jpeg;base64,/);
+  assert.ok(d.records[1].asset.startsWith('assets/darkroom/'));
+  await page.click('#darkroomClose');await page.click('#darkroomIndex');await page.getByRole('button',{name:'Exhibitions',exact:true}).click();
+  await page.waitForSelector('#darkroomContent img');
+  assert.match(await page.textContent('#darkroomContent'),/PRIVATE DRAFT PREVIEW/);
+  await page.goto(base+'#import');await page.click('#ownerPublishBtn');await page.waitForSelector('#publishReview[open]');
+  for(const x of await page.$$('#prBody input[data-pr-file]')){
+    const name=await x.evaluate(n=>n.closest('li').querySelector('strong').textContent);
+    if(name==='darkroom.json'){assert.equal(await x.isChecked(),false,'archive must be explicitly selected');await x.check();}else if(await x.isChecked())await x.uncheck();
+  }
+  for(const x of await page.$$('#prBody input[data-pr-entry]'))if(await x.isChecked())await x.uncheck();
+  await page.click('#prGo');await page.waitForFunction(()=>/Published/.test(document.querySelector('#ownerStatus').textContent));
+  const published=JSON.parse(gh.lastCommit.files[PATH]);
+  assert.equal(published.records.length,2);assert.equal(published.records[1].image,d.records[1].asset);
+  assert.ok(!('asset' in published.records[1]));
+  const tree=Object.values(gh.trees).at(-1).tree;
+  assert.ok(tree.some(x=>x.path===d.records[1].asset&&!!x.sha));
+  assert.deepEqual(errors,[]);await ctx.close();
+});

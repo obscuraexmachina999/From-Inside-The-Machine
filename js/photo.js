@@ -106,7 +106,8 @@
   }
   function init() {
     document.querySelectorAll('[data-photo]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.photo)));
-    return load();
+    window.Photo.ready = load();
+    return window.Photo.ready;
   }
-  window.Photo = { init, render, setTab, preview };
+  window.Photo = { init, render, setTab, preview, snapshot: () => JSON.parse(JSON.stringify((window.Owner?.isOn() && draft) || live || {})) };
 })();
