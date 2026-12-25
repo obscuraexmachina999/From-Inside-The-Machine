@@ -10,7 +10,8 @@
  *    the address names a section of the TV, which then opens with focus on its screen.
  *  - the room behind: rooms other than the active one are hidden or inert, so nothing behind can be clicked or tabbed to.
  *
- * Markup: a button with data-house-door="<id>" walks into that room; one with data-house-back steps back.
+ * Markup: a button with data-house-door="<id>" walks into that room; one with data-house-back steps back one room;
+ * one with data-house-home goes straight back to The User's room, however deep in the house you are.
  * Events: 'house:away' (home is being left: close its TV), 'house:home' (detail.address: the #section to open, if any). */
 (function () {
   'use strict';
@@ -31,13 +32,15 @@
     const r = rooms[id];
     if (!r || current === id) return;
     settle = null;
+    const fromDepth = depth(); // doors between home and the room being left, read before it changes
     if (current === HOME) document.dispatchEvent(new CustomEvent('house:away'));
     else hideRoom(rooms[current]);
     setInert(home(), true);
     if (opts.from) opener = opts.from;
     current = id;
     r.el.hidden = false;
-    if (!opts.fromAddress && address() !== r.hash) history.pushState({ fitmHouse: id }, '', '#' + r.hash);
+    // depth: how many doors from home this history entry is, so the way home can retrace all of them at once.
+    if (!opts.fromAddress && address() !== r.hash) history.pushState({ fitmHouse: id, depth: fromDepth + 1 }, '', '#' + r.hash);
     if (r.enter) r.enter();
     const title = r.el.querySelector('[data-house-title]') || r.el;
     title.focus({ preventScroll: true });
@@ -53,10 +56,20 @@
       settle = document.activeElement; // kept until the browser has finished moving to the new address (below)
     }
     else {
-      const door = (opener && opener.isConnected && home().contains(opener)) ? opener : home().querySelector(`[data-house-door="${left}"]`);
+      const door = (opener && opener.isConnected && home().contains(opener)) ? opener : (home().querySelector(`[data-house-door="${left}"]`) || home().querySelector('[data-house-door]'));
       if (door) door.focus({ preventScroll: true });
     }
     opener = null;
+  }
+  const depth = () => (current !== HOME && history.state && history.state.fitmHouse === current && history.state.depth) || 0;
+  /** Straight back to The User's room: retrace every door walked through (Forward walks back out), or, if this room
+   * was opened by its address, go home without leaving a history entry behind. */
+  function goHome() {
+    if (current === HOME) return;
+    const d = depth();
+    if (d > 0) { history.go(-d); return; }
+    history.replaceState(null, '', location.pathname + location.search);
+    comeHome('');
   }
   /** Step back the way you came: through history if a door added an entry, otherwise straight home. */
   function back() {
@@ -81,7 +94,8 @@
   document.addEventListener('click', ev => {
     const door = ev.target.closest('[data-house-door]');
     if (door && rooms[door.dataset.houseDoor]) { ev.preventDefault(); enter(door.dataset.houseDoor, { from: door }); return; }
-    if (ev.target.closest('[data-house-back]')) { ev.preventDefault(); back(); }
+    if (ev.target.closest('[data-house-back]')) { ev.preventDefault(); back(); return; }
+    if (ev.target.closest('[data-house-home]')) { ev.preventDefault(); goHome(); }
   });
   // Registered before app.js's router, so the house settles which room is active before the TV opens a section.
   window.addEventListener('popstate', follow);
@@ -101,7 +115,7 @@
   }
 
   window.House = {
-    HOME, register, back,
+    HOME, register, back, home: goHome,
     go: (id, from) => enter(id, { from }),
     owns: id => current === id,
     get current() { return current; },

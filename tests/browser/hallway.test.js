@@ -283,3 +283,52 @@ test('house: from the hallway, focus lands on the TV for every section, Stats in
   assert.deepStrictEqual(errors, [], errors.join(' | '));
   await ctx.close();
 });
+
+test('house: the hallway leads back into The User\'s Room, from the scene, the HUD, and from deeper rooms', async ({ browser, base }) => {
+  const { ctx, page, errors } = await open(browser, base, { viewport: { width: 1280, height: 800 } });
+  const atHome = async how => {
+    await page.waitForSelector('#outside', { state: 'hidden' });
+    assert.strictEqual(await page.evaluate(() => window.House.current), 'room', how);
+    assert.ok(!new URL(page.url()).hash, `${how}: ${page.url()}`);
+    assert.ok(!(await page.evaluate(() => document.getElementById('room').inert)), `${how}: room left inert`);
+    assert.ok(await page.evaluate(() => document.activeElement.matches('[data-house-door="hallway"]')), `${how}: focus not on the exit`);
+  };
+  // the spot behind you in the scene is visible and on top
+  await page.click('.hotspot[data-house-door="hallway"]');
+  await page.waitForSelector('#outside:not([hidden])');
+  const spot = page.locator('#hall .hotspot[data-house-home]');
+  const box = await spot.boundingBox();
+  assert.ok(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y).closest('[data-house-home]'), { x: box.x + box.width / 2, y: box.y + box.height / 2 }), 'the way home is covered');
+  await spot.click();
+  await atHome('scene');
+  await page.goForward(); // reversible: Forward walks back out
+  await page.waitForSelector('#outside:not([hidden])');
+  await page.click('#hallHome');
+  await atHome('HUD');
+  // from a room two doors deep (a stand-in room registered for the test), home retraces both doors at once
+  await page.evaluate(() => {
+    const s = document.createElement('section'); s.id = 'testRoom'; s.className = 'outside';
+    s.innerHTML = '<h2 tabindex="-1" data-house-title>Test room</h2><button type="button" data-house-home id="testHome">Home</button>';
+    document.body.appendChild(s);
+    window.House.register({ id: 'test-room', hash: 'test-room', el: s });
+  });
+  await page.click('.hotspot[data-house-door="hallway"]');
+  await page.waitForSelector('#outside:not([hidden])');
+  await page.evaluate(() => window.House.go('test-room'));
+  assert.ok(page.url().endsWith('#test-room'));
+  assert.strictEqual(await page.evaluate(() => document.activeElement.textContent), 'Test room');
+  await page.click('#testHome');
+  await atHome('two rooms deep');
+  await page.goForward();
+  await page.waitForSelector('#outside:not([hidden])');
+  assert.ok(page.url().endsWith('#hallway'), 'Forward should walk back out room by room');
+  // opened by its address, the way home leaves no history behind
+  await page.goto(base + '#hallway');
+  await page.waitForSelector('#outside:not([hidden])');
+  await page.click('#hallHome');
+  await page.waitForSelector('#outside', { state: 'hidden' });
+  assert.strictEqual(await page.evaluate(() => window.House.current), 'room');
+  assert.ok(!new URL(page.url()).hash);
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});

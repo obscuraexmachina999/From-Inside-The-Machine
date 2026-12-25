@@ -1038,6 +1038,7 @@ body.notfound { min-height: 100vh; display: grid; place-items: center; backgroun
 .hall .room-hud h2 { margin: 0; font: 700 clamp(18px, 2.2vw, 28px)/1.1 var(--font-display); letter-spacing: .02em; outline: none; }
 .hall .hotspot[data-door="door-4"] .hs-label, .hall .hotspot[data-hall="fuse"] .hs-label { left: auto; right: 0; transform: none; }
 .hall .hotspot[data-door="door-3"] .hs-label { top: 20%; bottom: auto; }
+.hall .hotspot[data-house-home] .hs-label { bottom: auto; top: -2.2em; }
 .hall .hotspot[data-hall="glow"] .hs-label { bottom: auto; top: calc(100% + 8px); }
 .hall-card {
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2;
