@@ -46,7 +46,7 @@ test('hallway: each door leads somewhere of its own, under construction for now'
   const doors = await page.$$eval('#hall .hotspot[data-door]', els => els.map(e => e.dataset.door));
   assert.deepStrictEqual(doors, ['door-3', 'side-door', 'far-door', 'door-5', 'door-4']);
   const names = [];
-  for (const d of doors) {
+  for (const d of doors.filter(d => d !== 'side-door')) {
     await page.click(`#hall .hotspot[data-door="${d}"]`);
     await page.waitForSelector('#doorNotice:not([hidden])');
     assert.match(await page.textContent('#doorTitle'), /Under construction/);
@@ -56,7 +56,7 @@ test('hallway: each door leads somewhere of its own, under construction for now'
     assert.ok(await shown(page, '#outside'));
     assert.ok(await page.evaluate(d => document.activeElement.dataset.door === d, d), 'focus did not return to the door');
   }
-  assert.strictEqual(new Set(names).size, doors.length, `doors share a destination: ${names}`);
+  assert.strictEqual(new Set(names).size, doors.length - 1, `doors share a destination: ${names}`);
   assert.ok(names[0].includes('Radio Room'));
   assert.deepStrictEqual(errors, [], errors.join(' | '));
   await ctx.close();
@@ -91,10 +91,10 @@ test('hallway: lights out at the fuse box, follow the red glow, solve the riddle
   await page.waitForSelector('#outside', { state: 'hidden' });
   await page.click('.hotspot[data-view="stats"]');
   await page.waitForSelector('#view-stats.active');
-  assert.strictEqual(await page.textContent('#hiddenSpaces .hs-progress'), 'You have found 1 of 3.');
+  assert.strictEqual(await page.textContent('#hiddenSpaces .hs-progress'), 'You have found 1 of 4.');
   const items = await page.$$eval('#hiddenSpaces li', l => l.map(x => x.textContent));
   assert.ok(items.some(t => t.startsWith('✓ The note under the door')), items.join(' | '));
-  assert.ok(items.filter(t => t.startsWith('?')).length === 2, 'unfound spaces must not be named');
+  assert.ok(items.filter(t => t.startsWith('?')).length === 3, 'unfound spaces must not be named');
   assert.match(await page.textContent('#hiddenSpaces'), /not counted yet/);
   assert.deepStrictEqual(errors, [], errors.join(' | '));
   await ctx.close();
@@ -103,7 +103,7 @@ test('hallway: lights out at the fuse box, follow the red glow, solve the riddle
 test('hallway: before anything is found, the Stats page names nothing hidden', async ({ browser, base }) => {
   const { ctx, page, errors } = await open(browser, base, { viewport: { width: 1280, height: 800 } }, '#stats');
   await page.waitForSelector('#view-stats.active');
-  assert.strictEqual(await page.textContent('#hiddenSpaces .hs-progress'), 'You have found 0 of 3.');
+  assert.strictEqual(await page.textContent('#hiddenSpaces .hs-progress'), 'You have found 0 of 4.');
   const text = await page.textContent('#hiddenSpaces ul');
   for (const name of ['Channel 00', 'red-string', 'note under']) assert.ok(!text.includes(name), `spoils ${name}`);
   assert.deepStrictEqual(errors, [], errors.join(' | '));

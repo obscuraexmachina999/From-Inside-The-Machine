@@ -10,6 +10,7 @@
     { id: 'channel-00', name: 'Channel 00', where: 'the room' },
     { id: 'red-string-board', name: 'The red-string board', where: 'the room' },
     { id: 'hallway-note', name: 'The note under the door', where: 'the hallway' },
+    { id: 'darkroom-frame', name: 'The unexposed frame', where: 'the darkroom' },
   ];
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   function mark(id) {

@@ -160,7 +160,7 @@
     }
     if (window.PageEdit) {
       // Photography, links, forum and the hidden transmission: drafts from their section editors (js/pageedit.js).
-      for (const x of window.PageEdit.exportForPublish()) { files[x.path] = x.json; after[x.path] = x.done; if (x.base) bases[x.path] = x.base; }
+      for (const x of window.PageEdit.exportForPublish()) { files[x.path] = x.json; Object.assign(images, x.images || {}); after[x.path] = x.done; if (x.base) bases[x.path] = x.base; }
     }
     if (window.Secret) {
       const wall = window.Secret.exportForPublish();
@@ -287,6 +287,7 @@
       for (const x of v) if (x && typeof x === 'object' && typeof x.id === 'string') { if (seen.has(x.id)) out.push(`${k}: two items use the id "${x.id}"`); seen.add(x.id); }
     }
     if (window.PageEdit && window.PageEdit.covers(path)) out.push(...(window.PageEdit.check(path, obj) || []));
+    if (path === 'data/darkroom.json' && window.Darkroom) out.push(...window.Darkroom.checkRecords(obj));
     return [...new Set(out)];
   }
   const listProblems = list => `${list.slice(0, 6).map(esc).join('; ')}${list.length > 6 ? `; and ${list.length - 6} more` : ''}`;
@@ -379,7 +380,7 @@
       }).join('')}</ul>`);
     }
     const photos = Object.keys(images);
-    if (photos.length) parts.push(`<h3>Photos (${photos.length})</h3><p class="muted">Sent only if shop.json is ticked.</p><ul class="pr-photos">${photos.map(p => `<li><img src="data:image/jpeg;base64,${esc(images[p])}" alt=""><span>${esc(p.split('/').pop())}</span></li>`).join('')}</ul>`);
+    if (photos.length) parts.push(`<h3>Photos (${photos.length})</h3><p class="muted">Sent only if referenced by selected archive or Bazaar records.</p><ul class="pr-photos">${photos.map(p => `<li><img src="data:image/jpeg;base64,${esc(images[p])}" alt=""><span>${esc(p.split('/').pop())}</span></li>`).join('')}</ul>`);
     $('#prBody').innerHTML = parts.join('');
     updateCount();
   }
@@ -415,7 +416,7 @@
         const pk = await problemsOf(path, t.keep);
         f.problems = { keep: pk, over: t.conflicts.length ? await problemsOf(path, t.over) : pk };
         f.publishable = canPublish(f);
-        f.on = f.publishable;
+        f.on = f.publishable && path !== 'data/darkroom.json'; // opt in to public exhibition content
         files.push(f);
       }
       if (!journal.length && !files.length) { status('Nothing to publish: the live site already matches this browser.'); return; }
@@ -434,7 +435,11 @@
     const pickedJournal = r.journal.filter(c => c.on);
     if (pickedJournal.length) files['data/journal.json'] = text(applyJournal(r.remoteEntries, r.journal));
     r.files.filter(f => f.on).forEach(f => { files[f.path] = text(chosen(f)); });
-    const images = files['data/shop.json'] ? r.images : {};
+    const images = {};
+    const darkroomRefs = new Set(files['data/darkroom.json'] ? JSON.parse(files['data/darkroom.json']).records.map(x => x.image) : []);
+    for (const [path, content] of Object.entries(r.images)) {
+      if ((path.startsWith('assets/shop/') && files['data/shop.json']) || (path.startsWith('assets/darkroom/') && darkroomRefs.has(path) && !!(window.Darkroom && window.Darkroom.photoUploads))) images[path] = content;
+    }
     const names = Object.keys(files);
     if (!names.length) return;
     // The last check, on exactly what would be committed: nothing goes out if any file fails it.

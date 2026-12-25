@@ -261,6 +261,8 @@
     return out.join('\n');
   }
 
+  window.RoomMarkdown = markdown; // shared safe renderer for archived study notes
+
   /* ---------- Navigation ---------- */
   /* ---------- The room ---------- */
   const CHANNELS = ['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'writing', 'stats', 'glossary', 'genealogy', 'photo', 'shop', 'forum', 'youtube', 'support', 'import'];

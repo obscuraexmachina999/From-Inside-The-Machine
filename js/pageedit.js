@@ -42,6 +42,22 @@
           { key: 'note', label: 'Note', type: 'area', max: 1000 },
         ] },
       ] },
+    { path: 'data/darkroom.json', title: 'Darkroom archive', view: 'darkroom', mount: '#darkroomEditor', module: () => window.Darkroom,
+      intro: 'Only approved public work belongs here. Imported content stays private until the existing Publish review. Photo files are staged separately from metadata.',
+      fields: [{ key: 'records', label: 'Archive records', type: 'list', item: 'record', max: 1000,
+        blank: () => ({ id: crypto.randomUUID(), category: 'studies', collaborator: '', title: '', body: '', date: '', source: '', series: '', image: '' }),
+        title: r => r.title || 'New record', fields: [
+          { key:'id', label:'Record ID', type:'text', required:true, pattern:/^[a-z0-9-]{1,80}$/ },
+          { key:'category', label:'Destination', type:'select', required:true, options:()=>[['gallery','Exhibitions'],['gear','Gear inventory'],['studies','Studies'],['learning','AI learning'],['recipes','Film simulations'],['field','Field notes'],['archive','Archives'],['experiments','Experiments']] },
+          { key:'collaborator', label:'AI collaborator (optional)', type:'select', options:()=>[['meredith','Meredith'],['muse','Muse'],['midjourney','Midjourney']] },
+          { key:'title', label:'Title / caption', type:'text', required:true, max:180 },
+          { key:'body', label:'Notes / imported body', type:'area', max:40000, rows:7 },
+          { key:'date', label:'Date (optional)', type:'date' },
+          { key:'source', label:'Public source / attribution', type:'text', max:300 },
+          { key:'series', label:'Collection / series', type:'text', max:100 }
+        ] }],
+      check: w => { const out={}; const seen=new Set(); (w.records||[]).forEach((r,i)=>{if(seen.has(r.id))out['records.'+i+'.id']='ID is already in use';seen.add(r.id);}); return out; }
+    },
     { path: 'data/links.json', title: 'Support and social links', view: 'support', module: () => window.Support,
       intro: 'Substack, Ko-fi and Cash App on this page, the social icons (here and in the room), the YouTube channel link on On Air, and the videos On Air falls back to if its programming cannot load. The shop uses the Cash App link too.',
       fields: [
@@ -482,14 +498,16 @@
     const all = readAll();
     return FILES.filter(f => all[f.path] && all[f.path].data && !all[f.path].publishedAt).map(f => {
       const d = all[f.path], submitted = clone(d.data), startedFrom = clone(d.base);
+      const prepared = f.path === 'data/darkroom.json' ? window.Darkroom.preparePublish(submitted) : { json: submitted, images: {} };
       const done = ({ committed, base: next } = {}) => {
-        const live = committed && typeof committed === 'object' ? committed : submitted;
+        const live = committed && typeof committed === 'object' ? committed : prepared.json;
         const st = state[f.path];
         if (st) st.live = clone(live);
         const now = readAll()[f.path];   // read again: another tab may have edited the draft while the review was open
         let after = null;
         if (now) {
-          const data = reconcile(startedFrom, live, now.data, submitted);
+          const normalize = v => f.path === 'data/darkroom.json' ? window.Darkroom.normalizePublished(v, live) : v;
+          const data = reconcile(startedFrom, live, normalize(now.data), normalize(submitted));
           after = same(data, live) ? { data: clone(live), base: clone(live), editedAt: now.editedAt, publishedAt: new Date().toISOString() }
             : { data, base: next && typeof next === 'object' ? clone(next) : clone(live), editedAt: now.editedAt };
         }
@@ -499,7 +517,7 @@
         return saved ? '' : `This browser could not update its ${f.title} draft (storage is full): what is left of it is in the form in this tab only. Free up space, then change any field to save it.`;
       };
       done.reconciles = true;
-      return { path: f.path, json: submitted, base: startedFrom && typeof startedFrom === 'object' ? startedFrom : null, done };
+      return { path: f.path, json: prepared.json, images: prepared.images, base: startedFrom && typeof startedFrom === 'object' ? startedFrom : null, done };
     });
   }
 
@@ -512,7 +530,8 @@
       el.className = 'panel owner-only page-edit';
       el.dataset.peFile = f.path;
       el.setAttribute('aria-label', `${f.title}: owner editor`);
-      if (f.view) $(`#view-${f.view}`).appendChild(el);
+      if (f.mount) $(f.mount).appendChild(el);
+      else if (f.view) $(`#view-${f.view}`).appendChild(el);
       else $('#ownerPanel').insertBefore(el, $('#ownerPanel .owner-details:last-of-type'));
       el.addEventListener('change', onInput);
       el.addEventListener('click', onClick);

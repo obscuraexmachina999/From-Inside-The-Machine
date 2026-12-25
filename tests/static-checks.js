@@ -18,6 +18,7 @@ function check(name, problems) {
 }
 
 const jsFiles = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).map(f => `js/${f}`);
+jsFiles.push(...fs.readdirSync(path.join(ROOT,'js/rooms')).filter(f=>f.endsWith('.js')).map(f=>'js/rooms/'+f));
 const htmlFiles = fs.readdirSync(ROOT).filter(f => f.endsWith('.html'));
 const dataFiles = fs.readdirSync(path.join(ROOT, 'data')).filter(f => f.endsWith('.json')).map(f => `data/${f}`);
 
@@ -105,7 +106,7 @@ check('Every local file referenced by HTML and CSS exists', assetRefs.filter(([,
 
 const views = new Set([...html.matchAll(/id="view-([\w-]+)"/g)].map(m => m[1]).concat(['dashboard', 'log', 'prompt', 'reference', 'conversation', 'music', 'writing', 'all']));
 const hashLinks = [...html.matchAll(/href="#([\w-]*)"/g), ...jsText.matchAll(/href="#([\w-]+)"/g), ...jsText.matchAll(/href = '#([\w-]+)'/g)].map(m => m[1]).filter(Boolean);
-check('Every #link points to a section or element', [...new Set(hashLinks)].filter(h => !views.has(h) && !known.has(h)).map(h => `#${h}`));
+check('Every #link points to a section or element', [...new Set(hashLinks)].filter(h => !views.has(h) && !known.has(h) && !html.includes('data-house-door="'+h+'"')).map(h => `#${h}`));
 
 /* 6. Every data-view on the page is a known section */
 const dataViews = [...html.matchAll(/data-view="([\w-]+)"/g)].map(m => m[1]);

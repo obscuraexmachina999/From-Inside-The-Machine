@@ -1064,6 +1064,37 @@ body.notfound { min-height: 100vh; display: grid; place-items: center; backgroun
 .hidden-spaces h3 { margin: 0 0 .3rem; }
 .hidden-spaces ul { list-style: none; padding: 0; margin: .3rem 0; }
 .hidden-spaces li.unfound { color: var(--muted); }
+
+/* Darkroom — reuse the house scene and HUD; photographs remain the primary content. */
+.darkroom .room-hud h2 { margin: 0; font: 700 clamp(18px, 2.2vw, 28px)/1.1 var(--font-display); }
+.darkroom-image { aspect-ratio: 1776/1168; width: max(100vw, calc(100dvh * 1776 / 1168)); }
+@media (max-aspect-ratio: 1179/771) { .darkroom-image { width: calc(100dvh * 1776 / 1168); } }
+.darkroom[data-safelight="off"] .scene-img { filter: var(--darkroom-filter, brightness(1)) brightness(.40) saturate(.85); }
+.darkroom .scene-img { filter: var(--darkroom-filter, brightness(1)); transition: filter .25s ease; }
+.darkroom-card { width: min(960px, calc(100vw - 2rem)); text-align: left; max-height: calc(100dvh - 2rem); }
+.darkroom-card-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; border-bottom: 1px solid var(--line); margin-bottom: .8rem; }
+.darkroom-card-top h2 { color: var(--accent); }
+.darkroom-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,245px),1fr)); gap: .8rem; }
+.darkroom-record { border: 1px solid var(--line); padding: .75rem; min-width: 0; border-radius: 4px; }
+.darkroom-record img { width: 100%; max-height: 70vh; object-fit: contain; background: #0b0b0b; }
+.darkroom-record h3 { margin: .4rem 0; overflow-wrap: anywhere; }
+.darkroom-record .darkroom-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.darkroom-record p { margin: .35rem 0; }
+.darkroom-index { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: .5rem; }
+#darkroomOwner[hidden] { display: none; }
+#darkroomOwner label { display: block; margin-top: .8rem; }
+#darkroomOwner select, #darkroomOwner textarea, #darkroomOwner input[type=file] { width: 100%; margin: .3rem 0 .7rem; }
+#darkroomOwner .page-edit { margin-top: 1rem; }
+.darkroom-body { line-height: 1.55; }
+.darkroom-body pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.darkroom-body .md-table { overflow-x: auto; }
+.darkroom-card .room-hud { pointer-events: auto; }
+
+.darkroom-lab-tools { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); align-items:center; gap:.5rem; margin-bottom:.75rem; }
+.darkroom-lab-tools select { min-width:0; width:100%; }
+.darkroom-lab-photo { display:block; max-height:48dvh; width:100%; object-fit:contain; background:#0b0b0b; margin-bottom:.75rem; }
+
+.darkroom-ai-tabs { display:flex; flex-wrap:wrap; gap:.4rem; margin:.8rem 0; padding-bottom:.65rem; border-bottom:1px solid var(--line); }
 /* On phones and touch screens, and wherever the room pans (so the EXIT sign can be off-screen), the HUD carries a way out that is always in view. */
 .hud-exit { display: none; color: #ff4b3a; border-color: rgba(255, 75, 58, .75); font-family: var(--font-dot); font-weight: 700; letter-spacing: .06em; text-shadow: 0 0 6px rgba(255, 75, 58, .6); }
 .hud-exit:hover, .hud-exit:focus-visible { background: rgba(255, 75, 58, .14); color: #ff7a6c; }
