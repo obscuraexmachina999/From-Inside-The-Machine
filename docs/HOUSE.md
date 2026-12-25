@@ -21,6 +21,7 @@ without touching the others.
    - Give the scene image `src` = the 1×1 placeholder and `data-src` = the photo.
    - Give the room's title `tabindex="-1" data-house-title`.
    - Give its way back `data-house-back`.
+   - Give its way straight home to The User's room `data-house-home`.
 3. Write `js/rooms/<room>.js`:
    ```js
    House.register({ id: 'radio-room', hash: 'radio-room', el: document.getElementById('radio-room'),
@@ -31,6 +32,17 @@ without touching the others.
    Load it after `js/house.js` (rooms load at the end of `index.html`).
 4. Point a door at it: give the door's button `data-house-door="radio-room"`.
 
+## Design rule: one house, one outside world
+
+Every room's artwork has to read as part of the same physical building:
+
+- **Consistent exterior geography.**
+- **The satellite dish** is visible from right-facing windows where the sightline permits.
+- **Perspective changes** according to each room's position in the house.
+- **Consistent weather, nighttime lighting and surrounding buildings.**
+
+Room positions so far: The User's room opens onto the hallway. The Darkroom is the second door on the left, immediately past Door 3.
+
 ## How navigation behaves (reversible by design)
 
 - Walking through a door adds one history entry. Back retraces the way in, room by room; Forward walks back out.
@@ -38,4 +50,5 @@ without touching the others.
 - Only the active room is shown and usable. The rooms behind it are hidden or inert.
 - Only the active room gets keys. Home's shortcuts (`/`, `L`, `` ` ``) do nothing elsewhere.
 - Esc closes what the room has open, then steps back.
+- The way home (`data-house-home`) retraces every door at once. Forward walks back out the same way. A room opened by its address goes home without leaving history behind.
 - Coming home focuses the door you left by. If the address names one of the TV's sections, that section opens, with focus on the TV.
