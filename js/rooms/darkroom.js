@@ -170,6 +170,10 @@
       const a=link('View my 500px portfolio','https://500px.com/p/aviewfrombelow85?type=brand&theme=dark');
       a.target='_blank';a.rel='noopener noreferrer';box.append(a);
     }
+    if(active==='archive'){
+      const a=link('Browse my Flickr archive','https://flickr.com/photos/204411237@N06');
+      a.target='_blank';a.rel='noopener noreferrer';box.append(a);
+    }
     if(active==='recipes' && /^https:\/\/[^\s]+$/.test(photo.cookbook||'')) {
       const a=link('Open The JPEG Alchemist Cookbook',photo.cookbook);a.target='_blank';a.rel='noopener noreferrer';box.append(a);
     }

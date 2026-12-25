@@ -45,6 +45,12 @@ test('darkroom: safelight reveals an optional local discovery, and mobile conten
   assert.equal(await portfolio.getAttribute('href'),'https://500px.com/p/aviewfrombelow85?type=brand&theme=dark');
   assert.equal(await portfolio.getAttribute('target'),'_blank');
   assert.equal(await portfolio.getAttribute('rel'),'noopener noreferrer');
+  await page.tap('#darkroomClose');await page.tap('#darkroomIndex');
+  await page.getByRole('button',{name:'Contact sheets and archives',exact:true}).tap();
+  const archive=page.getByRole('link',{name:'Browse my Flickr archive'});
+  assert.equal(await archive.getAttribute('href'),'https://flickr.com/photos/204411237@N06');
+  assert.equal(await archive.getAttribute('target'),'_blank');
+  assert.equal(await archive.getAttribute('rel'),'noopener noreferrer');
   await page.tap('#darkroomClose');
   await page.locator('[data-darkroom="light"]').scrollIntoViewIfNeeded();await page.tap('[data-darkroom="light"]');
   await page.locator('[data-darkroom="secret"]').scrollIntoViewIfNeeded();await page.tap('[data-darkroom="secret"]');
