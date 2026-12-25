@@ -28,9 +28,9 @@
     },
     writing: {
       label: 'Project', noun: 'pieces', items: [
-        { id: 'singularity-farm', name: 'The Singularity Farm' }, { id: 'journal', name: 'Journal' },
+        { id: 'journal', name: 'Journal' },
       ],
-      aliases: { 'the-singularity-farm': 'singularity-farm', singularityfarm: 'singularity-farm', thesingularityfarm: 'singularity-farm', ezine: 'singularity-farm' },
+      aliases: {},
     },
   };
   function catId(type, g) {
@@ -47,7 +47,7 @@
     prompt: { one: 'Prompt', many: 'Prompt Library', hint: 'Reusable prompts and templates. Open one to copy it to the clipboard.' },
     reference: { one: 'Reference', many: 'References', hint: 'Articles, docs, papers, videos and notes worth keeping.' },
     conversation: { one: 'Conversation', many: 'Conversations', hint: 'Chat transcripts imported from Claude, ChatGPT or pasted by hand.' },
-    writing: { one: 'Writing', many: 'Creative Writing', hint: 'The Singularity Farm, journal entries, drafts and other writing. This page is public: keep real names, places and private details out.' },
+    writing: { one: 'Writing', many: 'Creative Writing', hint: 'Journal entries, drafts and other writing. This page is public: keep real names, places and private details out.' },
     music: { one: 'Music review', many: 'Music', hint: 'Bands, albums, tracks and live shows: what you\'re listening to and what you think of it.' },
     all: { one: 'Entry', many: 'Search results', hint: '' },
   };
