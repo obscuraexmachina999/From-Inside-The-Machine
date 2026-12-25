@@ -19,7 +19,7 @@ Press <kbd>L</kbd> to show all labels and <kbd>Esc</kbd> (or the TV's ROOM butto
 | Green-screen computer | **Dashboard** | Counts, recent activity, tags, models used, activity heatmap and streak |
 | Open notebook by the keyboard | **Progress Log** | Sessions and experiments: model, rating, lesson learned |
 | Microphone | **Prompt Library** | Reusable prompts and templates, with one-click copy |
-| Manuscript stack | **Creative Writing** | The Singularity Farm, journal entries and other writing, in project tabs |
+| Manuscript stack | **Creative Writing** | Journal entries and other writing, in project tabs |
 | Coffee mug / newspaper | **Support** | Donate on Ko-fi, or subscribe on Substack (links in `data/links.json`) |
 | Camera | **Photography** | Gear timeline, shooting stats, and the JPEG Alchemist Cookbook of film recipes (`data/photo.json`) |
 | Headphones | **Music** | Bands, albums, tracks and live shows, with your rating and review |

@@ -94,7 +94,7 @@ check('Every element a script looks up by ID exists', [...refs].filter(id => !kn
 const assetRefs = [];
 for (const f of htmlFiles) {
   const t = read(f);
-  for (const m of t.matchAll(/\s(?:src|href)="([^"?#]+)[^"]*"/g)) if (!/^[a-z][a-z0-9+.-]*:/i.test(m[1])) assetRefs.push([f, m[1]]);
+  for (const m of t.matchAll(/\s(?:src|href|data-src)="([^"?#]+)[^"]*"/g)) if (!/^[a-z][a-z0-9+.-]*:/i.test(m[1])) assetRefs.push([f, m[1]]);
 }
 const css = read('css/styles.css');
 for (const m of css.matchAll(/url\(["']?([^"')]+)["']?\)/g)) if (!/^(data:|https?:|#)/.test(m[1])) assetRefs.push(['css/styles.css', path.join('css', m[1]).replace(/\\/g, '/')]);

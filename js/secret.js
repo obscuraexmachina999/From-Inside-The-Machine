@@ -318,10 +318,11 @@
   }
 
   function render(view) {
-    if (view === 'static') renderStatic();
+    if (view === 'static') { renderStatic(); if (window.Found) window.Found.mark('channel-00'); }
     if (view === 'conspiracy') {
       if (!theories && !owner()) { ctx.show('room'); return; }
       if (!theories && owner() && todaySet()) { decrypt(todaySet().signal).then(l => { theories = l || []; renderBoard(); }); return; }
+      if (theories && window.Found && !owner()) window.Found.mark('red-string-board');
       renderBoard();
     }
   }
@@ -343,6 +344,7 @@
     $('#thanksClose').addEventListener('click', () => $('#thanksDialog').close());
     document.addEventListener('keydown', ev => {
       const tag = (ev.target.tagName || '').toLowerCase();
+      if (window.House && !window.House.owns('room')) return;
       if (ev.key === '`' && !['input', 'textarea', 'select'].includes(tag) && !ev.target.isContentEditable) { ev.preventDefault(); openTerminal(); }
     });
     $('#globalSearch').addEventListener('input', ev => { if (ev.target.value.trim().toLowerCase() === 'sudo') { ev.target.value = ''; openTerminal(); } });
