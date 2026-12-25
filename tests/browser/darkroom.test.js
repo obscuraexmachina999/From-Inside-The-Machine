@@ -163,3 +163,24 @@ test('darkroom: owner imports text and photos as private drafts, edits, and publ
   assert.ok(tree.some(x=>x.path===d.records[1].asset&&!!x.sha));
   assert.deepEqual(errors,[]);await ctx.close();
 });
+
+test('darkroom: the Home button goes straight back into The User\'s Room, and Forward walks back out', async ({ browser, base }) => {
+  const { ctx, page, errors } = await open(browser, base);
+  await page.click('[data-house-door="hallway"]');
+  await page.waitForSelector('#outside:not([hidden])');
+  await page.click('[data-house-door="darkroom"]');
+  await page.waitForSelector('#darkroomRoom:not([hidden])');
+  await page.click('#darkroomHome');
+  await page.waitForSelector('#darkroomRoom', { state: 'hidden' });
+  assert.strictEqual(await page.evaluate(() => window.House.current), 'room');
+  assert.ok(!new URL(page.url()).hash, page.url());
+  assert.ok(await page.locator('#outside').isHidden());
+  assert.ok(!(await page.evaluate(() => document.getElementById('room').inert)));
+  assert.ok(await page.evaluate(() => document.activeElement.matches('[data-house-door="hallway"]')), 'focus not on the exit');
+  await page.goForward();
+  await page.waitForSelector('#outside:not([hidden])');
+  await page.goForward();
+  await page.waitForSelector('#darkroomRoom:not([hidden])');
+  assert.deepStrictEqual(errors, [], errors.join(' | '));
+  await ctx.close();
+});
