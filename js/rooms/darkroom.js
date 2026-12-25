@@ -9,6 +9,10 @@
   const SECTIONS = {gallery:'Exhibitions', gear:'Gear inventory', studies:'Studies and research',
     learning:'Learning with AI', recipes:'Film simulations', field:'Field notes',
     archive:'Contact sheets and archives', experiments:'Experiments'};
+  const COLLABORATORS = {meredith:'Meredith',muse:'Muse',midjourney:'Midjourney'};
+  const aiSections = ['learning','experiments'];
+  const aiTab = {learning:'all',experiments:'all'};
+  const validCollaborator = k => k===undefined || k==='' || Object.hasOwn(COLLABORATORS,k);
   const ASSET = /^assets\/darkroom\/[a-z0-9-]+\.jpg$/;
   const JPEG = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
   // Display-only effects; these are creative approximations, not camera film-simulation recipes.
@@ -60,6 +64,7 @@
       if(!r || typeof r!=='object') {issues.push('Each record needs fields.'); continue;}
       if(ids.has(r.id)) issues.push('Duplicate record id: '+r.id); ids.add(r.id);
       if(!SECTIONS[r.category]) issues.push('Unknown destination: '+r.category);
+      if(!validCollaborator(r.collaborator)) issues.push('Unknown AI collaborator: '+r.collaborator);
       const content=[r.title,r.body,r.source,r.series].join('\n');
       if(/github_pat_[a-z0-9_]{20,}|\bghp_[a-z0-9]{30,}|\bsk_live_[a-z0-9]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY/i.test(content)
         || /app\.notion\.com|notion\.so\/[0-9a-f]{32}|chatgpt\.com\/c\//i.test(content)) issues.push('Remove private links or credentials from '+(r.title||'the record'));
@@ -138,7 +143,7 @@
     const article=el('article',null,'darkroom-record'), src=imageSrc(r.image,owner() && !!draft);
     if(src){const img=el('img');img.src=src;img.alt=r.title||'Photograph';img.loading='lazy';img.style.filter=effect(r.id);article.append(img);}
     article.append(el('h3',r.title));
-    const meta=[r.series,r.date,r.source].filter(Boolean).join(' · ');
+    const meta=[(Object.hasOwn(COLLABORATORS,r.collaborator)?COLLABORATORS[r.collaborator]:'') ,r.series,r.date,r.source].filter(Boolean).join(' · ');
     if(meta)article.append(el('p',meta,'muted small'));
     if(r.body){const body=el('div',null,'darkroom-body');if(window.RoomMarkdown)body.innerHTML=window.RoomMarkdown(r.body);else body.textContent=r.body;article.append(body);}
     return article;
@@ -181,8 +186,17 @@
     if(active==='recipes' && /^https:\/\/[^\s]+$/.test(photo.cookbook||'')) {
       const a=link('Open The JPEG Alchemist Cookbook',photo.cookbook);a.target='_blank';a.rel='noopener noreferrer';box.append(a);
     }
+    if(aiSections.includes(active)){
+      const tabs=el('div',null,'darkroom-ai-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','AI collaborator');
+      for(const [id,name] of [['all','All'],...Object.entries(COLLABORATORS)]){
+        const selected=aiTab[active]===id, b=el('button',name,'btn small'+(selected?' primary':''));
+        b.type='button';b.dataset.aiCollaborator=id;b.setAttribute('aria-pressed',String(selected));
+        b.addEventListener('click',()=>{aiTab[active]=id;render();box.querySelector('[data-ai-collaborator="'+id+'"]').focus();});tabs.append(b);
+      }
+      box.append(tabs);
+    }
     if(!live && !draft){box.append(el('p',loadError?'The archive could not be loaded. Close and reopen to retry.':'Loading archive…','muted'));return;}
-    const list=records().filter(r=>r.category===active);
+    const list=records().filter(r=>r.category===active && (!aiSections.includes(active)||aiTab[active]==='all'||r.collaborator===aiTab[active]));
     if(!list.length){box.append(el('p',active==='gear'?'No additional inventory entries published.':'Nothing has been published to this collection yet.','empty'));return;}
     // The series order is owner-controlled; show each named series as its own contact sheet.
     const groups=new Map();
@@ -190,14 +204,16 @@
     for(const [series,items] of groups){if(series)box.append(el('h3',series));const grid=el('div',null,'darkroom-grid');items.forEach(r=>grid.append(recordCard(r)));box.append(grid);}
   }
   const uuid=()=>crypto.randomUUID().toLowerCase();
-  function record(input, fallback) {
+  function record(input, fallback, collaboratorFallback='') {
     if(!input || typeof input!=='object' || Array.isArray(input))throw Error('A JSON record must be an object.');
     const category=input.category||fallback;
     if(!Object.hasOwn(SECTIONS,category))throw Error('Unknown destination: '+category);
     const title=String(input.title||'').trim();
     if(!title || title.length>180)throw Error('Every record needs a title (1–180 characters).');
     const date=String(input.date||'');if(date && !/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Dates must be YYYY-MM-DD.');
-    const r={id:uuid(),category,title,body:String(input.body||''),date,source:String(input.source||''),series:String(input.series||''),image:''};
+    const collaborator=String(input.collaborator??collaboratorFallback).trim().toLowerCase();
+    if(!validCollaborator(collaborator))throw Error('Unknown AI collaborator: '+collaborator);
+    const r={id:uuid(),category,collaborator,title,body:String(input.body||''),date,source:String(input.source||''),series:String(input.series||''),image:''};
     if(r.body.length>40000||r.source.length>300||r.series.length>100)throw Error('A record exceeds its field limit.');
     // JSON imports deliberately do not load remote images or carry unreviewed embedded images/paths.
     if(input.image)throw Error('Import photographs as image files rather than references in JSON.');
@@ -218,15 +234,15 @@
       img.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Image could not be decoded.'));};img.src=url;
     });
   }
-  function parseText(text,name,kind) {
+  function parseText(text,name,kind,collaborator) {
     const t=text.trim();if(!t)return [];
     if(/\.json$/i.test(name)||/^[\[{]/.test(t)){
       const doc=JSON.parse(t),list=Array.isArray(doc)?doc:doc.records;
       if(!Array.isArray(list))throw Error('JSON must be an array or an object with records.');
-      return list.map(x=>record(x,kind));
+      return list.map(x=>record(x,kind,collaborator));
     }
     const heading=t.match(/^#\s+(.+)$/m);
-    return [record({title:heading?heading[1].trim():name.replace(/\.[^.]+$/,'')||'Imported notes',body:t},kind)];
+    return [record({title:heading?heading[1].trim():name.replace(/\.[^.]+$/,'')||'Imported notes',body:t},kind,collaborator)];
   }
   async function importDraft(){
     if(!owner()||importing)return;
@@ -234,19 +250,19 @@
     try {
       const base=await load();if(!base)throw Error('The published archive must load before importing.');
       const snap=window.PageEdit.recordOf(PATH),prior=window.PageEdit.draftOf(PATH),next=clone(prior?.data||base);
-      const kind=$('#darkroomCategory').value, files=[...$('#darkroomFiles').files], paste=$('#darkroomPaste').value;
+      const kind=$('#darkroomCategory').value, collaborator=$('#darkroomCollaborator').value, files=[...$('#darkroomFiles').files], paste=$('#darkroomPaste').value;
       if(files.length>30)throw Error('Import at most 30 files per batch.');
       const additions=[];
       for(const f of files){
         if(/\.(jpe?g|png|webp)$/i.test(f.name)){
-          const r=record({title:f.name.replace(/\.[^.]+$/,'')},kind);
+          const r=record({title:f.name.replace(/\.[^.]+$/,'')},kind,collaborator);
           r.image=await photoData(f);r.asset='assets/darkroom/'+uuid()+'.jpg'; additions.push(r);
         }else if(/\.(md|txt|json)$/i.test(f.name)){
           if(f.size>1024*1024)throw Error('Text file exceeds 1 MB. Split it into smaller files.');
-          additions.push(...parseText(await f.text(),f.name,kind));
+          additions.push(...parseText(await f.text(),f.name,kind,collaborator));
         }else throw Error('Unsupported file: '+f.name);
       }
-      if(paste.trim())additions.push(...parseText(paste,'Pasted notes',kind));
+      if(paste.trim())additions.push(...parseText(paste,'Pasted notes',kind,collaborator));
       if(!additions.length)throw Error('Select files or paste material first.');
       next.records.push(...additions);
       if(next.records.length>1000)throw Error('Archive is limited to 1,000 records per file.');
@@ -282,6 +298,7 @@
   $('#darkroomImport').addEventListener('click',importDraft);
   $('#darkroomBackup').addEventListener('click',backup);
   for(const [k,v] of Object.entries(SECTIONS)){const o=el('option',v);o.value=k;$('#darkroomCategory').append(o);}
+  for(const [k,v] of Object.entries(COLLABORATORS)){const o=el('option',v);o.value=k;$('#darkroomCollaborator').append(o);}
   window.Darkroom={preview,preparePublish,normalizePublished,checkRecords};
   window.House.register({id:'darkroom',hash:'darkroom',el:page,enter,leave:()=>close(true),escape:()=>close()});
 })();

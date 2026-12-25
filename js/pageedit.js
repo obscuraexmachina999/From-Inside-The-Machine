@@ -45,10 +45,11 @@
     { path: 'data/darkroom.json', title: 'Darkroom archive', view: 'darkroom', mount: '#darkroomEditor', module: () => window.Darkroom,
       intro: 'Only approved public work belongs here. Imported content stays private until the existing Publish review. Photo files are staged separately from metadata.',
       fields: [{ key: 'records', label: 'Archive records', type: 'list', item: 'record', max: 1000,
-        blank: () => ({ id: crypto.randomUUID(), category: 'studies', title: '', body: '', date: '', source: '', series: '', image: '' }),
+        blank: () => ({ id: crypto.randomUUID(), category: 'studies', collaborator: '', title: '', body: '', date: '', source: '', series: '', image: '' }),
         title: r => r.title || 'New record', fields: [
           { key:'id', label:'Record ID', type:'text', required:true, pattern:/^[a-z0-9-]{1,80}$/ },
           { key:'category', label:'Destination', type:'select', required:true, options:()=>[['gallery','Exhibitions'],['gear','Gear inventory'],['studies','Studies'],['learning','AI learning'],['recipes','Film simulations'],['field','Field notes'],['archive','Archives'],['experiments','Experiments']] },
+          { key:'collaborator', label:'AI collaborator (optional)', type:'select', options:()=>[['meredith','Meredith'],['muse','Muse'],['midjourney','Midjourney']] },
           { key:'title', label:'Title / caption', type:'text', required:true, max:180 },
           { key:'body', label:'Notes / imported body', type:'area', max:40000, rows:7 },
           { key:'date', label:'Date (optional)', type:'date' },

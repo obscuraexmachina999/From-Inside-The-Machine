@@ -13,6 +13,7 @@
         "properties": {
           "id": {"type":"string","pattern":"^[a-z0-9-]{1,80}$"},
           "category": {"enum":["gallery","gear","studies","learning","recipes","field","archive","experiments"]},
+          "collaborator": {"enum":["","meredith","muse","midjourney"]},
           "title": {"type":"string","minLength":1,"maxLength":180},
           "body": {"type":"string","maxLength":40000},
           "date": {"type":"string","pattern":"^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$"},

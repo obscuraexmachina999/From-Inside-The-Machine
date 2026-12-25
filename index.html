@@ -139,6 +139,7 @@
   <div id="darkroomOwner" class="owner-only" hidden>
     <p class="hint">Imports are drafts in this browser only. Inspect each item for public disclosure. The existing Owner Mode review is required to publish.</p>
     <label for="darkroomCategory">Destination</label><select id="darkroomCategory"></select>
+    <label for="darkroomCollaborator">AI collaborator (optional)</label><select id="darkroomCollaborator"><option value="">None / general</option></select>
     <label for="darkroomFiles">Import photos, Markdown, text or structured JSON</label><input type="file" id="darkroomFiles" multiple accept=".jpg,.jpeg,.png,.webp,.md,.txt,.json,image/jpeg,image/png,image/webp">
     <label for="darkroomPaste">Paste notes or a JSON record list</label><textarea id="darkroomPaste" rows="5" placeholder="Paste notes, lists or a JSON record array…"></textarea>
     <div class="row"><button class="btn primary" id="darkroomImport" type="button">Import as private draft</button><button class="btn" id="darkroomBackup" type="button">Export draft / metadata JSON</button><a class="btn" href="#import">Review and publish in Owner Mode</a></div>

@@ -102,6 +102,25 @@ test('darkroom: filter lab works on individual photographs across categories wit
   await choose.selectOption('one');assert.equal(await filter.inputValue(),'original');
   assert.deepEqual(errors,[]);await ctx.close();
 });
+test('darkroom: collaborator tabs filter AI learning and experiments, while unassigned older records remain visible',async({browser,base})=>{
+  const rec=(id,category,collaborator)=>({id,category,title:'Record '+id,body:'Example notes',date:'',source:'',series:'',image:'',...(collaborator?{collaborator}:{})});
+  const archive={records:[rec('meredith-lesson','learning','meredith'),rec('muse-lesson','learning','muse'),rec('legacy','learning'),rec('midjourney-art','experiments','midjourney'),rec('muse-art','experiments','muse')]};
+  const {ctx,page,errors}=await open(browser,base,{hash:'#darkroom',archive,viewport:{width:390,height:844},mobile:true});
+  const section=async name=>{await page.tap('#darkroomIndex');await page.getByRole('button',{name,exact:true}).tap();};
+  const tab=name=>page.getByRole('group',{name:'AI collaborator'}).getByRole('button',{name,exact:true});
+  const cards=page.locator('#darkroomContent .darkroom-record');
+  await section('Learning with AI');await page.getByText('Record legacy',{exact:true}).waitFor();
+  assert.equal(await cards.count(),3);
+  await tab('Meredith').tap();assert.equal(await cards.count(),1);assert.match(await cards.first().textContent(),/meredith-lesson/);
+  assert.equal(await tab('Meredith').getAttribute('aria-pressed'),'true');
+  await tab('Muse').tap();assert.equal(await cards.count(),1);assert.match(await cards.first().textContent(),/muse-lesson/);
+  await tab('Midjourney').tap();assert.equal(await cards.count(),0);
+  await tab('All').tap();assert.equal(await cards.count(),3);
+  await page.tap('#darkroomClose');await section('Experiments');
+  await tab('Midjourney').tap();assert.equal(await cards.count(),1);assert.match(await cards.first().textContent(),/midjourney-art/);
+  await tab('Muse').tap();assert.equal(await cards.count(),1);assert.match(await cards.first().textContent(),/muse-art/);
+  assert.deepEqual(errors,[]);await ctx.close();
+});
 test('darkroom: owner imports text and photos as private drafts, edits, and publishes selected photo through fake GitHub',async({browser,base})=>{
   const root=path.resolve(__dirname,'../..'), files={};
   for(const f of fs.readdirSync(path.join(root,'data')))files['data/'+f]=fs.readFileSync(path.join(root,'data',f),'utf8');
@@ -110,9 +129,15 @@ test('darkroom: owner imports text and photos as private drafts, edits, and publ
   await page.click('#darkroomManage');
   await page.waitForSelector('#darkroomEditor .pe-form');
   await page.selectOption('#darkroomCategory','learning');
+  await page.selectOption('#darkroomCollaborator','meredith');
   await page.fill('#darkroomPaste',JSON.stringify([{title:'QA lesson',body:'Example public text',series:'Test'}]));
   await page.click('#darkroomImport');await page.waitForFunction(()=>document.querySelector('#darkroomImportStatus').textContent.includes('imported privately'));
   assert.equal(gh.head,'c0');
+  assert.equal(await page.evaluate(()=>PageEdit.draftOf('data/darkroom.json').data.records[0].collaborator),'meredith');
+  await page.locator('#darkroomEditor details[data-pe-item="records.0"] summary').click();
+  await page.locator('#darkroomEditor select[data-pe-f="records.0.collaborator"]').selectOption('muse');
+  await page.waitForFunction(()=>PageEdit.draftOf('data/darkroom.json').data.records[0].collaborator==='muse');
+  await page.selectOption('#darkroomCollaborator','');
   await page.selectOption('#darkroomCategory','gallery');
   const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=16;c.height=16;c.getContext('2d').fillRect(0,0,16,16);return c.toDataURL().split(',')[1];});
   await page.setInputFiles('#darkroomFiles',{name:'QA photograph.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
@@ -133,6 +158,7 @@ test('darkroom: owner imports text and photos as private drafts, edits, and publ
   const published=JSON.parse(gh.lastCommit.files[PATH]);
   assert.equal(published.records.length,2);assert.equal(published.records[1].image,d.records[1].asset);
   assert.ok(!('asset' in published.records[1]));
+  assert.equal(published.records[0].collaborator,'muse');
   const tree=Object.values(gh.trees).at(-1).tree;
   assert.ok(tree.some(x=>x.path===d.records[1].asset&&!!x.sha));
   assert.deepEqual(errors,[]);await ctx.close();
